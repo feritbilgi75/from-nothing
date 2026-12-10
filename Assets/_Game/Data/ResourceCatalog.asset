@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5c12ed774199470da52c11d09b2fa0f, type: 3}
+  m_Name: ResourceCatalog
+  m_EditorClassIdentifier: FromNothing.Gameplay::FromNothing.Gameplay.ResourceCatalog
+  _nodes:
+  - {fileID: 11400000, guid: 1f112626355c340f8be361d6799ea2fe, type: 2}
+  - {fileID: 11400000, guid: f3a81babcfe0b452eb7576f9b18a30f7, type: 2}
+  - {fileID: 11400000, guid: c8778a169840944c493c949b2f770c57, type: 2}
+  - {fileID: 11400000, guid: f40ff7eb33c714877ba4ec67108a5994, type: 2}
+  - {fileID: 11400000, guid: 6ea4233d9faa84c819d2f5f8e900d611, type: 2}
+  - {fileID: 11400000, guid: 899b22bb8110f48db84db3e2a6916e85, type: 2}

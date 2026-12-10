@@ -1,0 +1,7 @@
+{
+    "name": "FromNothing.Items",
+    "rootNamespace": "FromNothing.Items",
+    "references": ["FromNothing.Core"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}

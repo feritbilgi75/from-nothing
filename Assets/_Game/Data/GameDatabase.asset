@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ce980411bf8f409398aadc08fd56d5a, type: 3}
+  m_Name: GameDatabase
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.GameDatabase
+  Items: {fileID: 11400000, guid: 7aade8cf15d564f20a759885f6a3de3b, type: 2}
+  Resources: {fileID: 11400000, guid: c672661a74ee94d0588c34c8b2b2a93d, type: 2}
+  Visuals: {fileID: 11400000, guid: abb73d868fbef4aba8119ac45a1616c9, type: 2}
+  Sfx: {fileID: 11400000, guid: b2bf0661769d44af994be3233f2f26ec, type: 2}
+  TerrainMaterial: {fileID: 2100000, guid: 748c1288d45f949ceab33a021e21f887, type: 2}
+  WaterMaterial: {fileID: 2100000, guid: f6593f88f3ca840dca193630329869ca, type: 2}
+  StartingItems: []

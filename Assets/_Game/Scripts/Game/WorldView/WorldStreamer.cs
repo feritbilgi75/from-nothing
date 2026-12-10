@@ -1,0 +1,444 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using FromNothing.Core;
+using FromNothing.Gameplay;
+using FromNothing.World;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace FromNothing.Game
+{
+    /// <summary>
+    /// Streams terrain chunks, interactable features and instanced decor around an observer.
+    /// Generation (heights, biomes, features, mesh arrays) runs on worker threads; Unity objects are created on the
+    /// main thread under per-frame budgets. Purely presentation: gameplay authority never depends on what is loaded.
+    /// </summary>
+    public sealed class WorldStreamer : MonoBehaviour
+    {
+        [Header("Radii (chunks, Chebyshev distance)")]
+        [SerializeField] private int _terrainRadius = 3;
+        [SerializeField] private int _featureRadius = 2;
+        [SerializeField] private float _decorDistance = 110f;
+
+        [Header("Budgets")]
+        [SerializeField] private int _maxConcurrentJobs = 4;
+        [SerializeField] private int _maxChunkBuildsPerFrame = 1;
+        [SerializeField] private int _featureSpawnBudget = 220;
+
+        private sealed class DecorBatch
+        {
+            public Mesh Mesh;
+            public Material[] Materials;
+            public readonly List<Matrix4x4[]> Arrays = new List<Matrix4x4[]>();
+        }
+
+        private sealed class ChunkView
+        {
+            public ChunkCoord Coord;
+            public Task<(ChunkData data, MeshArrays mesh)> Job;
+            public ChunkData Data;
+            public GameObject Go;
+            public Mesh Mesh;
+            public bool Built;
+            public bool FeaturesActive;
+            public int NextFeature;
+            public readonly List<FeatureView> Views = new List<FeatureView>();
+            public readonly List<DecorBatch> Decor = new List<DecorBatch>();
+            public Bounds Bounds;
+        }
+
+        private GameContext _ctx;
+        private IWorldGenerator _gen;
+        private Transform _observer;
+        private readonly Dictionary<ChunkCoord, ChunkView> _chunks = new Dictionary<ChunkCoord, ChunkView>();
+        private readonly Dictionary<ulong, FeatureView> _views = new Dictionary<ulong, FeatureView>();
+        private readonly Dictionary<ulong, ChunkCoord> _featureChunk = new Dictionary<ulong, ChunkCoord>();
+        private readonly Dictionary<GameObject, Stack<FeatureView>> _pool = new Dictionary<GameObject, Stack<FeatureView>>();
+        private readonly Dictionary<GameObject, (Mesh mesh, Material[] mats, Matrix4x4 local)> _decorCache = new Dictionary<GameObject, (Mesh, Material[], Matrix4x4)>();
+        private readonly List<ChunkCoord> _desired = new List<ChunkCoord>();
+        private ChunkCoord _lastCenter = new ChunkCoord(int.MinValue, int.MinValue);
+        private Transform _root, _poolRoot;
+        private int _runningJobs;
+
+        public int LoadedChunkCount => _chunks.Count;
+        public int ActiveFeatureCount => _views.Count;
+        public float LastBuildMs { get; private set; }
+
+        public void Begin(GameContext ctx)
+        {
+            End();
+            _ctx = ctx;
+            _gen = ctx.Generator;
+            _ctx.WorldState.NodeChanged += OnNodeChanged;
+            _root = new GameObject("World").transform;
+            _poolRoot = new GameObject("FeaturePool").transform;
+            _poolRoot.gameObject.SetActive(false);
+        }
+
+        public void SetObserver(Transform observer) => _observer = observer;
+
+        public void End()
+        {
+            if (_ctx != null && _ctx.WorldState != null) _ctx.WorldState.NodeChanged -= OnNodeChanged;
+            foreach (var c in _chunks.Values) DestroyChunk(c, false);
+            _chunks.Clear();
+            _views.Clear();
+            _featureChunk.Clear();
+            _pool.Clear();
+            if (_root != null) Destroy(_root.gameObject);
+            if (_poolRoot != null) Destroy(_poolRoot.gameObject);
+            _gen = null;
+            _ctx = null;
+            _lastCenter = new ChunkCoord(int.MinValue, int.MinValue);
+        }
+
+        private void OnDestroy() => End();
+
+        public bool IsReadyAt(Vector3 p)
+        {
+            if (_gen == null) return false;
+            var c = ChunkCoord.FromWorld(p.x, p.z, _gen.Settings.ChunkSize);
+            return _chunks.TryGetValue(c, out var v) && v.Built;
+        }
+
+        public bool TryGetView(ulong id, out FeatureView view) => _views.TryGetValue(id, out view);
+
+        private void Update()
+        {
+            if (_gen == null) return;
+            Vector3 obs = _observer != null ? _observer.position : _ctx.SpawnPoint;
+            float cs = _gen.Settings.ChunkSize;
+            var center = ChunkCoord.FromWorld(obs.x, obs.z, cs);
+
+            if (center != _lastCenter)
+            {
+                _lastCenter = center;
+                RebuildDesired(center);
+                UnloadFar(center);
+            }
+
+            ScheduleJobs();
+            CompleteJobs();
+            UpdateFeatures(center);
+            DrawDecor(obs);
+        }
+
+        private int Distance(ChunkCoord a, ChunkCoord b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Z - b.Z));
+
+        private void RebuildDesired(ChunkCoord center)
+        {
+            _desired.Clear();
+            for (int dz = -_terrainRadius; dz <= _terrainRadius; dz++)
+            for (int dx = -_terrainRadius; dx <= _terrainRadius; dx++)
+            {
+                var c = new ChunkCoord(center.X + dx, center.Z + dz);
+                if (_gen.IsChunkInWorld(c)) _desired.Add(c);
+            }
+            _desired.Sort((a, b) =>
+            {
+                int da = (a.X - center.X) * (a.X - center.X) + (a.Z - center.Z) * (a.Z - center.Z);
+                int db = (b.X - center.X) * (b.X - center.X) + (b.Z - center.Z) * (b.Z - center.Z);
+                return da.CompareTo(db);
+            });
+        }
+
+        private readonly List<ChunkCoord> _toRemove = new List<ChunkCoord>();
+
+        private void UnloadFar(ChunkCoord center)
+        {
+            _toRemove.Clear();
+            foreach (var kv in _chunks)
+                if (Distance(kv.Key, center) > _terrainRadius + 1 && kv.Value.Job == null) _toRemove.Add(kv.Key);
+            foreach (var c in _toRemove)
+            {
+                DestroyChunk(_chunks[c], true);
+                _chunks.Remove(c);
+            }
+        }
+
+        private void ScheduleJobs()
+        {
+            foreach (var c in _desired)
+            {
+                if (_runningJobs >= _maxConcurrentJobs) return;
+                if (_chunks.ContainsKey(c)) continue;
+                var gen = _gen;
+                var view = new ChunkView { Coord = c };
+                view.Job = Task.Run(() =>
+                {
+                    var data = gen.GenerateChunk(c);
+                    return (data, ChunkMeshBuilder.Build(data));
+                });
+                _chunks[c] = view;
+                _runningJobs++;
+            }
+        }
+
+        private void CompleteJobs()
+        {
+            int built = 0;
+            foreach (var c in _desired)
+            {
+                if (built >= _maxChunkBuildsPerFrame) break;
+                if (!_chunks.TryGetValue(c, out var v) || v.Job == null || !v.Job.IsCompleted) continue;
+                var job = v.Job;
+                v.Job = null;
+                _runningJobs--;
+                if (job.IsFaulted) { Debug.LogException(job.Exception); continue; }
+                float t0 = Time.realtimeSinceStartup;
+                BuildChunk(v, job.Result.data, job.Result.mesh);
+                LastBuildMs = (Time.realtimeSinceStartup - t0) * 1000f;
+                built++;
+            }
+            // Jobs for chunks that left the desired set still complete; reclaim them here.
+            if (_runningJobs > 0)
+            {
+                _toRemove.Clear();
+                foreach (var kv in _chunks)
+                    if (kv.Value.Job != null && kv.Value.Job.IsCompleted && !_desired.Contains(kv.Key)) _toRemove.Add(kv.Key);
+                foreach (var c in _toRemove) { _chunks.Remove(c); _runningJobs--; }
+            }
+        }
+
+        private void BuildChunk(ChunkView v, ChunkData data, MeshArrays arrays)
+        {
+            v.Data = data;
+            var mesh = new Mesh { name = $"Terrain {v.Coord}", indexFormat = arrays.Vertices.Length > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
+            mesh.SetVertices(arrays.Vertices);
+            mesh.SetNormals(arrays.Normals);
+            mesh.SetColors(arrays.Colors);
+            mesh.SetIndices(arrays.Indices, MeshTopology.Triangles, 0);
+            mesh.RecalculateBounds();
+            v.Mesh = mesh;
+
+            var go = new GameObject($"Chunk {v.Coord.X},{v.Coord.Z}");
+            go.layer = gameObject.layer;
+            go.transform.SetParent(_root, false);
+            go.transform.position = data.Origin;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _ctx.Database.TerrainMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            go.isStatic = false;
+            v.Go = go;
+            v.Bounds = new Bounds(data.Origin + mesh.bounds.center, mesh.bounds.size);
+            v.Built = true;
+
+            _ctx.FeatureLookup.Prime(v.Coord, data.Features);
+            BuildDecor(v);
+        }
+
+        // ------------------------------------------------------------------ features
+
+        private void UpdateFeatures(ChunkCoord center)
+        {
+            int budget = _featureSpawnBudget;
+            foreach (var c in _desired)
+            {
+                if (!_chunks.TryGetValue(c, out var v) || !v.Built) continue;
+                bool want = Distance(c, center) <= _featureRadius;
+                if (want && budget > 0) budget = SpawnFeatures(v, budget);
+            }
+            foreach (var v in _chunks.Values)
+                if (v.FeaturesActive && Distance(v.Coord, center) > _featureRadius + 1) DespawnFeatures(v);
+        }
+
+        private int SpawnFeatures(ChunkView v, int budget)
+        {
+            v.FeaturesActive = true;
+            var feats = v.Data.Features;
+            while (v.NextFeature < feats.Length && budget > 0)
+            {
+                var f = feats[v.NextFeature++];
+                if (f.IsDecor) continue;
+                _featureChunk[f.Id] = v.Coord;
+                var view = CreateView(f);
+                if (view != null) v.Views.Add(view);
+                budget--;
+            }
+            return budget;
+        }
+
+        private FeatureView CreateView(in FeatureInstance f)
+        {
+            var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
+            if (entry == null || entry.InstancedDecor || entry.Prefabs.Length == 0) return null;
+            var def = _ctx.Database.Resources.ForKind(f.Kind);
+            bool depleted = _ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted;
+            GameObject prefab;
+            if (depleted)
+            {
+                if (entry.DepletedPrefab == null) return null;
+                prefab = entry.DepletedPrefab;
+            }
+            else prefab = entry.Prefabs[f.VariantSeed % entry.Prefabs.Length];
+
+            var view = Rent(prefab);
+            view.Bind(f, def, depleted, entry.BaseScale);
+            view.transform.SetParent(_root, true);
+            _views[f.Id] = view;
+            return view;
+        }
+
+        private void DespawnFeatures(ChunkView v)
+        {
+            foreach (var view in v.Views)
+            {
+                if (view == null) continue;
+                if (_views.TryGetValue(view.Feature.Id, out var cur) && cur == view) _views.Remove(view.Feature.Id);
+                Return(view);
+            }
+            v.Views.Clear();
+            v.NextFeature = 0;
+            v.FeaturesActive = false;
+        }
+
+        private FeatureView Rent(GameObject prefab)
+        {
+            if (_pool.TryGetValue(prefab, out var stack) && stack.Count > 0)
+            {
+                var pooled = stack.Pop();
+                pooled.transform.SetParent(_root, false);
+                pooled.gameObject.SetActive(true);
+                return pooled;
+            }
+            var go = Instantiate(prefab, _root);
+            var view = go.GetComponent<FeatureView>() ?? go.AddComponent<FeatureView>();
+            view.SourcePrefab = prefab;
+            return view;
+        }
+
+        private void Return(FeatureView view)
+        {
+            view.ResetVisual();
+            view.gameObject.SetActive(false);
+            view.transform.SetParent(_poolRoot, false);
+            if (!_pool.TryGetValue(view.SourcePrefab, out var stack)) _pool[view.SourcePrefab] = stack = new Stack<FeatureView>();
+            stack.Push(view);
+        }
+
+        /// <summary>Applies replicated node state to the visible world.</summary>
+        private void OnNodeChanged(ulong id, NodeState? state)
+        {
+            if (!_featureChunk.TryGetValue(id, out var chunk) || !_chunks.TryGetValue(chunk, out var cv) || !cv.FeaturesActive) return;
+            bool depleted = state.HasValue && state.Value.Depleted;
+            _views.TryGetValue(id, out var view);
+
+            if (view != null && depleted && !view.ShowingDepleted)
+            {
+                Vector3 obs = _observer != null ? _observer.position : view.transform.position + Vector3.back;
+                var f = view.Feature;
+                if (f.Kind == FeatureKind.Tree)
+                {
+                    _ctx.Audio?.Play(SfxId.TreeFall, f.Position);
+                    // Keep the falling tree, spawn the stump immediately underneath.
+                    _views.Remove(id);
+                    cv.Views.Remove(view);
+                    var stump = CreateView(f);
+                    if (stump != null) cv.Views.Add(stump);
+                    view.PlayFall(view.transform.position - obs, () => Return(view));
+                }
+                else if (view.Definition != null && view.Definition.Interaction == NodeInteraction.Pickup)
+                {
+                    _views.Remove(id);
+                    cv.Views.Remove(view);
+                    view.PlayCollect(obs + Vector3.up * 1.2f, () => Return(view));
+                }
+                else Replace(cv, view, f);
+            }
+            else if (view != null && !depleted && view.ShowingDepleted) Replace(cv, view, view.Feature);
+            else if (view == null && !depleted)
+            {
+                // Regrown node that had no depleted visual: find its generated data and show it again.
+                foreach (var f in cv.Data.Features)
+                    if (f.Id == id) { var v = CreateView(f); if (v != null) cv.Views.Add(v); break; }
+            }
+            else if (view != null && !depleted && state.HasValue)
+            {
+                view.PlayHit(view.transform.position - (_observer != null ? _observer.position : Vector3.zero));
+            }
+        }
+
+        private void Replace(ChunkView cv, FeatureView old, FeatureInstance f)
+        {
+            _views.Remove(f.Id);
+            cv.Views.Remove(old);
+            Return(old);
+            var v = CreateView(f);
+            if (v != null) cv.Views.Add(v);
+        }
+
+        // ------------------------------------------------------------------ decor (GPU instanced)
+
+        private void BuildDecor(ChunkView v)
+        {
+            var groups = new Dictionary<GameObject, List<Matrix4x4>>();
+            foreach (var f in v.Data.Features)
+            {
+                if (!f.IsDecor) continue;
+                var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
+                if (entry == null || entry.Prefabs.Length == 0) continue;
+                var prefab = entry.Prefabs[f.VariantSeed % entry.Prefabs.Length];
+                if (!groups.TryGetValue(prefab, out var list)) groups[prefab] = list = new List<Matrix4x4>();
+                var (_, _, local) = DecorMesh(prefab);
+                list.Add(Matrix4x4.TRS(f.Position, Quaternion.Euler(0, f.Yaw, 0), Vector3.one * f.Scale * entry.BaseScale) * local);
+            }
+            foreach (var kv in groups)
+            {
+                var (mesh, mats, _) = DecorMesh(kv.Key);
+                if (mesh == null || mats == null) continue;
+                var batch = new DecorBatch { Mesh = mesh, Materials = mats };
+                for (int i = 0; i < kv.Value.Count; i += 1023)
+                    batch.Arrays.Add(kv.Value.GetRange(i, Math.Min(1023, kv.Value.Count - i)).ToArray());
+                v.Decor.Add(batch);
+            }
+        }
+
+        private (Mesh, Material[], Matrix4x4) DecorMesh(GameObject prefab)
+        {
+            if (_decorCache.TryGetValue(prefab, out var cached)) return cached;
+            var mf = prefab.GetComponentInChildren<MeshFilter>();
+            var mr = prefab.GetComponentInChildren<MeshRenderer>();
+            var result = mf != null && mr != null
+                ? (mf.sharedMesh, mr.sharedMaterials, prefab.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix)
+                : ((Mesh)null, (Material[])null, Matrix4x4.identity);
+            _decorCache[prefab] = result;
+            return result;
+        }
+
+        private void DrawDecor(Vector3 observer)
+        {
+            float maxDist = _decorDistance + _gen.Settings.ChunkSize * 0.75f;
+            foreach (var v in _chunks.Values)
+            {
+                if (!v.Built || v.Decor.Count == 0) continue;
+                Vector3 c = v.Bounds.center; c.y = observer.y;
+                if ((c - observer).sqrMagnitude > maxDist * maxDist) continue;
+                foreach (var b in v.Decor)
+                for (int sub = 0; sub < b.Mesh.subMeshCount && sub < b.Materials.Length; sub++)
+                {
+                    if (b.Materials[sub] == null) continue;
+                    var rp = new RenderParams(b.Materials[sub])
+                    {
+                        shadowCastingMode = ShadowCastingMode.Off,
+                        receiveShadows = true,
+                        worldBounds = v.Bounds,
+                        layer = gameObject.layer,
+                    };
+                    foreach (var arr in b.Arrays) Graphics.RenderMeshInstanced(rp, b.Mesh, sub, arr);
+                }
+            }
+        }
+
+        private void DestroyChunk(ChunkView v, bool pool)
+        {
+            if (pool) DespawnFeatures(v);
+            else foreach (var view in v.Views) if (view != null) Destroy(view.gameObject);
+            foreach (var f in v.Data?.Features ?? Array.Empty<FeatureInstance>()) _featureChunk.Remove(f.Id);
+            if (v.Go != null) Destroy(v.Go);
+            if (v.Mesh != null) Destroy(v.Mesh);
+        }
+    }
+}

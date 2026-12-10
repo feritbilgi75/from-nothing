@@ -1,0 +1,41 @@
+using System;
+using UnityEngine;
+
+namespace FromNothing.Game
+{
+    /// <summary>Player-facing comfort / accessibility settings persisted in PlayerPrefs.</summary>
+    [Serializable]
+    public sealed class GameSettings
+    {
+        private const string Key = "fn.settings.v1";
+
+        public float MouseSensitivity = 0.12f;
+        public bool InvertY;
+        public float FieldOfView = 75f;
+        [Tooltip("0 disables head bob and camera motion entirely.")]
+        public float CameraMotion = 0.6f;
+        public float CameraShake = 1f;
+        public float MasterVolume = 1f;
+        public float EffectsVolume = 0.9f;
+        public float UiVolume = 0.8f;
+        public bool Subtitles = true;
+
+        public static GameSettings Load()
+        {
+            var json = PlayerPrefs.GetString(Key, "");
+            if (string.IsNullOrEmpty(json)) return new GameSettings();
+            try { return JsonUtility.FromJson<GameSettings>(json) ?? new GameSettings(); }
+            catch { return new GameSettings(); }
+        }
+
+        public void Save()
+        {
+            PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
+            PlayerPrefs.Save();
+        }
+
+        public static GameSettings Current { get; set; } = Load();
+        public static event Action Changed;
+        public static void NotifyChanged() { Current.Save(); Changed?.Invoke(); }
+    }
+}

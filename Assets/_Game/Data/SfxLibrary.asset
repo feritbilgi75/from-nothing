@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e3650fb43c964cc98542fd564a11f0a, type: 3}
+  m_Name: SfxLibrary
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.SfxLibrary
+  Entries:
+  - Id: 1
+    Clips:
+    - {fileID: 8300000, guid: d61a810873a7044dc97120dcedae7154, type: 3}
+    - {fileID: 8300000, guid: 4a5cdb3be59da4c998858f35173a1b23, type: 3}
+    - {fileID: 8300000, guid: 49d5e22be6cdb4b859b37318f6905bae, type: 3}
+    - {fileID: 8300000, guid: 04e2323c15b5d4a34b938fae314aaf3c, type: 3}
+    - {fileID: 8300000, guid: 3ce30abb122554f4998cf344df4f83e1, type: 3}
+    Volume: 0.85
+    PitchRange: {x: 0.9, y: 1.05}
+    Priority: 160
+  - Id: 2
+    Clips:
+    - {fileID: 8300000, guid: a125cd0a1fd76493b920135ca8434e20, type: 3}
+    - {fileID: 8300000, guid: 4c505ba16087b4438929a396a2fc54be, type: 3}
+    - {fileID: 8300000, guid: 69736cd5e700e49c69a5f7fdff7e4233, type: 3}
+    - {fileID: 8300000, guid: ce6878ddb820c445da574d2915ab85d1, type: 3}
+    - {fileID: 8300000, guid: ee41f71a00725400d8a61ed46d2a4015, type: 3}
+    Volume: 0.8
+    PitchRange: {x: 0.92, y: 1.08}
+    Priority: 160
+  - Id: 3
+    Clips:
+    - {fileID: 8300000, guid: 774a9e50c545f4f9e9ec08f50b1c5d8a, type: 3}
+    - {fileID: 8300000, guid: 34a6d76bc562f411698c2fd787e4beb7, type: 3}
+    - {fileID: 8300000, guid: 5dc43cfd318aa423595df2629a6e57fe, type: 3}
+    - {fileID: 8300000, guid: 365268d6c916e43c28462259ae53a85a, type: 3}
+    - {fileID: 8300000, guid: 9203ef5c1faaa43e881c5bc59e7b03a0, type: 3}
+    Volume: 0.55
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 5
+    Clips:
+    - {fileID: 8300000, guid: efc7d9b4a38c04265847f9585f561c52, type: 3}
+    - {fileID: 8300000, guid: 3661cee1bc11649159831eb0c15874a8, type: 3}
+    - {fileID: 8300000, guid: e24fa1bd34baf43f6bc516170a878acb, type: 3}
+    - {fileID: 8300000, guid: daf9cbc3293dc43c4b891b72fbd751b8, type: 3}
+    - {fileID: 8300000, guid: 7dfa5e9377ba1424e8a18ba3c17518c8, type: 3}
+    Volume: 1
+    PitchRange: {x: 0.55, y: 0.7}
+    Priority: 200
+  - Id: 12
+    Clips:
+    - {fileID: 8300000, guid: 62f712b0278a24e67805c7e235d6e1a2, type: 3}
+    - {fileID: 8300000, guid: 984f2172bdbc04f9485154c79d476120, type: 3}
+    - {fileID: 8300000, guid: a63f8be4b51a54c8badf64546b541b3d, type: 3}
+    - {fileID: 8300000, guid: e91d77a34dc93444dbd47b37b3653dbe, type: 3}
+    - {fileID: 8300000, guid: 7d7cdb0cd049f45dba96e26ac4d7fa0c, type: 3}
+    Volume: 0.32
+    PitchRange: {x: 0.9, y: 1.1}
+    Priority: 40
+  - Id: 13
+    Clips:
+    - {fileID: 8300000, guid: 774a9e50c545f4f9e9ec08f50b1c5d8a, type: 3}
+    - {fileID: 8300000, guid: 34a6d76bc562f411698c2fd787e4beb7, type: 3}
+    - {fileID: 8300000, guid: 5dc43cfd318aa423595df2629a6e57fe, type: 3}
+    - {fileID: 8300000, guid: 365268d6c916e43c28462259ae53a85a, type: 3}
+    - {fileID: 8300000, guid: 9203ef5c1faaa43e881c5bc59e7b03a0, type: 3}
+    Volume: 0.25
+    PitchRange: {x: 1.1, y: 1.2}
+    Priority: 40
+  - Id: 6
+    Clips:
+    - {fileID: 8300000, guid: fe1f37d66b64747cfb7946638eb727fb, type: 3}
+    - {fileID: 8300000, guid: 73eb45d187adc4868a5fa6314c00f8d8, type: 3}
+    - {fileID: 8300000, guid: ecd665e0ba1414762945ce10f22486f0, type: 3}
+    - {fileID: 8300000, guid: 5f1307c10c7f04069ad9c2c403232746, type: 3}
+    - {fileID: 8300000, guid: 3b47cec9e3dfb4542929a6e3e3de7df0, type: 3}
+    Volume: 0.9
+    PitchRange: {x: 0.8, y: 0.9}
+    Priority: 220
+  - Id: 4
+    Clips:
+    - {fileID: 8300000, guid: d57e7367bfafb4160809977ebeb8c9c9, type: 3}
+    - {fileID: 8300000, guid: d17046a3c958b4c96af9e1a5835712a7, type: 3}
+    - {fileID: 8300000, guid: b963238f82dac45449aee7fc60831cbd, type: 3}
+    - {fileID: 8300000, guid: ba86825a5874e4f9a86d55ecebd4cec0, type: 3}
+    Volume: 0.45
+    PitchRange: {x: 1, y: 1.15}
+    Priority: 120
+  - Id: 7
+    Clips:
+    - {fileID: 8300000, guid: 09ed85526e0ae4b839e5d4564130fdba, type: 3}
+    - {fileID: 8300000, guid: ee1817f90d03e4eef8e28ece2475912c, type: 3}
+    - {fileID: 8300000, guid: 0fe7c30e62d5e4eba9bcfdb2aa6ccdd2, type: 3}
+    - {fileID: 8300000, guid: 6cc85a367c4e94d6b99f7774be4a4952, type: 3}
+    Volume: 0.55
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 8
+    Clips:
+    - {fileID: 8300000, guid: 0f378030b52f745caa8c9f33d7f19a24, type: 3}
+    - {fileID: 8300000, guid: 395426a5e0d614852a07fda106c0517b, type: 3}
+    - {fileID: 8300000, guid: 026457d382a2a4c2dad988754eea3e56, type: 3}
+    - {fileID: 8300000, guid: 15275894675994b649ba4d24315a12b4, type: 3}
+    - {fileID: 8300000, guid: cdd97e9d5ecf24ee18d180a70e7d5bff, type: 3}
+    Volume: 0.45
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 9
+    Clips:
+    - {fileID: 8300000, guid: a2a40bb5a4b774b4cb4802a507899103, type: 3}
+    - {fileID: 8300000, guid: 5625a0f94d7a446759ceb1bd40c7ea4c, type: 3}
+    - {fileID: 8300000, guid: 4a33623d6c0f44d8c9847d6a6b5f1ae1, type: 3}
+    Volume: 0.18
+    PitchRange: {x: 1, y: 1.1}
+    Priority: 128
+  - Id: 10
+    Clips:
+    - {fileID: 8300000, guid: b11b3872dd50c403bad88a5d1f0301ea, type: 3}
+    - {fileID: 8300000, guid: c2fe9821b8f7648a2a360b0221c47e6d, type: 3}
+    - {fileID: 8300000, guid: 801b3f14b475c4b589858f23c3b77575, type: 3}
+    - {fileID: 8300000, guid: 2033d05d1fded43d299923322c8790e3, type: 3}
+    Volume: 0.4
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 11
+    Clips:
+    - {fileID: 8300000, guid: 00b637675794c47eb8afb8860c45e159, type: 3}
+    - {fileID: 8300000, guid: a5beb3fc83b0240b283f8f1d7017206d, type: 3}
+    - {fileID: 8300000, guid: 4fa8dc8c1d87f43338487b26b9e86950, type: 3}
+    - {fileID: 8300000, guid: 8113ef018c7ae41eabdf739482134a8b, type: 3}
+    Volume: 0.4
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 15
+    Clips:
+    - {fileID: 8300000, guid: 36edf3f29ca4f48d4826047e521c7c94, type: 3}
+    - {fileID: 8300000, guid: ff325b19821f643fda089ef4729a43ca, type: 3}
+    - {fileID: 8300000, guid: d399756fa8855491792859047b57a803, type: 3}
+    - {fileID: 8300000, guid: 1ac592940155b4fbdb3dc2e815057db6, type: 3}
+    Volume: 0.35
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128

@@ -1,0 +1,21 @@
+{
+    "name": "FromNothing.Tests.EditMode",
+    "rootNamespace": "FromNothing.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "FromNothing.Core",
+        "FromNothing.World",
+        "FromNothing.Items",
+        "FromNothing.Gameplay"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,595 @@
+using System.Collections.Generic;
+using FromNothing.Core;
+using FromNothing.Gameplay;
+using FromNothing.Items;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace FromNothing.Game
+{
+    public enum ToastKind { Info, Warning, Error }
+
+    /// <summary>
+    /// All screen UI (UI Toolkit): main menu, loading, HUD, inventory + crafting, pause/settings, toasts.
+    /// Pure presenter: reads replicated state and sends intentions through <see cref="PlayerNetwork"/>.
+    /// </summary>
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class HudController : MonoBehaviour
+    {
+        public static HudController Instance { get; private set; }
+
+        public NetworkSession Session;
+        public GameContext Context;
+
+        private VisualElement _root, _menu, _loading, _hud, _inventory, _pause, _crosshair, _prompt, _nodeHealth, _nodeHealthFill;
+        private Label _promptKey, _promptText, _status, _session, _heldName, _loadingText;
+        private VisualElement _hotbar, _grid, _recipes, _toasts, _tooltip, _ghost;
+        private VisualElement _healthFill, _staminaFill;
+        private TextField _seedField, _nameField, _addressField;
+        private readonly List<SlotView> _hotbarSlots = new List<SlotView>();
+        private readonly List<SlotView> _invSlots = new List<SlotView>();
+
+        private PlayerController _player;
+        private int _dragFrom = -1;
+        private bool _inventoryOpen, _pauseOpen;
+        private int _lastInventoryVersion = -1;
+
+        private sealed class SlotView
+        {
+            public int Index;
+            public VisualElement Root, Icon, Durability, DurabilityFill;
+            public Label Count;
+        }
+
+        // ------------------------------------------------------------------ lifecycle
+
+        private void Awake() => Instance = this;
+        private void OnDestroy() { if (Instance == this) Instance = null; }
+
+        private void OnEnable()
+        {
+            _root = GetComponent<UIDocument>().rootVisualElement;
+            _root.AddToClassList("fn-root");
+            _root.Clear();
+            BuildMenu();
+            BuildLoading();
+            BuildHud();
+            BuildInventory();
+            BuildPause();
+            _tooltip = new VisualElement { pickingMode = PickingMode.Ignore };
+            _tooltip.AddToClassList("fn-tooltip");
+            _tooltip.AddToClassList("fn-hidden");
+            _root.Add(_tooltip);
+            _ghost = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ghost.AddToClassList("fn-ghost");
+            _ghost.AddToClassList("fn-hidden");
+            _root.Add(_ghost);
+            _root.RegisterCallback<PointerMoveEvent>(OnPointerMove);
+            _root.RegisterCallback<PointerUpEvent>(OnPointerUpRoot);
+            if (Session != null) Session.StatusChanged += OnStatus;
+            if (Session != null) Session.SessionEnded += OnSessionEnded;
+            ShowScreen(Screen.Menu);
+        }
+
+        private void OnDisable()
+        {
+            if (Session != null) { Session.StatusChanged -= OnStatus; Session.SessionEnded -= OnSessionEnded; }
+        }
+
+        private enum Screen { Menu, Loading, Game }
+
+        private void ShowScreen(Screen s)
+        {
+            Toggle(_menu, s == Screen.Menu);
+            Toggle(_loading, s == Screen.Loading);
+            Toggle(_hud, s == Screen.Game);
+            if (s != Screen.Game) { SetInventory(false); SetPause(false); }
+            if (s == Screen.Menu) { UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true; }
+        }
+
+        private static void Toggle(VisualElement e, bool on) { if (on) e.RemoveFromClassList("fn-hidden"); else e.AddToClassList("fn-hidden"); }
+
+        private static T Add<T>(VisualElement parent, T child, params string[] classes) where T : VisualElement
+        {
+            foreach (var c in classes) child.AddToClassList(c);
+            parent.Add(child);
+            return child;
+        }
+
+        private Button MakeButton(VisualElement parent, string text, System.Action onClick, params string[] extra)
+        {
+            var b = new Button(() => { Context?.Audio?.PlayUi(SfxId.UiClick); onClick(); }) { text = text };
+            b.AddToClassList("fn-button");
+            foreach (var c in extra) b.AddToClassList(c);
+            b.RegisterCallback<PointerEnterEvent>(_ => { if (b.enabledSelf) Context?.Audio?.PlayUi(SfxId.UiHover); });
+            parent.Add(b);
+            return b;
+        }
+
+        // ------------------------------------------------------------------ main menu
+
+        private void BuildMenu()
+        {
+            _menu = Add(_root, new VisualElement(), "fn-menu-backdrop");
+            var card = Add(_menu, new VisualElement(), "fn-panel", "fn-menu-card");
+            Add(card, new Label("FROM NOTHING"), "fn-title");
+            Add(card, new Label("A coastal survival & engineering sandbox"), "fn-subtitle");
+
+            _nameField = Add(card, new TextField("Your name") { value = PlayerIdentity.DisplayName, maxLength = 24 }, "fn-field");
+            var seedRow = Add(card, new VisualElement(), "fn-row");
+            _seedField = Add(seedRow, new TextField("World seed") { value = RandomSeed().ToString() }, "fn-field", "fn-grow");
+            MakeButton(seedRow, "New", () => _seedField.value = RandomSeed().ToString(), "fn-button-secondary", "fn-button-small").style.marginLeft = 8;
+
+            MakeButton(card, "Play Singleplayer", () => StartSession(SessionMode.Singleplayer));
+            MakeButton(card, "Host Co-op Game", () => StartSession(SessionMode.Host));
+            Add(card, new Label("Join a friend"), "fn-h2").style.marginTop = 12;
+            var joinRow = Add(card, new VisualElement(), "fn-row");
+            _addressField = Add(joinRow, new TextField("Host address") { value = PlayerPrefs.GetString("fn.join.address", "127.0.0.1") }, "fn-field", "fn-grow");
+            MakeButton(joinRow, "Join", () => StartSession(SessionMode.Client), "fn-button-small").style.marginLeft = 8;
+            MakeButton(card, "Quit", Quit, "fn-button-secondary");
+            _status = Add(card, new Label(""), "fn-status");
+            Add(card, new Label("BUILD · DISCOVER · AUTOMATE · CIVILIZE"), "fn-tagline");
+        }
+
+        private static ulong RandomSeed() => (ulong)Random.Range(1, int.MaxValue);
+
+        private static ulong ParseSeed(string text)
+        {
+            text = (text ?? "").Trim();
+            if (ulong.TryParse(text, out var n)) return n;
+            return StableHash.FromString(text); // any text works as a seed
+        }
+
+        private void StartSession(SessionMode mode)
+        {
+            PlayerIdentity.DisplayName = _nameField.value;
+            bool ok;
+            switch (mode)
+            {
+                case SessionMode.Singleplayer: ok = Session.StartSingleplayer(ParseSeed(_seedField.value)); break;
+                case SessionMode.Host: ok = Session.StartHost(ParseSeed(_seedField.value), NetworkSession.DefaultPort); break;
+                default:
+                    PlayerPrefs.SetString("fn.join.address", _addressField.value);
+                    ok = Session.StartClient(_addressField.value, NetworkSession.DefaultPort);
+                    break;
+            }
+            if (ok) { ShowScreen(Screen.Loading); _loadingText.text = mode == SessionMode.Client ? "Connecting…" : "Shaping the coastline…"; }
+        }
+
+        private void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void OnStatus(string s)
+        {
+            if (_status != null) _status.text = s;
+            if (_loadingText != null && Session.Mode == SessionMode.Client) _loadingText.text = s;
+        }
+
+        private void OnSessionEnded()
+        {
+            ShowScreen(Screen.Menu);
+            UiState.Reset();
+        }
+
+        // ------------------------------------------------------------------ loading
+
+        private void BuildLoading()
+        {
+            _loading = Add(_root, new VisualElement(), "fn-loading");
+            _loadingText = Add(_loading, new Label("Shaping the coastline…"), "fn-loading-text");
+        }
+
+        // ------------------------------------------------------------------ HUD
+
+        private void BuildHud()
+        {
+            _hud = Add(_root, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-hud");
+            _session = Add(_hud, new Label(""), "fn-session");
+            _crosshair = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-crosshair");
+
+            _prompt = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-prompt");
+            var row = Add(_prompt, new VisualElement(), "fn-prompt-row");
+            _promptKey = Add(row, new Label("E"), "fn-keycap");
+            _promptText = Add(row, new Label(""), "fn-prompt-text");
+            _nodeHealth = Add(_prompt, new VisualElement(), "fn-node-health");
+            _nodeHealthFill = Add(_nodeHealth, new VisualElement(), "fn-node-health-fill");
+
+            var vitals = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-vitals");
+            Add(vitals, new Label("HEALTH"), "fn-bar-label");
+            _healthFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--health");
+            Add(vitals, new Label("STAMINA"), "fn-bar-label");
+            _staminaFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--stamina");
+
+            var bottom = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-bottom");
+            _heldName = Add(bottom, new Label(""), "fn-held-name");
+            _hotbar = Add(bottom, new VisualElement(), "fn-hotbar");
+            for (int i = 0; i < SessionServer.HotbarSlots; i++) _hotbarSlots.Add(MakeSlot(_hotbar, i, true));
+
+            _toasts = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-toasts");
+        }
+
+        private SlotView MakeSlot(VisualElement parent, int index, bool showKey)
+        {
+            var root = Add(parent, new VisualElement(), "fn-slot");
+            var sv = new SlotView { Index = index, Root = root };
+            sv.Icon = Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-slot-icon");
+            if (showKey) Add(root, new Label((index + 1).ToString()) { pickingMode = PickingMode.Ignore }, "fn-slot-key");
+            sv.Count = Add(root, new Label("") { pickingMode = PickingMode.Ignore }, "fn-slot-count");
+            sv.Durability = Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-slot-durability");
+            sv.DurabilityFill = Add(sv.Durability, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-slot-durability-fill");
+            root.RegisterCallback<PointerDownEvent>(e => OnSlotPointerDown(sv, e));
+            root.RegisterCallback<PointerEnterEvent>(e => ShowTooltip(sv));
+            root.RegisterCallback<PointerLeaveEvent>(e => HideTooltip());
+            return sv;
+        }
+
+        public void BindLocalPlayer(PlayerController p)
+        {
+            _player = p;
+            p.SelectedSlotChanged += _ => RefreshHotbarSelection();
+            p.Net.GatherResult += OnGatherResult;
+            p.Net.CraftResultReceived += OnCraftResult;
+            _lastInventoryVersion = -1;
+            BuildRecipeList();
+        }
+
+        public void UnbindLocalPlayer(PlayerController p)
+        {
+            if (_player != p) return;
+            if (p.Net != null) { p.Net.GatherResult -= OnGatherResult; p.Net.CraftResultReceived -= OnCraftResult; }
+            _player = null;
+        }
+
+        private void Update()
+        {
+            if (Session == null) return;
+            bool inSession = Session.Mode != SessionMode.None;
+            if (!inSession) return;
+            if (_player == null || !_player.Placed) { if (_loading.ClassListContains("fn-hidden")) ShowScreen(Screen.Loading); return; }
+            if (_hud.ClassListContains("fn-hidden")) ShowScreen(Screen.Game);
+
+            var inv = _player.Net != null ? _player.Net.Inventory : null;
+            if (inv == null) return;
+            if (inv.Version != _lastInventoryVersion)
+            {
+                _lastInventoryVersion = inv.Version;
+                RefreshSlots(inv);
+                RefreshRecipes();
+            }
+            RefreshHotbarSelection();
+
+            var it = _player.Interactor;
+            bool hasPrompt = !string.IsNullOrEmpty(it.Prompt) && !UiState.BlockingMenuOpen;
+            Toggle(_prompt, hasPrompt);
+            if (hasPrompt)
+            {
+                _promptText.text = it.Prompt;
+                Toggle(_promptKey, it.PromptKey != null);
+                _promptKey.text = it.PromptKey ?? "";
+                Toggle(_nodeHealth, it.TargetHealth01 >= 0f);
+                _nodeHealthFill.style.width = Length.Percent(Mathf.Max(0f, it.TargetHealth01) * 100f);
+            }
+            _crosshair.EnableInClassList("fn-crosshair--active", it.Target != null);
+            Toggle(_crosshair, !UiState.BlockingMenuOpen);
+
+            _healthFill.style.width = Length.Percent(_player.Vitals.Health / _player.Vitals.MaxHealth * 100f);
+            _staminaFill.style.width = Length.Percent(_player.Vitals.Stamina / _player.Vitals.MaxStamina * 100f);
+
+            var held = _player.HeldItem;
+            _heldName.text = held != null ? held.DisplayName : "";
+
+            int players = Session.Net != null && Session.Net.IsServer ? Session.Net.ConnectedClientsIds.Count : -1;
+            string mode = Session.Mode == SessionMode.Singleplayer ? "Singleplayer" : Session.Mode == SessionMode.Host ? $"Hosting · port {NetworkSession.DefaultPort} · {players} player(s)" : "Connected to host";
+            _session.text = $"{mode}   ·   Tab: inventory & crafting   ·   Esc: menu";
+        }
+
+        private void RefreshSlots(InventoryContainer inv)
+        {
+            var db = Context.Database.Items;
+            for (int i = 0; i < _hotbarSlots.Count; i++) FillSlot(_hotbarSlots[i], inv[i], db);
+            for (int i = 0; i < _invSlots.Count; i++) FillSlot(_invSlots[i], inv[_invSlots[i].Index], db);
+
+        }
+
+        private static void FillSlot(SlotView sv, ItemStack s, ItemDatabase db)
+        {
+            var def = s.IsEmpty ? null : db.Get(s.ItemId);
+            sv.Icon.style.backgroundImage = def != null && def.Icon != null ? new StyleBackground(def.Icon) : new StyleBackground(StyleKeyword.None);
+            sv.Count.text = s.IsEmpty || s.Count <= 1 ? "" : s.Count.ToString();
+            bool showDur = def != null && def.Tool.MaxDurability > 0;
+            Toggle(sv.Durability, showDur);
+            if (showDur)
+            {
+                float k = Mathf.Clamp01(s.Durability / (float)def.Tool.MaxDurability);
+                sv.DurabilityFill.style.width = Length.Percent(k * 100f);
+                sv.DurabilityFill.style.backgroundColor = Color.Lerp(new Color(0.84f, 0.42f, 0.35f), new Color(0.6f, 0.72f, 0.42f), k);
+            }
+        }
+
+        private void RefreshHotbarSelection()
+        {
+            if (_player == null) return;
+            for (int i = 0; i < _hotbarSlots.Count; i++) _hotbarSlots[i].Root.EnableInClassList("fn-slot--selected", i == _player.SelectedSlot);
+        }
+
+        // ------------------------------------------------------------------ toasts
+
+        public void ShowToast(string text, ToastKind kind = ToastKind.Info)
+        {
+            if (_toasts == null) return;
+            var t = Add(_toasts, new Label(text), "fn-toast");
+            if (kind == ToastKind.Warning) t.AddToClassList("fn-toast--warning");
+            if (kind == ToastKind.Error) t.AddToClassList("fn-toast--error");
+            while (_toasts.childCount > 5) _toasts.RemoveAt(0);
+            t.schedule.Execute(() => t.AddToClassList("fn-toast--fade")).StartingIn(2600);
+            t.schedule.Execute(() => t.RemoveFromHierarchy()).StartingIn(2900);
+        }
+
+        private void OnGatherResult(GatherStatus status, ulong node, (int item, int count)[] yields, bool toolBroke)
+        {
+            var db = Context.Database.Items;
+            switch (status)
+            {
+                case GatherStatus.Damaged:
+                case GatherStatus.Depleted:
+                    foreach (var (item, count) in yields)
+                    {
+                        var def = db.Get(item);
+                        if (def != null) ShowToast($"+{count}  {def.DisplayName}");
+                    }
+                    if (yields.Length > 0 && _player != null) Context.Audio?.PlayUi(SfxId.Pickup);
+                    break;
+                case GatherStatus.InventoryFull: ShowToast("Your pack is full.", ToastKind.Warning); Context.Audio?.PlayUi(SfxId.Denied); break;
+                case GatherStatus.ToolRequired: ShowToast("You need the right tool for that.", ToastKind.Warning); break;
+                case GatherStatus.OutOfReach: break;
+                case GatherStatus.AlreadyDepleted: break;
+            }
+            if (toolBroke) { ShowToast("Your tool broke!", ToastKind.Error); Context.Audio?.PlayUi(SfxId.ToolBreak); }
+        }
+
+        private void OnCraftResult(CraftResult result, int recipeIndex)
+        {
+            var r = Context.Database.Items.GetRecipe(recipeIndex);
+            switch (result)
+            {
+                case CraftResult.Success: ShowToast($"Crafted {r?.DisplayName}"); Context.Audio?.PlayUi(SfxId.Craft); break;
+                case CraftResult.MissingInputs: ShowToast("Missing materials.", ToastKind.Warning); Context.Audio?.PlayUi(SfxId.Denied); break;
+                case CraftResult.OutputFull: ShowToast("No room in your pack for that.", ToastKind.Warning); Context.Audio?.PlayUi(SfxId.Denied); break;
+                case CraftResult.WrongStation: ShowToast("That needs a crafting station.", ToastKind.Warning); break;
+                default: ShowToast("Unknown recipe.", ToastKind.Error); break;
+            }
+        }
+
+        // ------------------------------------------------------------------ inventory & crafting
+
+        private void BuildInventory()
+        {
+            _inventory = Add(_root, new VisualElement(), "fn-overlay", "fn-hidden");
+            var wrap = Add(_inventory, new VisualElement(), "fn-inventory");
+
+            var invPanel = Add(wrap, new VisualElement(), "fn-panel", "fn-inv-panel");
+            Add(invPanel, new Label("Pack"), "fn-h2");
+            Add(invPanel, new Label("Hotbar"), "fn-muted");
+            var hot = Add(invPanel, new VisualElement(), "fn-grid");
+            for (int i = 0; i < SessionServer.HotbarSlots; i++) _invSlots.Add(MakeSlot(hot, i, true));
+            Add(invPanel, new Label("Backpack"), "fn-muted").style.marginTop = 8;
+            _grid = Add(invPanel, new VisualElement(), "fn-grid");
+            for (int i = SessionServer.HotbarSlots; i < SessionServer.InventorySlots; i++) _invSlots.Add(MakeSlot(_grid, i, false));
+            Add(invPanel, new Label("Drag to move · Right-click to split · Shift-click to quick-move"), "fn-hint");
+
+            var craft = Add(wrap, new VisualElement(), "fn-panel", "fn-craft-panel");
+            Add(craft, new Label("Hand Crafting"), "fn-h2");
+            _recipes = Add(craft, new ScrollView(ScrollViewMode.Vertical), "fn-grow");
+            _recipes.style.maxHeight = 420;
+        }
+
+        private void BuildRecipeList()
+        {
+            _recipes.Clear();
+            var db = Context.Database.Items;
+            for (int i = 0; i < db.Recipes.Count; i++)
+            {
+                var r = db.Recipes[i];
+                if (r == null || r.Station != CraftingStation.Hand) continue;
+                int index = i;
+                var row = Add(_recipes, new VisualElement(), "fn-recipe");
+                var outDef = r.Outputs.Length > 0 ? r.Outputs[0].Item : null;
+                var icon = Add(row, new VisualElement(), "fn-recipe-icon");
+                if (outDef != null && outDef.Icon != null) icon.style.backgroundImage = new StyleBackground(outDef.Icon);
+                var col = Add(row, new VisualElement(), "fn-grow");
+                Add(col, new Label(r.DisplayName), "fn-recipe-name");
+                var inputs = Add(col, new VisualElement(), "fn-recipe-inputs");
+                foreach (var ing in r.Inputs)
+                {
+                    var chip = Add(inputs, new VisualElement(), "fn-ingredient");
+                    chip.userData = ing;
+                    var ii = Add(chip, new VisualElement(), "fn-ingredient-icon");
+                    if (ing.Item != null && ing.Item.Icon != null) ii.style.backgroundImage = new StyleBackground(ing.Item.Icon);
+                    Add(chip, new Label(""), "fn-ingredient-text");
+                }
+                var btn = MakeButton(row, "Craft", () => _player?.Net.RequestCraft(index), "fn-button-small");
+                row.userData = btn;
+                row.RegisterCallback<PointerEnterEvent>(_ => ShowRecipeTooltip(r));
+                row.RegisterCallback<PointerLeaveEvent>(_ => HideTooltip());
+            }
+            RefreshRecipes();
+        }
+
+        private void RefreshRecipes()
+        {
+            if (_player == null || _recipes == null) return;
+            var inv = _player.Net.Inventory;
+            var db = Context.Database.Items;
+            foreach (var row in _recipes.Children())
+            {
+                bool all = true;
+                foreach (var chip in row.Query<VisualElement>(className: "fn-ingredient").ToList())
+                {
+                    var ing = (ItemAmount)chip.userData;
+                    int have = inv.CountOf(db.GetId(ing.Item));
+                    chip.Q<Label>().text = $"{Mathf.Min(have, 999)}/{ing.Count} {ing.Item.DisplayName}";
+                    bool ok = have >= ing.Count;
+                    chip.EnableInClassList("fn-ingredient--missing", !ok);
+                    all &= ok;
+                }
+                if (row.userData is Button b) b.SetEnabled(all);
+            }
+        }
+
+        public void ToggleInventory()
+        {
+            if (_pauseOpen) return;
+            SetInventory(!_inventoryOpen);
+        }
+
+        private void SetInventory(bool open)
+        {
+            if (open == _inventoryOpen) return;
+            _inventoryOpen = open;
+            Toggle(_inventory, open);
+            if (open) { UiState.Push(); Context?.Audio?.PlayUi(SfxId.UiOpen); RefreshRecipes(); }
+            else { UiState.Pop(); Context?.Audio?.PlayUi(SfxId.UiClose); CancelDrag(); HideTooltip(); }
+        }
+
+        private void OnSlotPointerDown(SlotView sv, PointerDownEvent e)
+        {
+            if (_player == null) return;
+            var inv = _player.Net.Inventory;
+            if (!_inventoryOpen)
+            {
+                if (sv.Index < SessionServer.HotbarSlots) _player.SelectSlot(sv.Index);
+                return;
+            }
+            if (inv[sv.Index].IsEmpty) return;
+            if (e.button == 1) { _player.Net.RequestSplit(sv.Index); Context.Audio?.PlayUi(SfxId.UiClick); return; }
+            if (e.button == 0 && e.shiftKey) { QuickMove(sv.Index); return; }
+            if (e.button != 0) return;
+            _dragFrom = sv.Index;
+            var def = Context.Database.Items.Get(inv[sv.Index].ItemId);
+            _ghost.style.backgroundImage = def != null && def.Icon != null ? new StyleBackground(def.Icon) : new StyleBackground(StyleKeyword.None);
+            Toggle(_ghost, true);
+            MoveGhost(e.position);
+            HideTooltip();
+        }
+
+        private void QuickMove(int from)
+        {
+            var inv = _player.Net.Inventory;
+            var s = inv[from];
+            bool toBackpack = from < SessionServer.HotbarSlots;
+            int start = toBackpack ? SessionServer.HotbarSlots : 0, end = toBackpack ? SessionServer.InventorySlots : SessionServer.HotbarSlots;
+            int target = -1;
+            for (int i = start; i < end && target < 0; i++) if (!inv[i].IsEmpty && inv[i].ItemId == s.ItemId && inv[i].Durability == s.Durability && inv[i].Count < Context.Database.Items.GetMaxStack(s.ItemId)) target = i;
+            for (int i = start; i < end && target < 0; i++) if (inv[i].IsEmpty) target = i;
+            if (target >= 0) { _player.Net.RequestMove(from, target, s.Count); Context.Audio?.PlayUi(SfxId.UiClick); }
+        }
+
+        private void OnPointerMove(PointerMoveEvent e) { if (_dragFrom >= 0) MoveGhost(e.position); }
+
+        private void MoveGhost(Vector2 p)
+        {
+            _ghost.style.left = p.x - 24;
+            _ghost.style.top = p.y - 24;
+        }
+
+        private void OnPointerUpRoot(PointerUpEvent e)
+        {
+            if (_dragFrom < 0) return;
+            int target = -1;
+            foreach (var sv in _invSlots)
+                if (sv.Root.worldBound.Contains(e.position)) { target = sv.Index; break; }
+            if (target >= 0 && target != _dragFrom)
+            {
+                var inv = _player.Net.Inventory;
+                _player.Net.RequestMove(_dragFrom, target, inv[_dragFrom].Count);
+                Context.Audio?.PlayUi(SfxId.UiClick);
+            }
+            CancelDrag();
+        }
+
+        private void CancelDrag()
+        {
+            _dragFrom = -1;
+            if (_ghost != null) Toggle(_ghost, false);
+        }
+
+        private void ShowTooltip(SlotView sv)
+        {
+            if (_player == null || !_inventoryOpen || _dragFrom >= 0) return;
+            var s = _player.Net.Inventory[sv.Index];
+            if (s.IsEmpty) return;
+            var def = Context.Database.Items.Get(s.ItemId);
+            if (def == null) return;
+            string body = def.Description;
+            if (def.Tool.MaxDurability > 0) body += $"\nDurability {s.Durability}/{def.Tool.MaxDurability}";
+            SetTooltip(def.DisplayName, body, sv.Root.worldBound);
+        }
+
+        private void ShowRecipeTooltip(RecipeDefinition r)
+        {
+            var outDef = r.Outputs.Length > 0 ? r.Outputs[0].Item : null;
+            if (outDef == null) return;
+            SetTooltip(outDef.DisplayName, outDef.Description, new Rect(_recipes.worldBound.xMax + 8, _recipes.worldBound.y, 0, 0));
+        }
+
+        private void SetTooltip(string title, string body, Rect anchor)
+        {
+            _tooltip.Clear();
+            Add(_tooltip, new Label(title), "fn-tooltip-title");
+            Add(_tooltip, new Label(body), "fn-tooltip-body");
+            _tooltip.style.left = anchor.xMax + 6;
+            _tooltip.style.top = anchor.y;
+            Toggle(_tooltip, true);
+        }
+
+        private void HideTooltip() { if (_tooltip != null) Toggle(_tooltip, false); }
+
+        // ------------------------------------------------------------------ pause & settings
+
+        private void BuildPause()
+        {
+            _pause = Add(_root, new VisualElement(), "fn-overlay", "fn-hidden");
+            var card = Add(_pause, new VisualElement(), "fn-panel", "fn-pause-card");
+            Add(card, new Label("Paused"), "fn-title");
+            Add(card, new Label("The world keeps turning while you're here in multiplayer."), "fn-subtitle");
+            var s = GameSettings.Current;
+            AddSlider(card, "Mouse sensitivity", 0.02f, 0.4f, s.MouseSensitivity, v => s.MouseSensitivity = v);
+            AddSlider(card, "Field of view", 60f, 100f, s.FieldOfView, v => s.FieldOfView = v);
+            AddSlider(card, "Camera motion", 0f, 1f, s.CameraMotion, v => s.CameraMotion = v);
+            AddSlider(card, "Camera shake", 0f, 1f, s.CameraShake, v => s.CameraShake = v);
+            AddSlider(card, "Master volume", 0f, 1f, s.MasterVolume, v => s.MasterVolume = v);
+            AddSlider(card, "Effects volume", 0f, 1f, s.EffectsVolume, v => s.EffectsVolume = v);
+            var invert = Add(card, new Toggle("Invert mouse Y") { value = s.InvertY }, "fn-toggle");
+            invert.RegisterValueChangedCallback(e => { s.InvertY = e.newValue; GameSettings.NotifyChanged(); });
+            MakeButton(card, "Resume", () => SetPause(false)).style.marginTop = 10;
+            MakeButton(card, "Leave World", () => { SetPause(false); Session.Leave(); }, "fn-button-secondary");
+        }
+
+        private void AddSlider(VisualElement parent, string label, float min, float max, float value, System.Action<float> set)
+        {
+            var sl = Add(parent, new Slider(label, min, max) { value = value }, "fn-slider");
+            sl.RegisterValueChangedCallback(e => { set(e.newValue); GameSettings.NotifyChanged(); });
+        }
+
+        public void TogglePause()
+        {
+            if (_inventoryOpen) { SetInventory(false); return; }
+            SetPause(!_pauseOpen);
+        }
+
+        private void SetPause(bool open)
+        {
+            if (open == _pauseOpen) return;
+            _pauseOpen = open;
+            Toggle(_pause, open);
+            if (open) UiState.Push(); else UiState.Pop();
+            Context?.Audio?.PlayUi(open ? SfxId.UiOpen : SfxId.UiClose);
+        }
+    }
+}

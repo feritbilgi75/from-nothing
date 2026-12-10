@@ -1,0 +1,149 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 12b20a2c3e924406bb468b37393b3fc6, type: 3}
+  m_Name: FeatureVisualCatalog
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.FeatureVisualCatalog
+  Entries:
+  - Kind: 0
+    Species: 0
+    Prefabs:
+    - {fileID: 6914389066566578756, guid: 1af24bb43f7f94e33aaeda114559c8c9, type: 3}
+    - {fileID: 3787253289000523665, guid: b9f43bbdf101a43afa076e603747e213, type: 3}
+    - {fileID: 8454304238256173432, guid: 9e5b9d3c46eea4907b8e05d1c5a0df06, type: 3}
+    - {fileID: 3237493042258197622, guid: 57c1d312e259b43239aabc77f254b788, type: 3}
+    - {fileID: 2427513810996276100, guid: d35360a416cff42d097b21b06eb9d675, type: 3}
+    DepletedPrefab: {fileID: 5097696106431398745, guid: 6a2cac6bfdb6843a3bb172a0271ae0b1, type: 3}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 0
+    Species: 1
+    Prefabs:
+    - {fileID: 4164401500342659278, guid: 46ad6881d40e84aa980881612619081c, type: 3}
+    - {fileID: 1928949233985161710, guid: 4f3b529892f9148c28cf3321a6d9bbae, type: 3}
+    - {fileID: 1222727552646270206, guid: 01993a30d2c884c65804566aaff70921, type: 3}
+    - {fileID: 8395644703934406148, guid: 8091d31e57f0241e0a833fcf8cecf2d3, type: 3}
+    - {fileID: 8142919229609615431, guid: 5aacecf02dc2046e8abb3fe96908ad5f, type: 3}
+    DepletedPrefab: {fileID: 5097696106431398745, guid: 6a2cac6bfdb6843a3bb172a0271ae0b1, type: 3}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 0
+    Species: 2
+    Prefabs:
+    - {fileID: 729309045447740376, guid: 5e8f02aff07d548a1b91ca1e2034e326, type: 3}
+    - {fileID: 5799315624271079994, guid: 93ffca46333244c39b82f1557baca87a, type: 3}
+    - {fileID: 2029552631842225746, guid: 0d0c6fe1db42049dc959859f80b19f74, type: 3}
+    - {fileID: 8169527369180958978, guid: 5bc4d27910c8f43aaad373cb917a34db, type: 3}
+    - {fileID: 8365467506462929833, guid: ff657e3fa9b564e988a8609e38f5c9e3, type: 3}
+    DepletedPrefab: {fileID: 7395197574782382109, guid: d78a66fe9800d4cfc8f5200b3be4d29e, type: 3}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 0
+    Species: 3
+    Prefabs:
+    - {fileID: 4866666325826320413, guid: 22a23d455e1e34638b57c1852a75a63a, type: 3}
+    - {fileID: 6262893515471791045, guid: 1074ab34545eb46879af7f2d457f3852, type: 3}
+    - {fileID: 118338219311119017, guid: 9d595789b41684a47a5f54c09d005b63, type: 3}
+    - {fileID: 2866365361349887282, guid: d66a0de41b88b4a70bf358e2d6b2df06, type: 3}
+    DepletedPrefab: {fileID: 5097696106431398745, guid: 6a2cac6bfdb6843a3bb172a0271ae0b1, type: 3}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 1
+    Species: 0
+    Prefabs:
+    - {fileID: 1311068058881912358, guid: b1ed41863f2964980b6ca5300f722d31, type: 3}
+    - {fileID: 6616477745600966900, guid: c986b8cac2ec84640be8b6c4dc15ec63, type: 3}
+    - {fileID: 4783231702317506076, guid: e888f504c8eee4f2b8cbe6bc00244c63, type: 3}
+    - {fileID: 4211177345863115195, guid: ec8721ea6bbeb44c79083e7b4f4cb0e0, type: 3}
+    - {fileID: 584992822481644220, guid: fe60cd456956e4e7dbf9c20215b91bc8, type: 3}
+    - {fileID: 4213083817111886737, guid: 789086cc23db04d95bb509245ae89b2e, type: 3}
+    - {fileID: 8657419363431850302, guid: 4631a5a9c69d84b95964ebcd5ff6821c, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 1
+    Species: 1
+    Prefabs:
+    - {fileID: 9043520825091313858, guid: 34989344812694d629287a18b7706c2e, type: 3}
+    - {fileID: 55628411792732960, guid: 27c124e5f2f114dfaaffc36cc7f9ba8e, type: 3}
+    - {fileID: 3095964893831228452, guid: de7dd86eaa0f742c8898591b537653b5, type: 3}
+    - {fileID: 1914404459852058707, guid: 3b6a6cad8838c48fdb562ac1259c24c4, type: 3}
+    - {fileID: 2400362962093636922, guid: b8455d118fa654d329732b547788e125, type: 3}
+    - {fileID: 8744641467184668404, guid: 8c19bdf4d046f47f3ac51e673623bf4c, type: 3}
+    - {fileID: 2683531935879477818, guid: 8cc1d928a2165434996fe0c8e788ab0e, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 2
+    Species: -1
+    Prefabs:
+    - {fileID: 6833031951627185829, guid: 33e8859a2154747a3b882017788c5e11, type: 3}
+    - {fileID: 3614874847785435963, guid: d47f7f9c2bc2b484ba918968ee5c94d6, type: 3}
+    - {fileID: 4540447575416222940, guid: 345a274e0551d49aea1663e2fc2392f3, type: 3}
+    - {fileID: 2548049896737887381, guid: b55a06e9451de48e297995b593981f2b, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 1
+    BaseScale: 1
+  - Kind: 3
+    Species: -1
+    Prefabs:
+    - {fileID: 7391510145521330706, guid: 82bf5de17fece43f0adceaa06d97ecf7, type: 3}
+    - {fileID: 5897580048466554284, guid: 435e7e12cd9d04059b992a8fdeb44413, type: 3}
+    DepletedPrefab: {fileID: 359049998219551094, guid: 89d9a8302770842509d6b69650dc96dd, type: 3}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 4
+    Species: -1
+    Prefabs:
+    - {fileID: 1154922540901970398, guid: 0fdd0212ee46e432d8ed6fb1b99c9722, type: 3}
+    - {fileID: 5611437875274109422, guid: edc6cf4c99b184f12b2a826a8248a29f, type: 3}
+    - {fileID: 5878138675626340996, guid: de7632843c67640da9f28be72c89ea48, type: 3}
+    - {fileID: 459814272182034128, guid: 55bda681095994e2685125c8ae62f392, type: 3}
+    - {fileID: 8095918585203118571, guid: e6e67d1e8f3d74e6fa0c043f6d7d437e, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 5
+    Species: -1
+    Prefabs:
+    - {fileID: 7502582604154675271, guid: b466741d974b3446d8606ee3449ec143, type: 3}
+    - {fileID: 6508323597216683847, guid: 5096c00ab9d0a4a9ba8465dcf2e55fe1, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 6
+    Species: -1
+    Prefabs:
+    - {fileID: 276754169716574492, guid: 73b08d04a4db04b6fb3d65e983a75677, type: 3}
+    - {fileID: 4287899919917223899, guid: 9a0549c42eca24e59886e3b498688e92, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 0
+    BaseScale: 1
+  - Kind: 7
+    Species: -1
+    Prefabs:
+    - {fileID: 3891437837959670426, guid: e3fd1d7891de64ee3a0e74ab627ad741, type: 3}
+    - {fileID: 620788150804784541, guid: d37ae7f77f10241898cac1307977f704, type: 3}
+    - {fileID: 3123898128546307720, guid: 938e47d9234e7458e805d5481ac204f2, type: 3}
+    - {fileID: 5838633861649469999, guid: 00a460cf0860e4de6a04dd199fcc6f4b, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 1
+    BaseScale: 1
+  - Kind: 8
+    Species: -1
+    Prefabs:
+    - {fileID: 4301584860320826102, guid: 0741e37a2a2e74365a2d023523a02d8a, type: 3}
+    - {fileID: 3643398428894085278, guid: 8cfb487135bed4475a389c9ee895ffc8, type: 3}
+    - {fileID: 4104136661048178458, guid: 434a28135099b4918a85679a9d7a371c, type: 3}
+    - {fileID: 279096213802815896, guid: 1b7d4480da87a4cc498da9c8533107ab, type: 3}
+    DepletedPrefab: {fileID: 0}
+    InstancedDecor: 1
+    BaseScale: 1

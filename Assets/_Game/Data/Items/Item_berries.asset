@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a8e0ae930f7d4fbc8e06e7c40e30fa9, type: 3}
+  m_Name: Item_berries
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
+  Id: berries
+  DisplayName: Wild Berries
+  Description: Sweet and a little tart. Edible (eating arrives with the survival
+    milestone).
+  Category: 3
+  MaxStack: 30
+  Weight: 0.1
+  Icon: {fileID: 0}
+  WorldModel: {fileID: 8065026067046577060, guid: 4b4627bf79eb54d5f8daacd5d78cf197, type: 3}
+  Tool:
+    Tags: []
+    Power: 0
+    MaxDurability: 0
+  Nutrition: 8
+  Hydration: 2
+  Tags:
+  - food

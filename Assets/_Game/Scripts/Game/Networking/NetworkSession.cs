@@ -1,0 +1,197 @@
+using System;
+using System.Text;
+using FromNothing.Core;
+using FromNothing.World;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+
+namespace FromNothing.Game
+{
+    public enum SessionMode { None, Singleplayer, Host, Client }
+
+    /// <summary>
+    /// Starts/stops sessions. Singleplayer is a host bound to localhost, so single- and multiplayer share one
+    /// authoritative code path (no internet required). The host owns the world; the session ends when it exits.
+    /// </summary>
+    public sealed class NetworkSession : MonoBehaviour
+    {
+        public const ushort DefaultPort = 7777;
+
+        public static NetworkSession Instance { get; private set; }
+
+        public NetworkManager Net;
+        public NetworkObject WorldSyncPrefab;
+        public GameContext Context;
+
+        public SessionServer Server { get; private set; }
+        public SessionMode Mode { get; private set; }
+        public string Status { get; private set; } = "Offline";
+        public string LastDisconnectReason { get; private set; }
+        public event Action<string> StatusChanged;
+        public event Action SessionEnded;
+
+        private WorldSync _worldSync;
+        private float _timeSyncTimer;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+        }
+
+        private void OnDestroy() { if (Instance == this) Instance = null; }
+
+        private void SetStatus(string s) { Status = s; StatusChanged?.Invoke(s); Debug.Log("[Session] " + s); }
+
+        private UnityTransport Transport => Net.GetComponent<UnityTransport>();
+
+        private void PreparePayload()
+        {
+            var payload = new ConnectionPayload { PlayerId = PlayerIdentity.Id, DisplayName = PlayerIdentity.DisplayName, Protocol = ConnectionPayload.CurrentProtocol };
+            Net.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(JsonUtility.ToJson(payload));
+            Net.NetworkConfig.ConnectionApproval = true;
+        }
+
+        public bool StartSingleplayer(ulong seed) => StartHostInternal(seed, DefaultPort, "127.0.0.1", SessionMode.Singleplayer);
+        public bool StartHost(ulong seed, ushort port) => StartHostInternal(seed, port, "0.0.0.0", SessionMode.Host);
+
+        private bool StartHostInternal(ulong seed, ushort port, string listen, SessionMode mode)
+        {
+            if (Mode != SessionMode.None) return false;
+            // Validate the seed; repair by deterministic derivation if no valid start exists.
+            var settings = WorldGenSettings.Default(seed);
+            SpawnResult spawn = default;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                var gen = new WorldGenerator(settings);
+                spawn = new SpawnFinder(gen).Find();
+                if (spawn.Valid) break;
+                Debug.LogWarning($"Seed {settings.Seed} rejected ({spawn.Report}); deriving a repaired seed.");
+                settings.Seed = StableHash.Combine(seed, (ulong)attempt + 1);
+            }
+            if (!spawn.Valid) { SetStatus("Could not find a valid world for this seed."); return false; }
+            Debug.Log($"[World] seed={settings.Seed} spawn={spawn.Position} {spawn.Report}");
+
+            Context.InitializeWorld(settings);
+            Context.SpawnPoint = spawn.Position;
+            Server = new SessionServer(Context);
+
+            Transport.SetConnectionData("127.0.0.1", port, listen);
+            PreparePayload();
+            Net.ConnectionApprovalCallback = Approve;
+            Net.OnServerStarted += OnServerStarted;
+            Net.OnClientDisconnectCallback += OnClientDisconnect;
+            Mode = mode;
+            if (!Net.StartHost())
+            {
+                Cleanup();
+                SetStatus($"Failed to start host on port {port}.");
+                return false;
+            }
+            SetStatus(mode == SessionMode.Singleplayer ? "Singleplayer" : $"Hosting on port {port}");
+            return true;
+        }
+
+        public bool StartClient(string address, ushort port)
+        {
+            if (Mode != SessionMode.None) return false;
+            Transport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), port);
+            PreparePayload();
+            Net.OnClientDisconnectCallback += OnClientDisconnect;
+            Net.OnClientConnectedCallback += OnClientConnected;
+            Mode = SessionMode.Client;
+            if (!Net.StartClient()) { Cleanup(); SetStatus("Failed to start client."); return false; }
+            SetStatus($"Connecting to {address}:{port}…");
+            return true;
+        }
+
+        public void Leave()
+        {
+            if (Mode == SessionMode.None) return;
+            Net.Shutdown();
+            Cleanup();
+            SetStatus("Offline");
+        }
+
+        private void Cleanup()
+        {
+            Net.OnServerStarted -= OnServerStarted;
+            Net.OnClientDisconnectCallback -= OnClientDisconnect;
+            Net.OnClientConnectedCallback -= OnClientConnected;
+            Net.ConnectionApprovalCallback = null;
+            _worldSync = null;
+            Server = null;
+            Mode = SessionMode.None;
+            Context.ShutdownWorld();
+            SessionEnded?.Invoke();
+        }
+
+        private void OnServerStarted()
+        {
+            var ws = Instantiate(WorldSyncPrefab);
+            _worldSync = ws.GetComponent<WorldSync>();
+            _worldSync.ConfigureServer(Context.Generator.Settings, Context.SpawnPoint);
+            ws.Spawn();
+        }
+
+        private void OnClientConnected(ulong clientId)
+        {
+            if (clientId == Net.LocalClientId) SetStatus("Connected");
+        }
+
+        private void OnClientDisconnect(ulong clientId)
+        {
+            if (Net.IsServer)
+            {
+                if (clientId != NetworkManager.ServerClientId) Server?.UnregisterClient(clientId);
+                return;
+            }
+            // We are a client and were disconnected (or failed to connect).
+            LastDisconnectReason = string.IsNullOrEmpty(Net.DisconnectReason) ? "Disconnected from host." : Net.DisconnectReason;
+            Cleanup();
+            SetStatus(LastDisconnectReason);
+        }
+
+        private void Approve(NetworkManager.ConnectionApprovalRequest req, NetworkManager.ConnectionApprovalResponse resp)
+        {
+            ConnectionPayload payload = null;
+            try { payload = JsonUtility.FromJson<ConnectionPayload>(Encoding.UTF8.GetString(req.Payload ?? Array.Empty<byte>())); }
+            catch { /* handled below */ }
+
+            if (payload == null || payload.Protocol != ConnectionPayload.CurrentProtocol)
+            {
+                resp.Approved = false;
+                resp.Reason = "Game version mismatch with host.";
+                return;
+            }
+            string id = Server.RegisterClient(req.ClientNetworkId, payload.PlayerId, payload.DisplayName);
+            var rec = Server.ForClient(req.ClientNetworkId);
+            Vector3 pos = rec.HasPosition ? rec.LastPosition : Context.SpawnPoint + SpawnOffset(req.ClientNetworkId);
+            resp.Approved = true;
+            resp.CreatePlayerObject = true;
+            resp.Position = pos + Vector3.up * 0.5f;
+            resp.Rotation = Quaternion.identity;
+            Debug.Log($"[Session] Approved client {req.ClientNetworkId} as player '{id}' ({payload.DisplayName}).");
+        }
+
+        private static Vector3 SpawnOffset(ulong clientId)
+        {
+            if (clientId == 0) return Vector3.zero;
+            float a = clientId * 2.39996f; // golden angle spread
+            return new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * 2.5f;
+        }
+
+        private void Update()
+        {
+            if (Server == null) return;
+            Server.Tick(Time.deltaTime);
+            _timeSyncTimer += Time.deltaTime;
+            if (_worldSync != null && _worldSync.IsSpawned && _timeSyncTimer > 1f)
+            {
+                _timeSyncTimer = 0f;
+                _worldSync.WorldTime.Value = Server.WorldTime;
+            }
+        }
+    }
+}
