@@ -406,43 +406,10 @@ namespace FromNothing.Game
             for (int i = SessionServer.HotbarSlots; i < SessionServer.InventorySlots; i++) _invSlots.Add(MakeSlot(_grid, i, false));
             Add(invPanel, new Label("Drag to move · Right-click to split · Shift-click to quick-move"), "fn-hint");
 
-            var craft = Add(wrap, new VisualElement(), "fn-panel", "fn-craft-panel");
-            Add(craft, new Label("Crafting"), "fn-h2");
-            _recipes = Add(craft, new ScrollView(ScrollViewMode.Vertical), "fn-grow");
-            _recipes.style.maxHeight = 600;
+            BuildCraftBook(wrap);
         }
 
         private sealed class RecipeRow { public Button Craft; }
-
-        /// <summary>
-        /// Tab list: what you can build and place (stations, storage, production machines), what you craft by hand,
-        /// and a read-only recipe book of everything made at a station or machine. Station recipes are crafted on
-        /// the station itself (press E on it), machines work on their own once fed.
-        /// </summary>
-        private void BuildRecipeList()
-        {
-            _recipes.Clear();
-            var db = Context.Database.Items;
-            Add(_recipes, new Label("Furnace, workbench, kiln...: build it, walk up to it and press E to craft on it. Walls, belts, power: Build menu (B)."), "fn-recipe-hint");
-            AddBuildRows(_recipes);
-
-            var hand = UnlockedRecipes(null, true);
-            if (hand.Count > 0)
-            {
-                Add(_recipes, new Label("Craft by hand"), "fn-recipe-section");
-                foreach (int i in hand) AddRecipeRow(_recipes, i, true);
-            }
-
-            foreach (var (category, source) in RecipeSources())
-            {
-                var list = UnlockedRecipes(category, false);
-                if (list.Count == 0) continue;
-                bool station = source.Category == BuildCategory.Station;
-                Add(_recipes, new Label(station ? $"Made at the {source.DisplayName}  ·  press E on it" : $"Made in the {source.DisplayName}  ·  machine, put materials in"), "fn-recipe-section");
-                foreach (int i in list) AddRecipeRow(_recipes, i, false);
-            }
-            RefreshRecipeRows(_recipes);
-        }
 
         /// <summary>One buildable per recipe category (the first unlocked one if any), in data order.</summary>
         private List<(string category, BuildableDefinition source)> RecipeSources()
@@ -503,51 +470,6 @@ namespace FromNothing.Game
             row.userData = info;
             row.RegisterCallback<PointerEnterEvent>(_ => ShowRecipeTooltip(r));
             row.RegisterCallback<PointerLeaveEvent>(_ => HideTooltip());
-        }
-
-        /// <summary>
-        /// Stations, storage and production machines, listed in the craft panel: "Build" closes the panel and starts
-        /// placement, the cost is paid when the ghost is placed.
-        /// </summary>
-        private void AddBuildRows(VisualElement parent)
-        {
-            var db = Context.Database.Items;
-            var prog = Context.Progression;
-            bool header = false;
-            foreach (var b in db.Buildables)
-            {
-                if (b == null) continue;
-                bool makesThings = !string.IsNullOrEmpty(b.Machine.RecipeCategory);
-                if (b.Category != BuildCategory.Station && b.Category != BuildCategory.Storage && !makesThings) continue;
-                if (prog != null && !prog.IsUnlocked(b.RequiredTech)) continue;
-                if (!header) { header = true; Add(parent, new Label("Build & place"), "fn-recipe-section"); }
-                var row = Add(parent, new VisualElement(), "fn-recipe");
-                var icon = Add(row, new VisualElement(), "fn-recipe-icon");
-                if (b.Icon != null) icon.style.backgroundImage = new StyleBackground(b.Icon);
-                var col = Add(row, new VisualElement(), "fn-grow");
-                Add(col, new Label(b.DisplayName), "fn-recipe-name");
-                var inputs = Add(col, new VisualElement(), "fn-recipe-inputs");
-                foreach (var c in b.Cost)
-                {
-                    var chip = Add(inputs, new VisualElement(), "fn-ingredient");
-                    chip.userData = c;
-                    var ii = Add(chip, new VisualElement(), "fn-ingredient-icon");
-                    if (c.Item != null && c.Item.Icon != null) ii.style.backgroundImage = new StyleBackground(c.Item.Icon);
-                    Add(chip, new Label(""), "fn-ingredient-text");
-                }
-                var def = b;
-                var info = new RecipeRow();
-                info.Craft = MakeButton(row, "Build", () =>
-                {
-                    if (_player == null) return;
-                    SetInventory(false);
-                    _player.Builder.Select(def);
-                    ShowToast($"Place the {def.DisplayName}: left click to build, R to rotate, right click to cancel.", ToastKind.Info);
-                }, "fn-button-small");
-                row.userData = info;
-                row.RegisterCallback<PointerEnterEvent>(_ => SetTooltip(def.DisplayName, def.Description, row.worldBound));
-                row.RegisterCallback<PointerLeaveEvent>(_ => HideTooltip());
-            }
         }
 
         private void RefreshRecipes() => RefreshRecipeRows(_recipes);

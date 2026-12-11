@@ -258,3 +258,16 @@
 .fn-recipe-section { font-size: 13px; -unity-font-style: bold; color: #8E5B2E; margin: 8px 0 3px 2px; letter-spacing: 1px; }
 .fn-recipe--away { opacity: 0.55; }
 .fn-recipe-where { font-size: 11px; color: #A0522D; margin-top: 2px; }
+
+/* Crafting book (Tab) */
+.fn-book { width: 470px; }
+.fn-book-tabs { flex-direction: row; margin: 2px 0 4px 0; }
+.fn-button.fn-book-tab { min-width: 34px; height: 28px; margin: 0 4px 0 0; padding: 0 6px; font-size: 13px; background-color: rgba(142, 91, 46, 0.25); color: var(--fn-ink); }
+.fn-button.fn-book-tab--active { background-color: #8E5B2E; color: #FFF8EC; }
+.fn-button.fn-book-tab--locked { opacity: 0.45; }
+.fn-book-chapter { font-size: 16px; -unity-font-style: bold; color: #8E5B2E; margin: 4px 0 6px 2px; }
+.fn-book-page { height: 560px; overflow: hidden; }
+.fn-book-foot { flex-direction: row; align-items: center; margin-top: 6px; }
+.fn-book-pagenum { -unity-text-align: middle-center; font-size: 13px; color: var(--fn-ink-soft); }
+.fn-recipe-where--open { color: #4F7A3A; }
+.fn-recipe-where--locked { color: #A0522D; }

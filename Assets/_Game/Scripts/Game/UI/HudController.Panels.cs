@@ -417,6 +417,10 @@ namespace FromNothing.Game
             if (_inspected != null && IsOpen(_inspectPanel))
             {
                 if (Context.Factory == null || !Context.Factory.TryGet(_inspected.Id, out var e)) { CloseAllPanels(); return; }
+                // Hand-crafting stations: the automation status ("Missing Inputs") only confuses; hide it.
+                bool station = e.Def.Category == BuildCategory.Station;
+                Toggle(_inspectStatus, !station);
+                Toggle(_inspectProgress.parent, !station);
                 _inspectStatus.text = StatusText(e);
                 _inspectProgress.style.width = Length.Percent(Mathf.Clamp01(e.Progress) * 100f);
             }

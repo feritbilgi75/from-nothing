@@ -2,6 +2,10 @@
 
 ## [Unreleased] – 2026-12-12 (session 3c, crafting on stations, hunting, ore finder)
 ### Changed
+- Tab crafting panel is now a Crafting Book: one chapter per age (tabs 1–8), five entries per page, Prev/Next or mouse
+  wheel to flip. Every hand craft, station/storage/machine and station/machine product of all eight ages is listed with
+  what it needs and where it is made; later-age entries are shown locked with the discovery that opens them, and inside
+  a chapter what is available now comes first. Station panels no longer show the automation status line.
 - Station recipes are crafted on the station itself: press E on a Workbench/Campfire/Kiln/Furnace to open its panel
   with every recipe, what it needs (have/need) and a Craft button; machine slots for automation are folded away.
 - Tab panel: "Build & place" (stations, storage and every production machine), "Craft by hand", and a read-only recipe
