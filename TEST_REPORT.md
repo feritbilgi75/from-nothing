@@ -1,6 +1,6 @@
 # Test report — 2026-12-11
 
-## EditMode: **48 passed / 0 failed** (17.3 s)
+## EditMode: **51 passed / 0 failed** (17.8 s)
 | Suite | Coverage |
 |---|---|
 | WorldGenerationTests (10) | determinism, seed variety, chunk seams, stable/unique ids, surface placement, spawn validity incl. freshwater + all minerals over 40 seeds, layer-filtered generation, version rejection |
@@ -9,6 +9,7 @@
 | GatheringTests (6) | node exclusivity, tools, reach, full inventory, regrowth |
 | FactoryTests (15) | placement/support/removal, conveyor conservation, backpressure, water-wheel sawmill line, no power, overload slowdown, gear-jam safety, furnace fuel/heat, fluid conservation & no mixing, batteries day/night, logic controller, ore drill finite deposit, progression milestones, ±1 m network steps |
 | PersistenceTests (4) | round trip without creating/destroying items, destroyed objects stay destroyed, backup recovery, unsupported schema, world list |
+| FactoryStressTests (3) | 100 / 500 / 1000 production cells within tick budget (see PERFORMANCE_REPORT.md) |
 | ProgressionSoundnessTests (2) | every technology reachable from hand-gathering without cheats; final transmission producible; data integrity |
 
 ## Play Mode verification (MCP-driven)
