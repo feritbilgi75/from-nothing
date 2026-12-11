@@ -126,6 +126,7 @@ namespace FromNothing.Game
                 var used = db.Recipes.Where(r => r != null && r.Inputs.Any(i => i.Item == item)).Select(r => r.DisplayName).Distinct().ToList();
                 if (used.Count > 0) Add(col, new Label("Used in: " + string.Join(", ", used)), "fn-muted");
                 var gathered = Context.Database.Resources.Nodes.Where(n => n != null && n.DepletionYield.Concat(n.PerHitYield).Any(y => y.Item == item)).Select(n => $"{n.Verb} {n.DisplayName}" + (string.IsNullOrEmpty(n.RequiredToolTag) ? "" : $" (needs {n.RequiredToolTag})")).ToList();
+                gathered.AddRange(Context.Database.Resources.Nodes.Where(n => n != null && n.CanHunt && n.HuntYield.Any(y => y.Item == item)).Select(n => $"Hunt {n.DisplayName} (needs {n.HuntToolTag})"));
                 if (gathered.Count > 0) Add(col, new Label("Found by: " + string.Join(", ", gathered)), "fn-muted");
             }
         }

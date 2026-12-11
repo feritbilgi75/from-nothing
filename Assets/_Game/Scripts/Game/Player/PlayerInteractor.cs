@@ -140,6 +140,9 @@ namespace FromNothing.Game
                     Target = view;
                     var def = view.Definition;
                     if (def.Interaction == NodeInteraction.Pickup) { PromptKey = "E"; Prompt = $"{def.Verb} {def.DisplayName}"; }
+                    else if (def.CanHunt && held != null && held.Tool.HasTag(def.HuntToolTag)) { PromptKey = "LMB"; Prompt = $"Hunt {def.DisplayName}"; }
+                    else if (def.CanHunt && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
+                    { PromptKey = null; Prompt = $"{def.DisplayName} · hold {Article(def.HuntToolTag)} to hunt, or food to tame"; }
                     else if (!string.IsNullOrEmpty(def.RequiredToolTag) && def.HandDamage <= 0f && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
                     { PromptKey = null; Prompt = $"{def.DisplayName} · needs {Article(def.RequiredToolTag)}"; }
                     else { PromptKey = "LMB"; Prompt = $"{def.Verb} {def.DisplayName}"; }

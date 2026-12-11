@@ -164,6 +164,20 @@ namespace FromNothing.Game
             _inspectTitle.text = e.Def.DisplayName;
             Add(_inspectBody, new Label(e.Def.Description), "fn-muted");
 
+            // Crafting stations: craft on the station itself, every recipe with what it needs.
+            int automationFrom = -1;
+            if (e.Def.Category == BuildCategory.Station && !string.IsNullOrEmpty(e.Def.Machine.RecipeCategory))
+            {
+                var list = UnlockedRecipes(e.Def.Machine.RecipeCategory, true);
+                Add(_inspectBody, new Label(e.Def.Machine.BurnsFuel
+                    ? "Craft here: uses materials from your pack and burns fuel from your pack (sticks, logs, charcoal, coal)."
+                    : "Craft here: uses materials from your pack."), "fn-label");
+                if (list.Count == 0) Add(_inspectBody, new Label("Nothing to make here yet: discover more in the Handbook (H)."), "fn-muted");
+                foreach (int i in list) AddRecipeRow(_inspectBody, i, true);
+                RefreshRecipeRows(_inspectBody);
+                automationFrom = _inspectBody.childCount;
+            }
+
             int inSlots = Mathf.Max(e.Def.StorageSlots, e.Def.Machine.InputSlots);
             if (inSlots > 0)
             {
@@ -220,6 +234,15 @@ namespace FromNothing.Game
 
             var toggle = Add(_inspectBody, new Toggle("Enabled") { value = e.Enabled }, "fn-toggle");
             toggle.RegisterValueChangedCallback(ev => _player.Net.RequestSetEnabled(ev.newValue));
+            if (automationFrom >= 0)
+            {
+                // Slots and recipe choice for belts/inserters stay available, folded away.
+                var moved = _inspectBody.Children().Skip(automationFrom).ToList();
+                var fold = new Foldout { text = "Automation (belts & inserters)", value = false };
+                fold.AddToClassList("fn-label");
+                foreach (var m in moved) fold.Add(m);
+                _inspectBody.Add(fold);
+            }
             RefreshInspect();
         }
 
@@ -407,7 +430,6 @@ namespace FromNothing.Game
         private void UpdateHudExtras()
         {
             UpdateObjective();
-            if (ScanNearbyStations() && _inventoryOpen) RefreshRecipes();
             float tod = Context.TimeOfDay;
             int minutes = (int)(tod * 24f * 60f);
             _clock.text = $"Day {(int)(Context.WorldTime / GameContext.DayLengthSeconds) + 1}  ·  {minutes / 60:00}:{minutes % 60:00}  ·  Age {Context.Progression?.CurrentAge ?? 1}";

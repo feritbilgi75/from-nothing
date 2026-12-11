@@ -24,6 +24,7 @@ namespace FromNothing.Game
         private void UpdateObjective()
         {
             if (_objective == null || Context.Progression == null) return;
+            TickOreScan();
             _objectiveTimer += Time.deltaTime;
             if (_objectiveTimer < 0.5f) return;
             _objectiveTimer = 0f;
@@ -41,18 +42,13 @@ namespace FromNothing.Game
                     float p = FactorySync.MilestoneProgress(Context, t, i);
                     rows.Add((t, i, Mathf.Floor(p * t.Milestones[i].Amount), t.Milestones[i].Amount));
                 }
-            string key = string.Join("|", next.Select(t => t.Id)) + ":" + string.Join(",", rows.Select(r => r.have));
+            string key = string.Join("|", next.Select(t => t.Id)) + ":" + string.Join(",", rows.Select(r => r.have)) + ":" + OreFinderKey();
             if (key == _objectiveKey) return;
             _objectiveKey = key;
 
             _objective.Clear();
-            if (Context.GoalAchieved || next.Count == 0)
-            {
-                Toggle(_objective, false);
-                return;
-            }
             Toggle(_objective, true);
-            Add(_objective, new Label("NEXT DISCOVERY"), "fn-objective-header");
+            if (next.Count > 0) Add(_objective, new Label("NEXT DISCOVERY"), "fn-objective-header");
             foreach (var t in next)
             {
                 var card = Add(_objective, new VisualElement(), "fn-objective-card");
@@ -72,7 +68,10 @@ namespace FromNothing.Game
                 if (unlocks.Count > 0)
                     Add(card, new Label("Unlocks: " + string.Join(", ", unlocks.Take(6)) + (unlocks.Count > 6 ? $" +{unlocks.Count - 6} more" : "")), "fn-objective-unlocks");
             }
-            Add(_objective, new Label("B · build stations & structures   Tab · craft   H · full tree"), "fn-objective-footer");
+            AddOreFinder(_objective, next);
+            if (_objective.childCount == 0) { Toggle(_objective, false); return; }
+            Add(_objective, new Label("Tab · craft & build    E · use a station"), "fn-objective-footer");
+            Add(_objective, new Label("B · walls, belts, power    H · full tree"), "fn-objective-footer");
         }
 
         /// <summary>What a technology unlocks, most useful first: stations and storage, machines, then structure pieces, then recipes.</summary>

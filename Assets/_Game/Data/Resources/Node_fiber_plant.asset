@@ -31,3 +31,5 @@ MonoBehaviour:
   RespawnSeconds: 900
   KeepVisibleWhenDepleted: 0
   ToolWearPerHit: 1
+  HuntToolTag: 
+  HuntYield: []

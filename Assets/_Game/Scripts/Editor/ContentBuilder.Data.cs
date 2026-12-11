@@ -261,8 +261,10 @@ namespace FromNothing.EditorTools
             string[] oreItems = { "copper_ore", "tin_ore", "iron_ore", "coal", "clay", "quartz" };
             for (int i = 0; i < 6; i++)
                 nodes.Add(DefineNode("ore_" + oreItems[i], oreNames[i] + " Deposit", FeatureKind.OreDeposit, i, NodeInteraction.Hit, i == 4 ? "Dig" : "Mine", 2000f, "pickaxe", i == 4 ? 25f : 0f, A(1, oreItems[i]), null, 7200f, false));
-            nodes.Add(DefineNode("wild_sheep", "Wild Sheep", FeatureKind.WildAnimal, (int)AnimalSpecies.Sheep, NodeInteraction.Hit, "Tame (offer food)", 1f, "feed", 0f, null, A(1, "sheep"), 1800f, false, true));
-            nodes.Add(DefineNode("wild_cow", "Wild Cattle", FeatureKind.WildAnimal, (int)AnimalSpecies.Cow, NodeInteraction.Hit, "Tame (offer food)", 1f, "feed", 0f, null, A(1, "cow"), 1800f, false, true));
+            nodes.Add(DefineNode("wild_sheep", "Wild Sheep", FeatureKind.WildAnimal, (int)AnimalSpecies.Sheep, NodeInteraction.Hit, "Tame (offer food)", 40f, "feed", 0f, null, A(1, "sheep"), 1800f, false, true));
+            nodes[nodes.Count - 1].HuntToolTag = "axe"; nodes[nodes.Count - 1].HuntYield = A(3, "raw_meat", 2, "wool");
+            nodes.Add(DefineNode("wild_cow", "Wild Cattle", FeatureKind.WildAnimal, (int)AnimalSpecies.Cow, NodeInteraction.Hit, "Tame (offer food)", 60f, "feed", 0f, null, A(1, "cow"), 1800f, false, true));
+            nodes[nodes.Count - 1].HuntToolTag = "axe"; nodes[nodes.Count - 1].HuntYield = A(5, "raw_meat");
             nodes.Add(DefineNode("wild_boar", "Wild Boar", FeatureKind.WildAnimal, (int)AnimalSpecies.Pig, NodeInteraction.Hit, "Hunt", 60f, "axe", 0f, null, A(4, "raw_meat"), 1500f, false));
             var catalog = Asset<ResourceCatalog>($"{DataDir}/ResourceCatalog.asset");
             catalog.SetContent(nodes);

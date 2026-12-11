@@ -379,8 +379,8 @@ namespace FromNothing.World
                             return 0.08f * abundance;
                         case Biome.Grassland:
                         case Biome.Forest:
-                            species = (byte)(s.Moisture > 0.55f && pick < 0.45f ? OreSpecies.Clay : pick < 0.6f ? OreSpecies.Copper : pick < 0.75f ? OreSpecies.Tin : pick < 0.9f ? OreSpecies.Iron : OreSpecies.Coal);
-                            return 0.1f * abundance;
+                            species = (byte)(s.Moisture > 0.55f && pick < 0.35f ? OreSpecies.Clay : pick < 0.5f ? OreSpecies.Copper : pick < 0.62f ? OreSpecies.Tin : pick < 0.86f ? OreSpecies.Iron : OreSpecies.Coal);
+                            return 0.15f * abundance;
                         default: return 0f;
                     }
                 case FeatureKind.WildAnimal:

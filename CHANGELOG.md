@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] – 2026-12-12 (session 3c, crafting on stations, hunting, ore finder)
+### Changed
+- Station recipes are crafted on the station itself: press E on a Workbench/Campfire/Kiln/Furnace to open its panel
+  with every recipe, what it needs (have/need) and a Craft button; machine slots for automation are folded away.
+- Tab panel: "Build & place" (stations, storage and every production machine), "Craft by hand", and a read-only recipe
+  book of everything made at each station or machine, through Age 8.
+- Lowland ore deposits more common (0.10→0.15 per cell) with a larger iron share.
+### Added
+- Hunting: sheep and cattle can be hunted with an axe (sheep: 3 raw meat + 2 wool, cattle: 5 raw meat) as well as tamed
+  with food; the look-at prompt says which. Boar unchanged (axe).
+- Ore finder in the tracker: distance and direction (relative to view) to the nearest intact deposit of every ore that
+  is relevant now, scanned from the deterministic generator a few chunks per frame.
+
 ## [Unreleased] – 2026-12-11 (session 3b, crafting stations & wildlife)
 ### Added
 - Station crafting: stand within 5 m of a placed Workbench, Campfire, Kiln, Furnace or Anvil and craft its recipes

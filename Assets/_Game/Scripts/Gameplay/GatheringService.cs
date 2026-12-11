@@ -104,10 +104,17 @@ namespace FromNothing.Gameplay
 
             float damage;
             bool usedTool = false;
+            bool hunting = def.CanHunt && tool != null && tool.Tool.HasTag(def.HuntToolTag);
             if (def.Interaction == NodeInteraction.Pickup) damage = state.Health;
-            else if (!string.IsNullOrEmpty(def.RequiredToolTag) && tool != null && tool.Tool.HasTag(def.RequiredToolTag))
+            else if (hunting)
             {
                 damage = tool.Tool.Power;
+                usedTool = true;
+            }
+            else if (!string.IsNullOrEmpty(def.RequiredToolTag) && tool != null && tool.Tool.HasTag(def.RequiredToolTag))
+            {
+                // Consumed "tools" (feed offered to an animal) complete the action in one go.
+                damage = def.ConsumeHeldItem ? state.Health : tool.Tool.Power;
                 usedTool = true;
             }
             else if (string.IsNullOrEmpty(def.RequiredToolTag)) damage = Mathf.Max(def.HandDamage, tool != null ? tool.Tool.Power : 0f);
@@ -120,7 +127,7 @@ namespace FromNothing.Gameplay
             bool depleting = next.Health <= 0.001f;
 
             foreach (var y in def.PerHitYield) AddYield(o.Yields, y);
-            if (depleting) foreach (var y in def.DepletionYield) AddYield(o.Yields, y);
+            if (depleting) foreach (var y in hunting ? def.HuntYield : def.DepletionYield) AddYield(o.Yields, y);
 
             // Atomic: yields must fit, otherwise the node is untouched.
             var yields = o.Yields;
@@ -131,7 +138,7 @@ namespace FromNothing.Gameplay
             });
             if (!fits) { o.Status = GatherStatus.InventoryFull; o.State = state; o.Yields.Clear(); return o; }
 
-            if (usedTool && def.ConsumeHeldItem) inventory.TryTakeFromSlot(toolSlot, 1, out _);
+            if (usedTool && def.ConsumeHeldItem && !hunting) inventory.TryTakeFromSlot(toolSlot, 1, out _);
             else if (usedTool && def.ToolWearPerHit > 0)
             {
                 inventory.TryWearTool(toolSlot, def.ToolWearPerHit, out bool broke);

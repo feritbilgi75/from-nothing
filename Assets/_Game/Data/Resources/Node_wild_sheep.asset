@@ -19,7 +19,7 @@ MonoBehaviour:
   ConsumeHeldItem: 1
   Interaction: 1
   Verb: Tame (offer food)
-  MaxHealth: 1
+  MaxHealth: 40
   RequiredToolTag: feed
   HandDamage: 0
   PerHitYield: []
@@ -29,3 +29,9 @@ MonoBehaviour:
   RespawnSeconds: 1800
   KeepVisibleWhenDepleted: 0
   ToolWearPerHit: 1
+  HuntToolTag: axe
+  HuntYield:
+  - Item: {fileID: 11400000, guid: 14589c4d237894e00bbce0d8a9faed42, type: 2}
+    Count: 3
+  - Item: {fileID: 11400000, guid: be34403c3c3d540eda0b9aaddd3ca42d, type: 2}
+    Count: 2

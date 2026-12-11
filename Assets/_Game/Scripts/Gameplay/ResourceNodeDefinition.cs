@@ -34,5 +34,9 @@ namespace FromNothing.Gameplay
         [Tooltip("Keep the model visible after depletion (e.g. a berry bush without berries).")]
         public bool KeepVisibleWhenDepleted;
         [Min(0)] public int ToolWearPerHit = 1;
+        [Tooltip("Optional second way to take the node (e.g. hunt a tameable animal): tool tag that deals tool damage and yields HuntYield on depletion.")]
+        public string HuntToolTag;
+        public ItemAmount[] HuntYield = Array.Empty<ItemAmount>();
+        public bool CanHunt => !string.IsNullOrEmpty(HuntToolTag);
     }
 }
