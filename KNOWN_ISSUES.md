@@ -16,6 +16,6 @@
 | 12 | Art | Factory-kit atlas warm-tinted and power cables added (resolved); tall buildables still give thin icons. | Icon framing per aspect ratio. |
 | 13 | Networking | Factory state batches are sent to every client for all entities (no interest management yet). | Chunk-based interest for large factories. |
 | 14 | Weather | Day/night cycle verified (sun/moon, sky, clouds, fog, foam). No rain yet. | Rain particles + wind gusts. |
-| 15 | Animals | Wild animals are static features (no wandering AI). | Simple wander behaviour. |
+| 15 | Animals | Wild animals wander (deterministic paths, procedural walk bob); no skeletal walk animation, no fleeing. | Animated rigs, flee from players. |
 | 16 | Avatar | Remote players use one character model (Worker) with a fixed skin tone; no customisation. | Character selection / colours. |
 | 17 | Build size | The AI Inference (Sentis) package from the AI Assistant is included in builds (~shader warnings, size). | Exclude/remove before release if unused. |

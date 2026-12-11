@@ -166,7 +166,7 @@ namespace FromNothing.Game
         private void CraftRpc(int recipeIndex)
         {
             if (_record == null || Server == null) return;
-            CraftResultRpc((byte)Server.Craft(_record, recipeIndex), recipeIndex);
+            CraftResultRpc((byte)Server.Craft(_record, recipeIndex, transform.position), recipeIndex);
         }
 
         [Rpc(SendTo.Owner)]

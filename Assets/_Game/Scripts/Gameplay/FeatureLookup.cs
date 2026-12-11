@@ -21,6 +21,7 @@ namespace FromNothing.Gameplay
         private readonly int _capacity;
 
         public GeneratedFeatureLookup(IWorldGenerator gen, int capacity = 96) { _gen = gen; _capacity = capacity; }
+        public IWorldGenerator Generator => _gen;
 
         public void Prime(ChunkCoord c, FeatureInstance[] features)
         {

@@ -89,6 +89,7 @@ namespace FromNothing.Game
             _runningJobs = 0;
             _desired.Clear();
             _views.Clear();
+            _animals.Clear();
             _featureChunk.Clear();
             _pool.Clear();
             if (_root != null) Destroy(_root.gameObject);
@@ -126,6 +127,7 @@ namespace FromNothing.Game
             ScheduleJobs();
             CompleteJobs();
             UpdateFeatures(center);
+            UpdateAnimals();
             DrawDecor(obs);
         }
 
@@ -266,6 +268,20 @@ namespace FromNothing.Game
             return budget;
         }
 
+        private readonly List<FeatureView> _animals = new List<FeatureView>();
+
+        private void UpdateAnimals()
+        {
+            float dt = Time.deltaTime;
+            double t = _ctx.WorldTime;
+            for (int i = _animals.Count - 1; i >= 0; i--)
+            {
+                var a = _animals[i];
+                if (a == null || !a.gameObject.activeInHierarchy || a.Feature.Kind != FeatureKind.WildAnimal) { _animals.RemoveAt(i); continue; }
+                a.TickAnimal(t, _gen, dt);
+            }
+        }
+
         private FeatureView CreateView(in FeatureInstance f)
         {
             var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
@@ -284,6 +300,7 @@ namespace FromNothing.Game
             view.Bind(f, def, depleted, entry.BaseScale);
             view.transform.SetParent(_root, true);
             _views[f.Id] = view;
+            if (f.Kind == FeatureKind.WildAnimal && !depleted && !_animals.Contains(view)) _animals.Add(view);
             return view;
         }
 

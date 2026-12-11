@@ -386,7 +386,7 @@ namespace FromNothing.World
                 case FeatureKind.WildAnimal:
                     if (s.Biome != Biome.Grassland && s.Biome != Biome.Forest && s.Biome != Biome.Highland) return 0f;
                     species = (byte)(pick < 0.45f ? AnimalSpecies.Sheep : pick < 0.75f ? AnimalSpecies.Cow : AnimalSpecies.Pig);
-                    return s.Biome == Biome.Forest ? 0.05f : 0.09f;
+                    return s.Biome == Biome.Forest ? 0.09f : 0.16f;
                 case FeatureKind.Grass:
                     return s.Biome == Biome.Grassland ? 0.75f : s.Biome == Biome.Forest ? 0.4f : s.Biome == Biome.Highland ? 0.2f : 0f;
                 case FeatureKind.Flower:

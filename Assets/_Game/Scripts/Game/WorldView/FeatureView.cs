@@ -25,6 +25,7 @@ namespace FromNothing.Game
         public void Bind(in FeatureInstance f, ResourceNodeDefinition def, bool depletedVisual, float baseScale)
         {
             Feature = f;
+            _yawInit = false;
             Definition = def;
             ShowingDepleted = depletedVisual;
             transform.SetPositionAndRotation(f.Position, Quaternion.Euler(0f, f.Yaw, 0f));
@@ -39,6 +40,39 @@ namespace FromNothing.Game
             _anim = null;
             transform.rotation = _baseRotation;
             transform.localScale = _baseScale;
+        }
+
+        private float _walkPhase;
+        private float _yaw;
+        private bool _yawInit;
+
+        /// <summary>
+        /// Wild animals: follow <see cref="AnimalMotion"/> (the same deterministic path the host uses for reach checks),
+        /// snapped to the terrain, turning smoothly, with a walking bob and an occasional grazing dip while standing.
+        /// </summary>
+        public void TickAnimal(double worldTime, IWorldGenerator gen, float dt)
+        {
+            if (_anim != null || ShowingDepleted || gen == null) return;
+            var pose = AnimalMotion.Evaluate(Feature, worldTime, gen);
+            float ground = gen.SurfaceHeight(pose.Position.x, pose.Position.z);
+            if (!_yawInit) { _yaw = pose.Yaw; _yawInit = true; }
+            _yaw = Mathf.MoveTowardsAngle(_yaw, pose.Yaw, 140f * dt);
+            float bob = 0f, pitch = 0f;
+            if (pose.Walking)
+            {
+                _walkPhase += dt * (6f + pose.Speed * 4f);
+                bob = Mathf.Abs(Mathf.Sin(_walkPhase)) * 0.05f * Feature.Scale;
+                pitch = Mathf.Sin(_walkPhase * 2f) * 2f;
+            }
+            else
+            {
+                // Graze: lower the front now and then.
+                float g = Mathf.Sin((float)(worldTime * 0.6) + Feature.Id % 97);
+                pitch = g > 0.55f ? (g - 0.55f) * 22f : 0f;
+            }
+            transform.position = new Vector3(pose.Position.x, ground + bob, pose.Position.z);
+            _baseRotation = Quaternion.Euler(0f, _yaw, 0f);
+            transform.rotation = _baseRotation * Quaternion.Euler(pitch, 0f, 0f);
         }
 
         /// <summary>Small wobble used as hit feedback.</summary>

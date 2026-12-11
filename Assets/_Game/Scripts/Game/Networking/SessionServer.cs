@@ -206,14 +206,95 @@ namespace FromNothing.Game
 
         // ------------------------------------------------------------------ crafting
 
-        public CraftResult Craft(PlayerRecord p, int recipeIndex)
+        /// <summary>How close a player must stand to a placed station to craft with it directly.</summary>
+        public const float StationRange = 5f;
+
+        /// <summary>Recipe categories that can be crafted by hand at a placed station (workbench, campfire, kiln, furnace, anvil).</summary>
+        public static bool IsStationCategory(ItemDatabase db, string category)
+        {
+            if (string.IsNullOrEmpty(category)) return false;
+            foreach (var b in db.Buildables)
+                if (b != null && b.Category == BuildCategory.Station && b.Machine.RecipeCategory == category) return true;
+            return false;
+        }
+
+        /// <summary>The nearest placed station of the given recipe category within <see cref="StationRange"/>, or null.</summary>
+        public static Entity FindStation(Factory factory, string category, Vector3 pos)
+        {
+            if (factory == null || string.IsNullOrEmpty(category)) return null;
+            Entity best = null; float bestD = StationRange * StationRange;
+            foreach (var e in factory.Entities.Values)
+            {
+                if (e.Def.Category != BuildCategory.Station || e.Def.Machine.RecipeCategory != category) continue;
+                float d = (e.VisualPosition - pos).sqrMagnitude;
+                if (d <= bestD) { bestD = d; best = e; }
+            }
+            return best;
+        }
+
+        public CraftResult Craft(PlayerRecord p, int recipeIndex, Vector3 playerPos)
         {
             var recipe = Db.GetRecipe(recipeIndex);
             if (recipe == null || !ResolvedRecipe.TryResolve(recipe, Db, out var resolved)) return CraftResult.UnknownRecipe;
             if (!Progression.IsUnlocked(recipe.RequiredTech)) return CraftResult.UnknownRecipe;
-            var r = CraftingService.TryCraft(p.Inventory, resolved, CraftingStation.Hand);
-            if (r == CraftResult.Success) RecordObtained(resolved.Outputs);
-            return r;
+            if (recipe.Station == CraftingStation.Hand)
+            {
+                var r = CraftingService.TryCraft(p.Inventory, resolved, CraftingStation.Hand);
+                if (r == CraftResult.Success) RecordObtained(resolved.Outputs);
+                return r;
+            }
+
+            // Station crafting: stand next to a placed station of the recipe's category and craft straight from the
+            // pack. Heat stations burn fuel from the pack (enough FuelSeconds to cover the recipe's time).
+            if (!recipe.FluidInput.IsEmpty || !recipe.FluidOutput.IsEmpty) return CraftResult.WrongStation;
+            var station = FindStation(Factory, recipe.MachineCategory, playerPos);
+            if (station == null || recipe.HeatTier > station.Def.Machine.HeatTier) return CraftResult.WrongStation;
+            if (!CraftingService.HasInputs(p.Inventory, resolved)) return CraftResult.MissingInputs;
+
+            var fuel = new List<(int item, int count)>();
+            if (station.Def.Machine.BurnsFuel && !PlanFuel(p.Inventory, resolved, Mathf.Max(1f, recipe.CraftSeconds), fuel)) return CraftResult.NeedsFuel;
+            bool ok = p.Inventory.Transact(s =>
+            {
+                foreach (var (item, count) in resolved.Inputs) if (!s.TryRemove(item, count)) return false;
+                foreach (var (item, count) in fuel) if (!s.TryRemove(item, count)) return false;
+                foreach (var (item, count) in resolved.Outputs) if (!s.TryAdd(item, count)) return false;
+                return true;
+            });
+            if (!ok) return CraftResult.OutputFull;
+            RecordObtained(resolved.Outputs);
+            return CraftResult.Success;
+        }
+
+        /// <summary>
+        /// Picks fuel from the pack worth at least <paramref name="seconds"/> of burn time, preferring the smallest single
+        /// item that covers it (one log rather than a stack of sticks), never touching the recipe's own inputs.
+        /// </summary>
+        private bool PlanFuel(InventoryContainer inv, in ResolvedRecipe recipe, float seconds, List<(int item, int count)> plan)
+        {
+            var avail = new Dictionary<int, int>();
+            for (int i = 0; i < inv.SlotCount; i++)
+            {
+                var st = inv[i];
+                if (st.IsEmpty) continue;
+                var def = Db.Get(st.ItemId);
+                if (def == null || def.FuelSeconds <= 0f) continue;
+                avail.TryGetValue(st.ItemId, out int n); avail[st.ItemId] = n + st.Count;
+            }
+            foreach (var (item, count) in recipe.Inputs) if (avail.ContainsKey(item)) avail[item] -= count;
+            var fuels = new List<(int item, float fs, int have)>();
+            foreach (var kv in avail) if (kv.Value > 0) fuels.Add((kv.Key, Db.Get(kv.Key).FuelSeconds, kv.Value));
+            if (fuels.Count == 0) return false;
+            fuels.Sort((a, b) => a.fs.CompareTo(b.fs));
+            foreach (var f in fuels) if (f.fs >= seconds) { plan.Add((f.item, 1)); return true; }
+            // No single item covers it: burn the best fuel, as many as needed, topping up with the next best.
+            float need = seconds;
+            for (int i = fuels.Count - 1; i >= 0 && need > 0f; i--)
+            {
+                int n = Mathf.Min(fuels[i].have, Mathf.CeilToInt(need / fuels[i].fs));
+                if (n > 0) { plan.Add((fuels[i].item, n)); need -= n * fuels[i].fs; }
+            }
+            if (need > 0f) { plan.Clear(); return false; }
+            return true;
         }
 
         // ------------------------------------------------------------------ building

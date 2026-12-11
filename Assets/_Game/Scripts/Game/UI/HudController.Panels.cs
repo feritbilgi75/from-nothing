@@ -407,6 +407,7 @@ namespace FromNothing.Game
         private void UpdateHudExtras()
         {
             UpdateObjective();
+            if (ScanNearbyStations() && _inventoryOpen) RefreshRecipes();
             float tod = Context.TimeOfDay;
             int minutes = (int)(tod * 24f * 60f);
             _clock.text = $"Day {(int)(Context.WorldTime / GameContext.DayLengthSeconds) + 1}  ·  {minutes / 60:00}:{minutes % 60:00}  ·  Age {Context.Progression?.CurrentAge ?? 1}";

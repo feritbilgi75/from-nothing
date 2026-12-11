@@ -72,7 +72,7 @@ namespace FromNothing.Game
                 if (unlocks.Count > 0)
                     Add(card, new Label("Unlocks: " + string.Join(", ", unlocks.Take(6)) + (unlocks.Count > 6 ? $" +{unlocks.Count - 6} more" : "")), "fn-objective-unlocks");
             }
-            Add(_objective, new Label("H · Handbook for the full tree"), "fn-objective-footer");
+            Add(_objective, new Label("B · build stations & structures   Tab · craft   H · full tree"), "fn-objective-footer");
         }
 
         /// <summary>What a technology unlocks, most useful first: stations and storage, machines, then structure pieces, then recipes.</summary>

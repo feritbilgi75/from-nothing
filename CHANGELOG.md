@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] – 2026-12-11 (session 3b, crafting stations & wildlife)
+### Added
+- Station crafting: stand within 5 m of a placed Workbench, Campfire, Kiln, Furnace or Anvil and craft its recipes
+  straight from your pack (host-validated). Heat stations burn fuel from the pack (smallest fuel item that covers the
+  recipe time). The crafting list is grouped by station; recipes for stations you are not next to are shown greyed
+  with where to go, plus a hint that stations and structures are placed from the Build menu (B).
+- Wandering wildlife: sheep, cattle and boar roam deterministically around their home (walk, graze, return), computed
+  from world time on host and clients alike — no network traffic; the host checks taming/hunting reach against the
+  animal's current position. Wildlife density raised (grassland 0.09→0.16, forest 0.05→0.09 per cell).
+
 ## [Unreleased] – 2026-12-11 (session 3, playtest fixes)
 ### Added
 - HUD objective tracker ("Next discovery"): available technologies, each milestone with live progress, and what it unlocks

@@ -82,7 +82,14 @@ namespace FromNothing.Gameplay
             var def = _catalog.For(feature.Kind, feature.Species);
             if (def == null) { o.Status = GatherStatus.NoDefinition; return o; }
 
-            Vector3 d = feature.Position - playerPosition;
+            // Wild animals roam (deterministically from world time); check reach against where the animal is now.
+            Vector3 at = feature.Position;
+            if (feature.Kind == FeatureKind.WildAnimal)
+            {
+                var pose = AnimalMotion.Evaluate(feature, now, (_lookup as GeneratedFeatureLookup)?.Generator);
+                at = new Vector3(pose.Position.x, playerPosition.y, pose.Position.z);
+            }
+            Vector3 d = at - playerPosition;
             float horizontal = new Vector2(d.x, d.z).magnitude;
             if (horizontal > ReachFor(feature) || Mathf.Abs(d.y) > 4f) { o.Status = GatherStatus.OutOfReach; return o; }
 

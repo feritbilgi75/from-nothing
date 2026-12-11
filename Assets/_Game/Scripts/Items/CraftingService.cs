@@ -2,7 +2,7 @@ using System;
 
 namespace FromNothing.Items
 {
-    public enum CraftResult { Success, UnknownRecipe, WrongStation, MissingInputs, OutputFull }
+    public enum CraftResult { Success, UnknownRecipe, WrongStation, MissingInputs, OutputFull, NeedsFuel }
 
     /// <summary>Recipe resolved to runtime item ids (avoids asset references in simulation code).</summary>
     public readonly struct ResolvedRecipe
