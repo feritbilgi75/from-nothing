@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4617620222549006007}
   - component: {fileID: 5634937983358262607}
-  - component: {fileID: 8446615276012717033}
+  - component: {fileID: 2364055138414048113}
   m_Layer: 0
   m_Name: Build_wall_steel
   m_TagString: Untagged
@@ -55,7 +55,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 2.94, z: 0.98}
   m_Center: {x: 0, y: 1.47, z: 0}
---- !u!114 &8446615276012717033
+--- !u!114 &2364055138414048113
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -64,7 +64,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 4579098787768302270}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

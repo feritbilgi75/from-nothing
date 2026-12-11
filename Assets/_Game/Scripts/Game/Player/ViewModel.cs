@@ -36,7 +36,10 @@ namespace FromNothing.Game
             {
                 Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
                 float longest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
-                if (longest > 0.001f) _current.transform.localScale *= 0.45f / longest;
+                if (longest > 0.001f) _current.transform.localScale *= 0.28f / longest;
+                // Centre the item on the holder so every model sits in the hand the same way.
+                b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                _current.transform.position += transform.position - b.center;
             }
         }
 

@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 9012334744767719797}
   - component: {fileID: 7771869296160149870}
-  - component: {fileID: 8245883897402821966}
+  - component: {fileID: 6995748427450283220}
   m_Layer: 0
   m_Name: Build_doorway_wood
   m_TagString: Untagged
@@ -55,7 +55,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 2.94, z: 0.98}
   m_Center: {x: 0, y: 1.47, z: 0}
---- !u!114 &8245883897402821966
+--- !u!114 &6995748427450283220
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -64,7 +64,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 6717283809155497752}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

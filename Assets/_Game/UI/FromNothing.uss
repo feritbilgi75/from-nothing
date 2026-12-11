@@ -236,3 +236,4 @@
 .fn-tech-desc { font-size: 13px; color: var(--fn-ink); white-space: normal; margin-bottom: 4px; }
 .fn-notes { font-size: 13px; color: var(--fn-ink-soft); white-space: normal; -unity-font-style: italic; margin: 4px 0 8px 0; }
 .fn-label { white-space: normal; }
+.fn-muted { white-space: normal; }

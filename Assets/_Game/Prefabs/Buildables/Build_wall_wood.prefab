@@ -101,7 +101,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7715961584897533764}
   - component: {fileID: 3739612278392678689}
-  - component: {fileID: 307053517961757383}
+  - component: {fileID: 5520133705577778293}
   m_Layer: 0
   m_Name: Build_wall_wood
   m_TagString: Untagged
@@ -146,7 +146,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 2.94, z: 0.98}
   m_Center: {x: 0, y: 1.47, z: 0}
---- !u!114 &307053517961757383
+--- !u!114 &5520133705577778293
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -155,7 +155,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3987826620024489903}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

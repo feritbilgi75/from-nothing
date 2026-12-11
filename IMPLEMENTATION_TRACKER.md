@@ -48,3 +48,23 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 3. Two-instance test: build a standalone player, host in editor, join from build (`-fnPlayerId test2`).
 4. Commit "Phase 1 vertical slice".
 5. Phase 2: `IWorldRepository` + JSON save (atomic, backup, schema version), building placement.
+
+
+## Update 2026-12-11 (session 2) — all-ages systems
+| Feature | Status | Evidence |
+|---|---|---|
+| Factory simulation (machines, conveyors, splitters, sorters, inserters) | Tested + Verified | 15 factory tests; in-game water wheel → shaft → sawmill → belt → chest, 66 planks conserved exactly |
+| Mechanical / electrical / fluid networks, logic controllers | Tested | unit tests (gear jam, batteries, fluid conservation, logic switching, ±1 m steps) |
+| Progression: 30 technologies, 8 ages, achievement milestones | Tested + Verified | progression test; handbook shows ages/milestones |
+| Persistence (atomic save, backup, checksum, migration, world slots) | Tested + Verified | 4 tests; in-game save on exit → Continue restored 4 entities and running line |
+| Content: 56 items, 58 recipes, 69 buildables, ores, wildlife | Implemented | content builder; icons verified |
+| Build mode, inspect panel, handbook, production overview, world menu | Implemented / partly Verified | handbook + inspect + menu screenshots |
+| Survival: hunger, thirst, eating, drinking, fishing, day/night clock | Implemented | not yet playtested by hand |
+| Multiplayer factory sync (FactorySync) | Implemented | two-instance test still pending |
+
+### Not yet verified / next steps
+1. Hand-playtest the full progression without DevTools (Stone → Information age) and rebalance costs/milestones.
+2. Two-instance multiplayer test (build player, host in editor, join from build).
+3. Held-item size fix + handbook text wrap applied (needs visual re-check).
+4. Visual polish: factory-kit atlas tint, thin icons for tall buildables, status-light placement, power cables between poles.
+5. Weather/rain, ambience & music (assets missing), Relay join codes (needs Unity Cloud link), stress tests (100/500/1000 machines).

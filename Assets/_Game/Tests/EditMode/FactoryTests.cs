@@ -162,6 +162,19 @@ namespace FromNothing.Tests
         }
 
         [Test]
+        public void PowerNetworks_FollowOneMetreSteps()
+        {
+            Place(_wheel, 0, 0);
+            Place(_shaft, 1, 0);
+            Place(_foundation, 2, 0);              // 2x1x2 at y 0
+            var saw = Place(_sawmill, 2, 0, 0, 1); // sits on the foundation, one level higher than the shaft
+            saw.Input.TryAdd(Id(_log), 1);
+            Run(2f);
+            Assert.GreaterOrEqual(saw.MechNet, 0);
+            Assert.AreEqual(0, saw.Input.CountOf(Id(_log)), "stepped machine still receives shaft power");
+        }
+
+        [Test]
         public void Machine_WithoutPower_DoesNotProduce()
         {
             var saw = Place(_sawmill, 2, 0);

@@ -46,6 +46,27 @@ namespace FromNothing.Simulation
         private static bool IsFluidStorage(Entity e) => e.Def.Fluid == FluidRole.Pipe || e.Def.Fluid == FluidRole.Tank || e.Def.Fluid == FluidRole.Pump || (e.Def.Fluid == FluidRole.Valve && e.Enabled);
         private static bool HasFluidPorts(Entity e) => e.Def.Fluid == FluidRole.None && e.Def.FluidCapacity > 0f;
 
+        /// <summary>
+        /// Entities touching a cell's six faces. Horizontal neighbours tolerate a ±1 m step so networks follow
+        /// uneven ground (same rule as conveyors).
+        /// </summary>
+        private IEnumerable<(Entity e, Vector3Int cell)> Touching(Vector3Int c, Entity self)
+        {
+            foreach (var d in BuildGrid.All6)
+            {
+                var n = At(c + d);
+                if (n != null && n != self) { yield return (n, c + d); continue; }
+                if (d.y != 0) continue;
+                n = At(c + d + Vector3Int.up);
+                if (n != null && n != self) { yield return (n, c + d + Vector3Int.up); continue; }
+                n = At(c + d + Vector3Int.down);
+                if (n != null && n != self) yield return (n, c + d + Vector3Int.down);
+            }
+        }
+
+        private static bool CoversLoose(Entity e, Vector3Int cell)
+            => e.Cells.Contains(cell) || e.Cells.Contains(cell + Vector3Int.up) || e.Cells.Contains(cell + Vector3Int.down);
+
         public void RebuildNetworks()
         {
             var list = new List<Entity>(_entities.Values);
@@ -59,11 +80,8 @@ namespace FromNothing.Simulation
             {
                 if (e.Def.Mechanical == MechanicalRole.None) continue;
                 foreach (var c in e.Cells)
-                foreach (var d in BuildGrid.All6)
-                {
-                    var n = At(c + d);
-                    if (n != null && n != e && n.Def.Mechanical != MechanicalRole.None) Union(index[e], index[n]);
-                }
+                foreach (var (n, _) in Touching(c, e))
+                    if (n.Def.Mechanical != MechanicalRole.None) Union(index[e], index[n]);
             }
             MechNetworks.Clear();
             var mechRoots = new Dictionary<int, int>();
@@ -86,11 +104,8 @@ namespace FromNothing.Simulation
             foreach (var e in elec)
             {
                 foreach (var c in e.Cells)
-                foreach (var d in BuildGrid.All6)
-                {
-                    var n = At(c + d);
-                    if (n != null && n != e && n.Def.Electrical != ElectricalRole.None) Union(index[e], index[n]);
-                }
+                foreach (var (n, _) in Touching(c, e))
+                    if (n.Def.Electrical != ElectricalRole.None) Union(index[e], index[n]);
                 if (e.Def.Electrical != ElectricalRole.Pole) continue;
                 float r = e.Def.PoleRange;
                 foreach (var o in elec)
@@ -124,10 +139,8 @@ namespace FromNothing.Simulation
             {
                 if (!IsFluidStorage(e)) continue;
                 foreach (var c in e.Cells)
-                foreach (var d in BuildGrid.All6)
+                foreach (var (n, _) in Touching(c, e))
                 {
-                    var n = At(c + d);
-                    if (n == null || n == e) continue;
                     int node = FluidNodeFacing(n, c, index);
                     if (node >= 0) Union(index[e] * 2, node);
                 }
@@ -136,8 +149,8 @@ namespace FromNothing.Simulation
             foreach (var e in list)
             {
                 if (!HasFluidPorts(e)) continue;
-                var n = At(e.FrontCell);
-                if (n != null && n != e && HasFluidPorts(n) && n.Cells.Contains(e.FrontCell))
+                var n = Near(e.FrontCell, e);
+                if (n != null && n != e && HasFluidPorts(n))
                 {
                     int node = FluidNodeFacing(n, e.FrontCell - BuildGrid.Dir(e.Rotation), index);
                     if (node >= 0) Union(index[e] * 2 + 1, node);
@@ -199,14 +212,13 @@ namespace FromNothing.Simulation
                 {
                     var a = queue.Dequeue();
                     foreach (var c in a.Cells)
-                    foreach (var d in BuildGrid.All6)
+                    foreach (var (b, _) in Touching(c, a))
                     {
-                        var b = At(c + d);
-                        if (b == null || b == a || b.Def.Mechanical == MechanicalRole.None) continue;
+                        if (b.Def.Mechanical == MechanicalRole.None) continue;
                         float side = rpm[a];
-                        if (a.Def.Mechanical == MechanicalRole.Gearbox && b.Cells.Contains(a.FrontCell)) side *= Mathf.Max(0.01f, a.Def.Rpm);
+                        if (a.Def.Mechanical == MechanicalRole.Gearbox && CoversLoose(b, a.FrontCell)) side *= Mathf.Max(0.01f, a.Def.Rpm);
                         float into = side;
-                        if (b.Def.Mechanical == MechanicalRole.Gearbox && a.Cells.Contains(b.FrontCell)) into /= Mathf.Max(0.01f, b.Def.Rpm);
+                        if (b.Def.Mechanical == MechanicalRole.Gearbox && CoversLoose(a, b.FrontCell)) into /= Mathf.Max(0.01f, b.Def.Rpm);
                         // Generators impose their own nominal speed: a different driven speed is a gear conflict.
                         if (b.Def.Mechanical == MechanicalRole.Generator)
                         {

@@ -100,7 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6126335929612731038}
   - component: {fileID: 2520034896495190179}
-  - component: {fileID: 479453319605218681}
+  - component: {fileID: 7893346624049884225}
   m_Layer: 0
   m_Name: Build_logic_controller
   m_TagString: Untagged
@@ -146,7 +146,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.98, y: 0.98, z: 0.98}
   m_Center: {x: 0, y: 0.49, z: 0}
---- !u!114 &479453319605218681
+--- !u!114 &7893346624049884225
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -155,7 +155,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8920589972728765650}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

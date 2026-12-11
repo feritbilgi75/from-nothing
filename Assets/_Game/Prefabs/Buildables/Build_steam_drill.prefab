@@ -100,7 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5238360139863146103}
   - component: {fileID: 7045863738719649153}
-  - component: {fileID: 4179086677111009406}
+  - component: {fileID: 6925051713913751215}
   m_Layer: 0
   m_Name: Build_steam_drill
   m_TagString: Untagged
@@ -146,7 +146,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 1.96, z: 1.96}
   m_Center: {x: 0, y: 0.98, z: 0}
---- !u!114 &4179086677111009406
+--- !u!114 &6925051713913751215
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -155,7 +155,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3361993655096560190}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

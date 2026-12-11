@@ -281,7 +281,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1978722234864148416}
   - component: {fileID: 3990801491782522291}
-  - component: {fileID: 3684163041539825663}
+  - component: {fileID: 7496121424753595416}
   m_Layer: 0
   m_Name: Build_water_wheel
   m_TagString: Untagged
@@ -328,7 +328,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 2.94, z: 0.98}
   m_Center: {x: 0, y: 1.47, z: 0}
---- !u!114 &3684163041539825663
+--- !u!114 &7496121424753595416
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -337,7 +337,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 8636153181894027240}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

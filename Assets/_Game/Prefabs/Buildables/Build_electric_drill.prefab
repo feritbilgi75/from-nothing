@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5283754058638826710}
   - component: {fileID: 1230044424552027878}
-  - component: {fileID: 4866895196495761262}
+  - component: {fileID: 4111294130722005111}
   m_Layer: 0
   m_Name: Build_electric_drill
   m_TagString: Untagged
@@ -56,7 +56,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 2.94, z: 1.96}
   m_Center: {x: 0, y: 1.47, z: 0}
---- !u!114 &4866895196495761262
+--- !u!114 &4111294130722005111
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -65,7 +65,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2790768588604574213}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}

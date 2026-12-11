@@ -100,7 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7700291031475744252}
   - component: {fileID: 6081456923003463016}
-  - component: {fileID: 3587192722413456398}
+  - component: {fileID: 4772288938411567726}
   m_Layer: 0
   m_Name: Build_tree_plot
   m_TagString: Untagged
@@ -147,7 +147,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.96, y: 0.98, z: 1.96}
   m_Center: {x: 0, y: 0.49, z: 0}
---- !u!114 &3587192722413456398
+--- !u!114 &4772288938411567726
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -156,7 +156,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 2655944027836072149}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: dfb12037af132444288596834400c04d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EntityView
   Rotor: {fileID: 0}
