@@ -8,7 +8,8 @@
         "FromNothing.World",
         "FromNothing.Items",
         "FromNothing.Gameplay",
-        "FromNothing.Simulation"
+        "FromNothing.Simulation",
+        "FromNothing.Persistence"
     ],
     "includePlatforms": [
         "Editor"

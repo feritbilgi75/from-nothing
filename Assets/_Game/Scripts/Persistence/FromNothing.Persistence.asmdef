@@ -1,0 +1,7 @@
+{
+    "name": "FromNothing.Persistence",
+    "rootNamespace": "FromNothing.Persistence",
+    "references": ["FromNothing.Core", "FromNothing.World", "FromNothing.Items", "FromNothing.Gameplay", "FromNothing.Simulation"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
