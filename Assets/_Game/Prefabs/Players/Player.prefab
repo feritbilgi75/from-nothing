@@ -54,7 +54,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1688928812
+  GlobalObjectIdHash: 4193775300
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -695,7 +695,7 @@ PrefabInstance:
     - target: {fileID: 1630794972795428178, guid: 1123e8a27cbeb43b9aba7639ace324ba, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 2b1b73274b0a7463392e203dc54926d0, type: 2}
+      objectReference: {fileID: 2100000, guid: 61713ac9e25e64b8fad59c2b7cc4d045, type: 2}
     - target: {fileID: 1630794972795428178, guid: 1123e8a27cbeb43b9aba7639ace324ba, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 

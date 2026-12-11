@@ -121,7 +121,7 @@ namespace FromNothing.EditorTools
                 float h = smr != null ? smr.bounds.size.y : 1.8f;
                 model.transform.localScale = model.transform.localScale * (1.75f / Mathf.Max(0.1f, h));
                 foreach (var r in model.GetComponentsInChildren<Renderer>())
-                    r.sharedMaterials = r.sharedMaterials.Select(m => m == null ? null : ConvertedCopy(m, 0f)).ToArray();
+                    r.sharedMaterials = r.sharedMaterials.Select(m => m == null ? null : m.name.StartsWith("Skin") ? Mat("M_Skin", "#B98464") : ConvertedCopy(m, 0f)).ToArray();
                 var anim = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
                 anim.runtimeAnimatorController = ac;
                 anim.applyRootMotion = false;
@@ -177,6 +177,7 @@ namespace FromNothing.EditorTools
             var envGo = new GameObject("Environment");
             var env = envGo.AddComponent<EnvironmentController>();
             env.Sun = sun;
+            env.Water = M("M_Water");
             env.Apply();
 
             var volGo = new GameObject("PostProcess");

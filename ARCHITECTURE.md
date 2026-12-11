@@ -21,6 +21,8 @@
 | `FromNothing.World` | Core | `WorldGenerator` (`IWorldGenerator`), `ChunkMeshBuilder`, `SpawnFinder`, world types |
 | `FromNothing.Items` | Core | `ItemDefinition`, `ItemDatabase`, `ItemStack`, `InventoryContainer`, `RecipeDefinition`, `CraftingService` |
 | `FromNothing.Gameplay` | Core, World, Items | `ResourceNodeDefinition`, `ResourceCatalog`, `WorldStateStore`, `GatheringService`, `GeneratedFeatureLookup` |
+| `FromNothing.Simulation` | Core, World, Items | `Factory` (placement, machines, transport, mechanical/electrical/fluid networks, logic), `FactoryStats`, `ProgressionService` |
+| `FromNothing.Persistence` | Core, World, Items, Gameplay, Simulation | save DTOs, `FileWorldRepository` (atomic, checksum, backup, migration), `WorldSerializer` |
 | `FromNothing.Game` | all above + NGO, Transport, Input System, URP | presenters, player, networking adapters, UI, audio |
 | `FromNothing.Editor` | all above | `ContentBuilder`, `WorldMapPreview`, `TestRunnerBridge` |
 | `FromNothing.Tests.EditMode` | Core, World, Items, Gameplay | NUnit tests of pure systems |
@@ -43,6 +45,11 @@ No circular dependencies; simulation assemblies have no reference to networking 
 ## Simulation ticks
 Industrial simulation (Phase 4+) will run on `FixedStepClock` at 5–10 Hz, centrally scheduled (no per-machine
 `Update`). Phase 1 gameplay is event driven (gather / craft requests) plus a 5 s regrowth sweep on the host.
+
+## Industrial simulation
+`Factory.Tick` runs on the host at 10 Hz from `SessionServer` (FixedStepClock): rebuild dirty graphs → fluids → mechanical →
+electrical → machines → extractors → transport → logic → stats. Clients hold a non-ticking mirror updated by `FactorySync`
+(entity events, ~4 Hz state batches, belt contents) and animate belts locally between batches.
 
 ## Planned interfaces (not yet implemented)
 `IWorldRepository` (persistence, Phase 2), `ITechnologyService` (Phase 3), `ITransportNetwork`, `IMechanicalNetwork`,

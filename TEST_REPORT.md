@@ -1,19 +1,23 @@
-# Test report
+# Test report — 2026-12-11
 
-## EditMode (NUnit) – 2026-12-11
-Last full run: **25 passed / 0 failed** (8.3 s) before the regrowth test was added; re-run pending (see tracker).
-
-| Suite | Tests |
+## EditMode: **48 passed / 0 failed** (17.3 s)
+| Suite | Coverage |
 |---|---|
-| WorldGenerationTests | same seed identical; different seeds differ; chunk seams; feature id stability/uniqueness; features on rendered surface; spawn valid over 40 seeds; unsupported generator version rejected; mesh triangulation = interpolation; PRNG reproducible |
-| InventoryTests | merge/max stack; all-or-nothing add; invalid transactions rejected; move/split/merge conserve; partial move onto other item rejected; 5000 random ops conserve items; tool wear breaks; corrupt snapshot rejected |
-| CraftingTests | inputs consumed once/outputs produced; full output changes nothing; craft frees slot then fits |
-| GatheringTests | two players can't claim exhausted node; tree needs axe and yields on fell + tool breaks; out of reach rejected; full inventory leaves node untouched; unknown node rejected; regrowth timing (new) |
+| WorldGenerationTests (10) | determinism, seed variety, chunk seams, stable/unique ids, surface placement, spawn validity incl. freshwater + all minerals over 40 seeds, layer-filtered generation, version rejection |
+| InventoryTests (8) | stacking, atomic add, invalid ops, conservation under 5000 random ops, tool wear, corrupt snapshots |
+| CraftingTests (3) | exact input consumption, full output safety |
+| GatheringTests (6) | node exclusivity, tools, reach, full inventory, regrowth |
+| FactoryTests (15) | placement/support/removal, conveyor conservation, backpressure, water-wheel sawmill line, no power, overload slowdown, gear-jam safety, furnace fuel/heat, fluid conservation & no mixing, batteries day/night, logic controller, ore drill finite deposit, progression milestones, ±1 m network steps |
+| PersistenceTests (4) | round trip without creating/destroying items, destroyed objects stay destroyed, backup recovery, unsupported schema, world list |
+| ProgressionSoundnessTests (2) | every technology reachable from hand-gathering without cheats; final transmission producible; data integrity |
 
-## Play Mode verification
+## Play Mode verification (MCP-driven)
 | Check | Result |
 |---|---|
-| Main menu renders over streamed world backdrop | Pass (screenshot) |
-| Singleplayer host starts; WorldSync spawns; player spawns and is placed on terrain at surface height | Pass (inspected positions) |
-| Gathering / crafting / tree felling in Play Mode | Pending |
-| Two-instance multiplayer | Pending |
+| Main menu, new world, load world (Continue) | Pass (screenshots) |
+| Water wheel → shaft → sawmill → belt → chest built via host-validated placement | Pass: 66 planks produced = 52 output + 4 belt + 10 chest |
+| Save on exit and reload restores entities and running line | Pass |
+| Handbook, machine inspection panel | Pass (screenshots) |
+| Cheat-free manual playthrough of all ages | Not yet (static soundness test passes) |
+| Two-instance multiplayer (editor host + built client) | Pass: join, late-join snapshot (7 entities), live replication, remote avatar (see NETWORKING.md) |
+| Day/night cycle, power cables, held-item size | Pass (screenshots) |

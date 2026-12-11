@@ -32,7 +32,8 @@ namespace FromNothing.EditorTools
 
         public static void BuildAgeMaterials()
         {
-            Mat("M_KenneyFactory", "#FFFFFF", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KFAC + "Textures/colormap.png"));
+            // Warm tint pulls the factory kit's blue/lavender atlas toward the project palette.
+            Mat("M_KenneyFactory", "#F2E6D6", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KFAC + "Textures/colormap.png"));
             Mat("M_KenneyIndustrial", "#FFFFFF", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KIND + "Textures/colormap.png"));
             Mat("M_Ore_Copper", "#D9824A"); Mat("M_Ore_Tin", "#C9D0D6"); Mat("M_Ore_Iron", "#B5523B");
             Mat("M_Ore_Coal", "#34312F"); Mat("M_Ore_Clay", "#C7774E"); Mat("M_Ore_Quartz", "#F1F4F8");

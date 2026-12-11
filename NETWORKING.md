@@ -31,3 +31,10 @@ own inventory and position back within the host's session.
 
 Industrial state replication (Phase 4+) will send authoritative machine/network state at simulation-tick granularity and
 reconstruct item motion on clients; individual conveyor items will never be replicated per frame.
+
+## Verification (2026-12-11)
+Editor host (loaded world, port 7777) + macOS development build client (`-fnJoin 127.0.0.1 -fnPlayerId test-client-2`):
+- client approved with its own stable identity; host sees 2 connected clients and both player records;
+- late-join snapshot delivered all 7 existing structures; a structure placed live by the host replicated immediately (#8);
+- client screenshot shows host-built structures and the host's animated avatar with name tag.
+Not yet tested: client-initiated building/gathering over the network, reconnection, >2 players, bandwidth profiling.

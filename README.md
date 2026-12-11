@@ -6,7 +6,7 @@ A first-person, co-operative survival and industrial-automation sandbox set on a
 peninsula. Players start with nothing, rebuild technology age by age using the in-game Civilization Handbook, and
 eventually automate everything they once did by hand.
 
-> **Status:** early development, Phase 1 (playable coastal sandbox) in progress. See
+> **Status:** all eight ages implemented as systems + data; automated tests pass; hand-balancing and multiplayer hardening in progress. See
 > [IMPLEMENTATION_TRACKER.md](IMPLEMENTATION_TRACKER.md) for what is implemented, tested and verified.
 
 ## Requirements
@@ -32,6 +32,12 @@ Regenerate all generated content (materials, prefabs, data, icons, scene) with
 | Pick up / gather | E | X |
 | Hotbar | 1–8, mouse wheel | — |
 | Inventory & crafting | Tab or I | Y |
+| Build menu / rotate / deconstruct (hold) | B / R / X | D-pad up / RB / LB |
+| Open machine, drink, use | E | X |
+| Eat held food | Right mouse | LT |
+| Civilization Handbook | H | Select |
+| Production overview | P | — |
+| Quick save (host) | F5 | — |
 | Pause / settings | Esc | Start |
 
 ## Documentation

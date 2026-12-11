@@ -63,10 +63,14 @@ namespace FromNothing.Game
             var d = _ctx.Database.Items.GetBuildable(def);
             if (d == null || _ctx.Factory == null || _ctx.Factory.TryGet(id, out _)) return;
             _ctx.Factory.Restore(d, id, origin, rot, visual);
+            DevLog($"[FactorySync] client added {d.Id} #{id} at {origin} (total {_ctx.Factory.Entities.Count})");
         }
 
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD"), System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private static void DevLog(string msg) => Debug.Log(msg);
+
         [Rpc(SendTo.NotServer)]
-        private void RemovedRpc(ulong id) => _ctx.Factory?.ForceRemove(id);
+        private void RemovedRpc(ulong id) { _ctx.Factory?.ForceRemove(id); DevLog($"[FactorySync] client removed #{id}"); }
 
         [Rpc(SendTo.NotServer)]
         private void TechRpc(int[] techIndices)
@@ -107,6 +111,7 @@ namespace FromNothing.Game
         private void SnapshotRpc(ulong[] ids, int[] defs, Vector3Int[] origins, int[] rots, Vector3[] visual, RpcParams p = default)
         {
             for (int i = 0; i < ids.Length; i++) AddedRpcLocal(ids[i], defs[i], origins[i], rots[i], visual[i]);
+            DevLog($"[FactorySync] snapshot batch: {ids.Length} entities (total {_ctx.Factory?.Entities.Count})");
         }
 
         private void AddedRpcLocal(ulong id, int def, Vector3Int origin, int rot, Vector3 visual)

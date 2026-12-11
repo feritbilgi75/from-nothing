@@ -71,6 +71,23 @@ namespace FromNothing.Game
             if (Session != null) Session.StatusChanged += OnStatus;
             if (Session != null) Session.SessionEnded += OnSessionEnded;
             ShowScreen(Screen.Menu);
+            // Command-line automation (multiplayer testing): -fnJoin <address>
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-fnJoin")
+                {
+                    string addr = args[i + 1];
+                    _root.schedule.Execute(() => { _addressField.value = addr; StartSession(SessionMode.Client); }).StartingIn(1500);
+                }
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            // -fnScreenshot <seconds>: self-capture for automated multiplayer verification.
+            for (int i = 0; i < args.Length - 1; i++)
+                if (args[i] == "-fnScreenshot" && float.TryParse(args[i + 1], out float secs))
+                {
+                    string path = System.IO.Path.Combine(Application.persistentDataPath, "fn_screenshot.png");
+                    _root.schedule.Execute(() => { ScreenCapture.CaptureScreenshot(path); Debug.Log("[Dev] screenshot " + path); }).StartingIn((long)(secs * 1000));
+                }
+#endif
         }
 
         private void OnDisable()

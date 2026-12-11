@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased] – 2026-12-11
+## [Unreleased] – 2026-12-11 (session 2)
+### Added
+- Industrial simulation: machines, conveyors, splitters, sorters, inserters, mechanical/electrical/fluid networks, logic controllers, drills, harvesters.
+- Eight-age technology tree (30 techs) with achievement milestones; 56 items, 58 recipes, 69 buildables.
+- Versioned persistence with world slots; survival needs, fishing, taming, farming, pens.
+- Build mode, machine inspection, generated Civilization Handbook, production overview, world menu.
+- World generator v2: ore deposits and wildlife; spawn validates mineral reachability.
+
+## [Unreleased] – 2026-12-11 (session 1)
 ### Added
 - Phase 0 audit, git repository, docs set, asset manifest; asset packs moved to `Assets/ThirdParty`.
 - NGO 2.13.3 + Unity Transport 2.7.5.

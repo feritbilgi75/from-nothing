@@ -14,6 +14,9 @@ namespace FromNothing.Game
         private readonly Dictionary<ulong, EntityView> _views = new Dictionary<ulong, EntityView>();
         private readonly Dictionary<int, Stack<GameObject>> _itemPool = new Dictionary<int, Stack<GameObject>>();
         private Transform _poolRoot;
+        private Transform _cableRoot;
+        private bool _cablesDirty;
+        private Material _cableMaterial;
 
         public bool TryGetView(ulong id, out EntityView v) => _views.TryGetValue(id, out v);
 
@@ -22,6 +25,7 @@ namespace FromNothing.Game
             _root = new GameObject("FactoryEntities").transform;
             _poolRoot = new GameObject("BeltItemPool").transform;
             _poolRoot.gameObject.SetActive(false);
+            _cableRoot = new GameObject("PowerCables").transform;
         }
 
         private void Update()
@@ -31,6 +35,7 @@ namespace FromNothing.Game
             if (_bound != _ctx.Factory) Rebind(_ctx.Factory);
             if (_bound == null) return;
             float dt = Time.deltaTime;
+            if (_cablesDirty) RebuildCables();
             bool isHost = NetworkSession.Instance != null && NetworkSession.Instance.Server != null;
             foreach (var v in _views.Values)
             {
@@ -60,15 +65,60 @@ namespace FromNothing.Game
             v.Init(e);
             _views[e.Id] = v;
             _ctx.Audio?.Play(SfxId.Place, e.VisualPosition);
+            if (e.Def.Electrical == ElectricalRole.Pole) _cablesDirty = true;
         }
 
         private void Remove(Entity e)
         {
+            if (e.Def.Electrical == ElectricalRole.Pole) _cablesDirty = true;
             if (!_views.TryGetValue(e.Id, out var v)) return;
             ReleaseBelt(v);
             _views.Remove(e.Id);
             if (v != null) Destroy(v.gameObject);
         }
+
+        // ------------------------------------------------------------------ power cables (visual only)
+
+        private void RebuildCables()
+        {
+            _cablesDirty = false;
+            for (int i = _cableRoot.childCount - 1; i >= 0; i--) Destroy(_cableRoot.GetChild(i).gameObject);
+            if (_bound == null) return;
+            if (_cableMaterial == null)
+            {
+                _cableMaterial = new Material(Shader.Find("FromNothing/StylizedLit"));
+                _cableMaterial.SetColor("_BaseColor", new Color(0.22f, 0.2f, 0.19f));
+            }
+            var poles = new List<Entity>();
+            foreach (var e in _bound.Entities.Values) if (e.Def.Electrical == ElectricalRole.Pole) poles.Add(e);
+            for (int i = 0; i < poles.Count; i++)
+            for (int j = i + 1; j < poles.Count; j++)
+            {
+                float range = Mathf.Max(poles[i].Def.PoleRange, poles[j].Def.PoleRange);
+                if ((poles[i].VisualPosition - poles[j].VisualPosition).sqrMagnitude > range * range) continue;
+                foreach (float side in new[] { -0.6f, 0.6f })
+                {
+                    var go = new GameObject("Cable");
+                    go.transform.SetParent(_cableRoot, false);
+                    var lr = go.AddComponent<LineRenderer>();
+                    lr.sharedMaterial = _cableMaterial;
+                    lr.widthMultiplier = 0.035f;
+                    lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    Vector3 a = PoleTop(poles[i], side), b = PoleTop(poles[j], side);
+                    const int n = 9;
+                    lr.positionCount = n;
+                    float sag = Vector3.Distance(a, b) * 0.04f;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float t = k / (n - 1f);
+                        lr.SetPosition(k, Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4f * t * (1f - t)));
+                    }
+                }
+            }
+        }
+
+        private static Vector3 PoleTop(Entity e, float side)
+            => e.VisualPosition + Quaternion.Euler(0f, e.Rotation * 90f, 0f) * new Vector3(side, 5.72f, 0f);
 
         // ------------------------------------------------------------------ belt items
 
