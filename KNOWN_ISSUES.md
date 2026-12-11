@@ -7,7 +7,7 @@
 | 3 | World | No rivers yet; freshwater = inland lakes only. | Hydrological routing pass. |
 | 4 | World | No terrain LOD; all loaded chunks are full detail (≈1.2 M vertices at radius 3). Trees pop in at feature radius (2 chunks). | Distance LOD + instanced far trees after profiling. |
 | 5 | Persistence | (resolved) Saving implemented and tested. | — |
-| 6 | Networking | No Relay/join codes; direct IP only. | Multiplayer Services SDK once a Unity Cloud project is linked (requires developer account). |
+| 6 | Networking | No Relay/join codes; direct IP only. (Reconnection with the same identity verified 2026-12-11.) | Multiplayer Services SDK once a Unity Cloud project is linked (requires developer account). |
 | 7 | Audio | No ambience (waves, wind, birds) or music: no CC0 ambience in imported packs. | Manual download, see THIRD_PARTY_ASSETS.md. |
 | 8 | Art | Plant fibre icon/model (wheat) reads poorly; stone tools use Kenney models (axe head looks metallic). | Procedural primitive tool models. |
 | 9 | Determinism | Generation avoids platform trig, but float arithmetic determinism across CPU architectures is assumed, not proven. Host replicates spawn; feature ids do not depend on floats except biome thresholds. | Cross-platform determinism test (x64 vs ARM) before release. |

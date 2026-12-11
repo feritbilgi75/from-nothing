@@ -12,8 +12,8 @@ namespace FromNothing.Game
     public sealed class PlayerInteractor : MonoBehaviour
     {
         public float Reach = 3.3f;
-        public float SwingDuration = 0.62f;
-        public float ImpactTime = 0.27f;
+        public float SwingDuration = 0.5f;
+        public float ImpactTime = 0.21f;
         public LayerMask Mask = ~(1 << 2);
 
         public FeatureView Target { get; private set; }
@@ -35,6 +35,14 @@ namespace FromNothing.Game
         private Fishing _fishing;
         private float _fishTimer;
         private Vector3 _castPoint;
+        private FishingRig _rig;
+
+        private void EnsureRig()
+        {
+            if (_rig != null) return;
+            _rig = GetComponent<FishingRig>();
+            if (_rig == null) _rig = gameObject.AddComponent<FishingRig>();
+        }
 
         public void Tick(Camera cam, bool primaryPressed, bool primaryHeld, bool interactPressed, bool secondaryPressed, ItemDefinition held, int slot, PlayerNetwork net, ViewModel viewModel, PlayerVitals vitals, float dt)
         {
@@ -43,7 +51,14 @@ namespace FromNothing.Game
             FindTarget(cam, held);
 
             // Fishing takes over the primary button while a rod is held.
-            if (held != null && held.Tool.HasTag("fishing")) { TickFishing(cam, primaryPressed, held, slot, net, viewModel, dt); return; }
+            if (held != null && held.Tool.HasTag("fishing"))
+            {
+                TickFishing(cam, primaryPressed, held, slot, net, viewModel, dt);
+                EnsureRig();
+                if (viewModel != null && viewModel.HasTip) _rig.Tick(viewModel.TipWorld, dt);
+                return;
+            }
+            if (_rig != null && _rig.Current != FishingRig.State.Hidden) _rig.Hide();
             if (_fishing != Fishing.None) { _fishing = Fishing.None; FishingState = null; }
 
             // Eat held food.
@@ -193,17 +208,20 @@ namespace FromNothing.Game
                     if (t > 16f || _ctx.Generator.Sample(p.x, p.z).Height > -0.4f) { HudController.Instance?.ShowToast("Cast into deeper water.", ToastKind.Warning); return; }
                     _castPoint = p;
                     _fishing = Fishing.Waiting;
-                    _fishTimer = Random.Range(2.5f, 6.5f);
+                    _fishTimer = Random.Range(3f, 7f) + 0.7f; // includes the bobber's flight
                     vm?.PlaySwing(0.5f);
-                    _ctx.Effects?.Emit(p, Vector3.up, FeatureKind.FiberPlant);
+                    EnsureRig();
+                    if (vm != null && vm.HasTip) _rig.Cast(vm.TipWorld, p);
+                    _ctx.Audio?.Play(SfxId.Splash, p);
                     break;
                 case Fishing.Waiting:
                     FishingState = "Waiting for a bite… (click to reel in)";
                     _fishTimer -= dt;
-                    if (primaryPressed) { _fishing = Fishing.None; return; }
+                    if (primaryPressed) { _fishing = Fishing.None; _rig?.ReelIn(); return; }
                     if (_fishTimer <= 0f)
                     {
                         _fishing = Fishing.Bite; _fishTimer = 1.3f;
+                        _rig?.Bite();
                         _ctx.Audio?.Play(SfxId.FishBite, _castPoint);
                         _ctx.Effects?.Emit(_castPoint, Vector3.up, FeatureKind.FiberPlant);
                         GameplayCamera.Shake(0.05f);
@@ -216,11 +234,13 @@ namespace FromNothing.Game
                     {
                         net.RequestFish(_castPoint, slot);
                         vm?.PlaySwing(0.5f);
+                        _rig?.ReelIn();
                         _fishing = Fishing.None;
                     }
                     else if (_fishTimer <= 0f)
                     {
                         HudController.Instance?.ShowToast("It got away…", ToastKind.Warning);
+                        _rig?.ReelIn();
                         _fishing = Fishing.None;
                     }
                     break;

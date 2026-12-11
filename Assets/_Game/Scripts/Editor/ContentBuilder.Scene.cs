@@ -89,6 +89,8 @@ namespace FromNothing.EditorTools
             var motor = p.AddComponent<PlayerMotor>();
             var vitals = p.AddComponent<PlayerVitals>();
             var inter = p.AddComponent<PlayerInteractor>();
+            var rig = p.AddComponent<FishingRig>();
+            rig.LineMaterial = M("M_Fiber"); rig.BobberMaterial = M("M_Paint");
             var ctrl = p.AddComponent<PlayerController>();
             var builder = p.AddComponent<BuildController>();
             var net = p.AddComponent<PlayerNetwork>();

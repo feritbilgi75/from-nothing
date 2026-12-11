@@ -40,6 +40,9 @@ Regenerate all generated content (materials, prefabs, data, icons, scene) with
 | Quick save (host) | F5 | — |
 | Pause / settings | Esc | Start |
 
+The **Next discovery** panel (top right) always shows what to do to unlock the next technology and what it unlocks.
+Fishing: hold the rod, aim at deep water and click to cast; when the bobber is pulled under, click to reel in.
+
 ## Documentation
 [GAME_DESIGN](GAME_DESIGN.md) · [ARCHITECTURE](ARCHITECTURE.md) · [WORLD_GENERATION](WORLD_GENERATION.md) ·
 [NETWORKING](NETWORKING.md) · [SAVE_FORMAT](SAVE_FORMAT.md) · [TECHNOLOGY_TREE](TECHNOLOGY_TREE.md) ·

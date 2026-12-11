@@ -40,7 +40,7 @@ namespace FromNothing.Game
     {
         public const int InventorySlots = 32;
         public const int HotbarSlots = 8;
-        public const float MinSecondsBetweenHits = 0.3f;
+        public const float MinSecondsBetweenHits = 0.22f;
         public const float InteractRange = 7f;
         public const float AutosaveSeconds = 300f;
 
@@ -91,11 +91,21 @@ namespace FromNothing.Game
 
         // ------------------------------------------------------------------ players
 
-        public string RegisterClient(ulong clientId, string requestedId, string name)
+        /// <summary>
+        /// Binds a connection to its persistent player record. If the record is still held by an older connection
+        /// (typically a crashed or force-quit client the transport has not timed out yet), the new connection takes it
+        /// over and <paramref name="displacedClient"/> names the stale connection the caller must disconnect.
+        /// </summary>
+        public string RegisterClient(ulong clientId, string requestedId, string name, out ulong? displacedClient)
         {
+            displacedClient = null;
             string id = string.IsNullOrWhiteSpace(requestedId) ? "anon-" + clientId : requestedId;
             if (_players.TryGetValue(id, out var existing) && existing.ClientId.HasValue && existing.ClientId != clientId)
-                id = id + "#" + clientId;
+            {
+                displacedClient = existing.ClientId;
+                _clientToPlayer.Remove(existing.ClientId.Value);
+                existing.ClientId = null;
+            }
             if (!_players.TryGetValue(id, out var rec))
             {
                 rec = new PlayerRecord { PlayerId = id, Inventory = new InventoryContainer(InventorySlots, Db) };
@@ -114,7 +124,8 @@ namespace FromNothing.Game
 
         public void UnregisterClient(ulong clientId)
         {
-            if (_clientToPlayer.TryGetValue(clientId, out var id) && _players.TryGetValue(id, out var rec)) rec.ClientId = null;
+            // Guard: after a takeover the record already belongs to the newer connection.
+            if (_clientToPlayer.TryGetValue(clientId, out var id) && _players.TryGetValue(id, out var rec) && rec.ClientId == clientId) rec.ClientId = null;
             _clientToPlayer.Remove(clientId);
         }
 

@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 4068849641723136396}
   - component: {fileID: 806165371390671315}
   - component: {fileID: 5488502429564951937}
+  - component: {fileID: 5062703475916726120}
   - component: {fileID: 6067751959093477302}
   - component: {fileID: 8145893922922550237}
   - component: {fileID: 4490886055272480012}
@@ -54,7 +55,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 4193775300
+  GlobalObjectIdHash: 1899414794
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -152,10 +153,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0e2a8ac24ed8945e697c4117c8066570, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.PlayerMotor
-  WalkSpeed: 4.6
-  SprintSpeed: 7.4
+  WalkSpeed: 5.2
+  SprintSpeed: 8.4
   CrouchSpeed: 2.3
-  SwimSpeed: 3.2
+  SwimSpeed: 3.6
   JumpHeight: 1.15
   Gravity: -22
   GroundAcceleration: 60
@@ -204,11 +205,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.PlayerInteractor
   Reach: 3.3
-  SwingDuration: 0.62
-  ImpactTime: 0.27
+  SwingDuration: 0.5
+  ImpactTime: 0.21
   Mask:
     serializedVersion: 2
     m_Bits: 4294967291
+--- !u!114 &5062703475916726120
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2127779245325907062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26207cef89192426f8cc65c24373fc0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.FishingRig
+  LineMaterial: {fileID: 2100000, guid: bfae923f7699f46f6a1b984566398a6f, type: 2}
+  BobberMaterial: {fileID: 2100000, guid: 96f15f3fef46143cb9e2412ff43c51de, type: 2}
 --- !u!114 &6067751959093477302
 MonoBehaviour:
   m_ObjectHideFlags: 0

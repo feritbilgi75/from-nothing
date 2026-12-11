@@ -87,6 +87,7 @@ namespace FromNothing.Game
                     string path = System.IO.Path.Combine(Application.persistentDataPath, "fn_screenshot.png");
                     _root.schedule.Execute(() => { ScreenCapture.CaptureScreenshot(path); Debug.Log("[Dev] screenshot " + path); }).StartingIn((long)(secs * 1000));
                 }
+            ClientActionProbe.StartIfRequested();
 #endif
         }
 
@@ -217,6 +218,7 @@ namespace FromNothing.Game
             _hotbar = Add(bottom, new VisualElement(), "fn-hotbar");
             for (int i = 0; i < SessionServer.HotbarSlots; i++) _hotbarSlots.Add(MakeSlot(_hotbar, i, true));
 
+            BuildObjective();
             _toasts = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-toasts");
         }
 

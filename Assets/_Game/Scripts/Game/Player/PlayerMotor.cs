@@ -11,10 +11,10 @@ namespace FromNothing.Game
     public sealed class PlayerMotor : MonoBehaviour
     {
         [Header("Speeds (m/s)")]
-        public float WalkSpeed = 4.6f;
-        public float SprintSpeed = 7.4f;
+        public float WalkSpeed = 5.2f;
+        public float SprintSpeed = 8.4f;
         public float CrouchSpeed = 2.3f;
-        public float SwimSpeed = 3.2f;
+        public float SwimSpeed = 3.6f;
         [Header("Physics")]
         public float JumpHeight = 1.15f;
         public float Gravity = -22f;
@@ -41,6 +41,7 @@ namespace FromNothing.Game
         private float _currentHeight;
         private bool _wasGrounded;
         private float _airTime;
+        private float _stepSmooth, _lastY;
 
         private void Awake()
         {
@@ -53,6 +54,7 @@ namespace FromNothing.Game
             _cc.enabled = false;
             transform.position = position;
             _velocity = Vector3.zero;
+            _lastY = position.y; _stepSmooth = 0f;
             _cc.enabled = true;
         }
 
@@ -72,7 +74,12 @@ namespace FromNothing.Game
             _currentHeight = Mathf.MoveTowards(_currentHeight, targetHeight, dt * 6f);
             _cc.height = _currentHeight;
             _cc.center = new Vector3(0f, _currentHeight * 0.5f, 0f);
-            if (CameraRoot != null) CameraRoot.localPosition = new Vector3(0f, _currentHeight - EyeOffsetFromTop, 0f);
+            // Smooth the eye over step-ups on uneven ground so the view glides instead of snapping.
+            float dy = transform.position.y - _lastY;
+            _lastY = transform.position.y;
+            if (_wasGrounded && dy > 0.01f && dy < 0.6f) _stepSmooth -= dy;
+            _stepSmooth = Mathf.Lerp(_stepSmooth, 0f, 1f - Mathf.Exp(-12f * dt));
+            if (CameraRoot != null) CameraRoot.localPosition = new Vector3(0f, _currentHeight - EyeOffsetFromTop + _stepSmooth, 0f);
 
             Vector3 wish = transform.right * move.x + transform.forward * move.y;
             if (wish.sqrMagnitude > 1f) wish.Normalize();

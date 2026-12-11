@@ -10,8 +10,9 @@ Stack: Netcode for GameObjects **2.13.3**, Unity Transport **2.7.5** (pinned). P
 
 ## Connection
 Payload `{PlayerId, DisplayName, Protocol}` (JSON). Host rejects protocol mismatches with a reason. `PlayerId` is a
-persisted GUID (`PlayerIdentity`; `-fnPlayerId` command-line override for local multi-instance tests). Duplicate live ids
-receive a suffix. Player records (inventory, last position) are keyed by `PlayerId`, so a reconnecting player gets their
+persisted GUID (`PlayerIdentity`; `-fnPlayerId` command-line override for local multi-instance tests). If a `PlayerId`
+is still held by an older connection (a crashed or force-quit client the transport has not timed out yet), the new
+connection takes the record over and the host disconnects the stale one. Player records (inventory, last position) are keyed by `PlayerId`, so a reconnecting player gets their
 own inventory and position back within the host's session.
 
 ## Authority
@@ -37,4 +38,12 @@ Editor host (loaded world, port 7777) + macOS development build client (`-fnJoin
 - client approved with its own stable identity; host sees 2 connected clients and both player records;
 - late-join snapshot delivered all 7 existing structures; a structure placed live by the host replicated immediately (#8);
 - client screenshot shows host-built structures and the host's animated avatar with name tag.
-Not yet tested: client-initiated building/gathering over the network, reconnection, >2 players, bandwidth profiling.
+
+Client actions and reconnection (`-fnClientProbe full|report`, development builds only; sends the same request RPCs a player does):
+- gather (loose stick → +1 stick; repeated hits on the depleted node rejected by the host), place (cost deducted, entity
+  appears in the client mirror at the same cell), remove (refund arrives, mirror drops the entity) — host and client
+  inventories and entity lists matched exactly;
+- force-quit (`kill -9`) then rejoin with the same id within 3–4 s, three rounds: inventory and last position restored,
+  no duplicate record, stale connection dropped, terrain streamed (49 chunks) and the player placed each time;
+- milestone progress is replicated once per second so the HUD objective tracker shows live counts on clients.
+Not yet tested: >2 players, bandwidth profiling.

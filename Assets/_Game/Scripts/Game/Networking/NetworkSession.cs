@@ -209,7 +209,12 @@ namespace FromNothing.Game
                 resp.Reason = "Game version mismatch with host.";
                 return;
             }
-            string id = Server.RegisterClient(req.ClientNetworkId, payload.PlayerId, payload.DisplayName);
+            string id = Server.RegisterClient(req.ClientNetworkId, payload.PlayerId, payload.DisplayName, out ulong? displaced);
+            if (displaced.HasValue && Net.ConnectedClients.ContainsKey(displaced.Value))
+            {
+                Debug.Log($"[Session] Player '{id}' rejoined; dropping stale connection {displaced.Value}.");
+                Net.DisconnectClient(displaced.Value, "Signed in from another session.");
+            }
             var rec = Server.ForClient(req.ClientNetworkId);
             Vector3 pos = rec.HasPosition ? rec.LastPosition : Context.SpawnPoint + SpawnOffset(req.ClientNetworkId);
             resp.Approved = true;

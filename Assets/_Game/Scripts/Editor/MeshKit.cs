@@ -56,6 +56,41 @@ namespace FromNothing.EditorTools
             Quad(m, P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1)); // -x
         }
 
+        /// <summary>Box with an arbitrary orientation (for spokes, paddles, sails and struts).</summary>
+        public void OrientedBox(Material m, Vector3 center, Vector3 size, Quaternion rot)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3 P(float x, float y, float z) => center + rot * new Vector3(x * h.x, y * h.y, z * h.z);
+            QuadOut(m, P(-1, 1, -1), P(-1, 1, 1), P(1, 1, 1), P(1, 1, -1), center);
+            QuadOut(m, P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), center);
+            QuadOut(m, P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), center);
+            QuadOut(m, P(1, -1, -1), P(-1, -1, -1), P(-1, 1, -1), P(1, 1, -1), center);
+            QuadOut(m, P(1, -1, 1), P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), center);
+            QuadOut(m, P(-1, -1, -1), P(-1, -1, 1), P(-1, 1, 1), P(-1, 1, -1), center);
+        }
+
+        /// <summary>Box spanning from <paramref name="a"/> to <paramref name="b"/> (a beam) with the given cross-section.</summary>
+        public void Beam(Material m, Vector3 a, Vector3 b, float width, float depth, Vector3 upHint)
+        {
+            var dir = b - a;
+            var rot = Quaternion.LookRotation(dir.normalized, upHint);
+            OrientedBox(m, (a + b) * 0.5f, new Vector3(width, depth, dir.magnitude), rot);
+        }
+
+        /// <summary>Tapered n-sided vertical prism (tower, cap) from y0 (radius r0) to y1 (radius r1).</summary>
+        public void Frustum(Material m, Vector3 baseCenter, float r0, float height, float r1, int sides = 8, float angleOffsetDeg = 22.5f)
+        {
+            Vector3 top = baseCenter + Vector3.up * height, mid = baseCenter + Vector3.up * (height * 0.5f);
+            for (int i = 0; i < sides; i++)
+            {
+                float a0 = (angleOffsetDeg + i * 360f / sides) * Mathf.Deg2Rad, a1 = (angleOffsetDeg + (i + 1) * 360f / sides) * Mathf.Deg2Rad;
+                Vector3 d0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)), d1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
+                QuadOut(m, baseCenter + d0 * r0, baseCenter + d1 * r0, top + d1 * r1, top + d0 * r1, mid);
+                if (r1 > 0.001f) TriOut(m, top, top + d0 * r1, top + d1 * r1, mid);
+                TriOut(m, baseCenter, baseCenter + d1 * r0, baseCenter + d0 * r0, mid);
+            }
+        }
+
         /// <summary>Prism along +Z from z0 to z1 with n sides (cylinder approximation).</summary>
         public void Cylinder(Material m, Vector3 axisStart, Vector3 axisEnd, float radius, int sides = 8, bool caps = true)
         {

@@ -178,8 +178,8 @@ namespace FromNothing.Game
             // Camera: pitch, subtle optional bob, trauma shake.
             float motion = GameSettings.Current.CameraMotion;
             float speed = Motor.HorizontalSpeed;
-            _bobPhase += dt * (Motor.IsGrounded ? speed * 1.9f : 0f);
-            Vector3 bob = new Vector3(Mathf.Cos(_bobPhase * 0.5f) * 0.025f, Mathf.Sin(_bobPhase) * 0.035f, 0f) * (motion * Mathf.Clamp01(speed / 5f));
+            _bobPhase += dt * (Motor.IsGrounded ? speed * 1.7f : 0f);
+            Vector3 bob = new Vector3(Mathf.Cos(_bobPhase * 0.5f) * 0.016f, Mathf.Sin(_bobPhase) * 0.022f, 0f) * (motion * Mathf.Clamp01(speed / 5f));
             Vector3 shake = GameplayCamera.Sample(dt);
             Camera.transform.localPosition = bob;
             Camera.transform.localRotation = Quaternion.Euler(_pitch + shake.y, shake.x, 0f);

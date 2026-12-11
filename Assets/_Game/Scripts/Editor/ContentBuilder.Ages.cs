@@ -67,7 +67,7 @@ namespace FromNothing.EditorTools
             var (mesh, mats) = kit.Build("Proc_" + name);
             var meshPath = $"{MeshDir}/Proc_{name}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
-            if (existing != null) { EditorUtility.CopySerialized(mesh, existing); mesh = existing; }
+            if (existing != null) { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); existing.name = mesh.name; EditorUtility.SetDirty(existing); mesh = existing; }
             else AssetDatabase.CreateAsset(mesh, meshPath);
             var go = new GameObject(name);
             if (parent != null) go.transform.SetParent(parent, false);
@@ -370,33 +370,85 @@ namespace FromNothing.EditorTools
             Buildable("well", new Vector3Int(2, 2, 2), r => FitModel(QFARM + "Well.fbx", new Vector3(2, 2, 2), null, r.transform), true);
 
             // ---- Mechanical
+            // Undershot water wheel: wheel in the X/Y plane turning on a Z axle (EntityView spins rotors about local Z),
+            // two rims with radial spokes, radial paddles between the rims, A-frame trestles on both sides of the wheel.
             Buildable("water_wheel", new Vector3Int(2, 3, 1), r =>
             {
-                Proc("water_wheel_frame", k => { k.Box(wood, new Vector3(-0.95f, 1.2f, 0), new Vector3(0.12f, 2.4f, 0.3f)); k.Box(wood, new Vector3(0.95f, 1.2f, 0), new Vector3(0.12f, 2.4f, 0.3f)); }, r.transform);
+                const float R = 0.92f, hubY = 1.12f;
+                Proc("water_wheel_frame", k =>
+                {
+                    foreach (float z in new[] { -0.44f, 0.44f })
+                    {
+                        k.Beam(wood, new Vector3(-0.62f, 0f, z), new Vector3(0f, hubY + 0.05f, z), 0.11f, 0.11f, Vector3.forward);
+                        k.Beam(wood, new Vector3(0.62f, 0f, z), new Vector3(0f, hubY + 0.05f, z), 0.11f, 0.11f, Vector3.forward);
+                        k.Box(wood, new Vector3(0f, 0.35f, z), new Vector3(0.9f, 0.08f, 0.08f));          // tie beam
+                        k.Box(dark, new Vector3(0f, hubY, z), new Vector3(0.26f, 0.2f, 0.12f));           // bearing block
+                    }
+                    k.Box(wood, new Vector3(-0.62f, 0.04f, 0f), new Vector3(0.12f, 0.08f, 1f));
+                    k.Box(wood, new Vector3(0.62f, 0.04f, 0f), new Vector3(0.12f, 0.08f, 1f));
+                }, r.transform);
                 var rotor = Proc("water_wheel_rotor", k =>
                 {
-                    for (int i = 0; i < 10; i++)
+                    k.Cylinder(dark, new Vector3(0, 0, -0.5f), new Vector3(0, 0, 0.5f), 0.06f, 8);      // iron axle
+                    k.Cylinder(wood, new Vector3(0, 0, -0.3f), new Vector3(0, 0, 0.3f), 0.15f, 8);      // hub
+                    const int rimSegs = 16, spokes = 8, paddles = 12;
+                    float seg = 2f * Mathf.PI * R / rimSegs * 1.04f;
+                    foreach (float z in new[] { -0.27f, 0.27f })
                     {
-                        float a = i * 36f;
-                        var q = Quaternion.Euler(a, 0, 0);
-                        k.Cylinder(plank, q * new Vector3(-0.7f, 0, 0), q * new Vector3(0.7f, 0, 0), 0.04f, 4, false);
-                        k.Box(plank, Vector3.zero + q * new Vector3(0, 1.1f, 0), new Vector3(1.6f, 0.5f, 0.06f));
+                        for (int i = 0; i < rimSegs; i++)
+                        {
+                            float ang = (i + 0.5f) * 360f / rimSegs;
+                            var dir = Quaternion.Euler(0, 0, ang) * Vector3.right;
+                            k.OrientedBox(plank, dir * R + new Vector3(0, 0, z), new Vector3(seg, 0.09f, 0.06f), Quaternion.Euler(0, 0, ang + 90f));
+                        }
+                        for (int i = 0; i < spokes; i++)
+                        {
+                            float ang = i * 360f / spokes;
+                            var dir = Quaternion.Euler(0, 0, ang) * Vector3.right;
+                            k.OrientedBox(plank, dir * (R * 0.5f) + new Vector3(0, 0, z), new Vector3(0.06f, R, 0.05f), Quaternion.Euler(0, 0, ang - 90f));
+                        }
                     }
-                    k.Cylinder(dark, new Vector3(-0.9f, 0, 0), new Vector3(0.9f, 0, 0), 0.12f, 8);
+                    for (int i = 0; i < paddles; i++)
+                    {
+                        float ang = i * 360f / paddles;
+                        var dir = Quaternion.Euler(0, 0, ang) * Vector3.right;
+                        k.OrientedBox(plank, dir * (R + 0.06f), new Vector3(0.045f, 0.36f, 0.62f), Quaternion.Euler(0, 0, ang - 90f));
+                    }
                 }, r.transform);
                 rotor.name = "Rotor";
-                rotor.transform.localPosition = new Vector3(0, 1.4f, 0);
+                rotor.transform.localPosition = new Vector3(0, hubY, 0);
             }, true);
+            // Tower mill: tapered octagonal tower, timber cap, four lattice sails on a slightly tilted windshaft.
             Buildable("windmill", new Vector3Int(2, 6, 2), r =>
             {
-                Proc("windmill_tower", k => { k.Box(plank, new Vector3(0, 2.6f, 0), new Vector3(1.6f, 5.2f, 1.6f), 0f, M("M_Brick")); k.Box(dark, new Vector3(0, 5.4f, 0.2f), new Vector3(1.2f, 0.6f, 1.6f)); }, r.transform);
+                Proc("windmill_tower", k =>
+                {
+                    k.Frustum(M("M_Brick"), Vector3.zero, 0.98f, 4.5f, 0.66f, 8);
+                    k.Frustum(dark, new Vector3(0, 4.5f, 0), 0.78f, 0.12f, 0.78f, 8);                        // curb
+                    k.Frustum(wood, new Vector3(0, 4.62f, 0), 0.74f, 0.75f, 0.05f, 8);                       // cap roof
+                    k.Box(dark, new Vector3(0, 0.55f, 0.92f), new Vector3(0.5f, 1.1f, 0.12f));                   // door
+                    k.Box(dark, new Vector3(0, 2.6f, 0.8f), new Vector3(0.3f, 0.4f, 0.1f));                    // window
+                    k.Beam(dark, new Vector3(0, 4.9f, 0.1f), new Vector3(0, 5.0f, 0.95f), 0.16f, 0.16f, Vector3.up); // windshaft stub
+                    k.Beam(wood, new Vector3(0, 4.62f, -0.6f), new Vector3(0, 1.2f, -1.55f), 0.1f, 0.1f, Vector3.up); // tail pole
+                }, r.transform);
                 var rotor = Proc("windmill_rotor", k =>
                 {
-                    k.Cylinder(dark, new Vector3(0, 0, -0.2f), new Vector3(0, 0, 0.3f), 0.15f, 6);
-                    for (int i = 0; i < 4; i++) { var q = Quaternion.Euler(0, 0, i * 90f); k.Box(M("M_Wool"), q * new Vector3(0, 1.6f, 0.25f), new Vector3(0.6f, 2.8f, 0.04f)); }
+                    k.Cylinder(dark, new Vector3(0, 0, -0.15f), new Vector3(0, 0, 0.2f), 0.2f, 8);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var q = Quaternion.Euler(0, 0, i * 90f);
+                        // stock (spar) from hub to tip
+                        k.OrientedBox(wood, q * new Vector3(0, 1.55f, 0.12f), new Vector3(0.12f, 3.1f, 0.1f), q);
+                        // sail cloth on the trailing side, framed by bars
+                        k.OrientedBox(M("M_Wool"), q * new Vector3(0.34f, 1.85f, 0.1f), new Vector3(0.56f, 2.3f, 0.02f), q);
+                        for (int b2 = 0; b2 < 5; b2++)
+                            k.OrientedBox(plank, q * new Vector3(0.34f, 0.75f + b2 * 0.55f, 0.13f), new Vector3(0.62f, 0.035f, 0.035f), q);
+                        k.OrientedBox(plank, q * new Vector3(0.63f, 1.85f, 0.13f), new Vector3(0.035f, 2.3f, 0.035f), q);
+                    }
                 }, r.transform);
                 rotor.name = "Rotor";
-                rotor.transform.localPosition = new Vector3(0, 5.4f, 1.05f);
+                rotor.transform.localPosition = new Vector3(0, 5.0f, 1.0f);
+                rotor.transform.localRotation = Quaternion.Euler(-8f, 0f, 0f); // windshafts are tilted up a few degrees
             }, true);
             Buildable("shaft", new Vector3Int(1, 1, 1), r =>
             {
@@ -404,14 +456,37 @@ namespace FromNothing.EditorTools
                 rotor.name = "Rotor"; rotor.transform.localPosition = new Vector3(0, 0.5f, 0);
                 Proc("shaft_stand", k => k.Box(wood, new Vector3(0, 0.22f, 0), new Vector3(0.14f, 0.44f, 0.14f)), r.transform);
             }, false);
-            foreach (var (id, color) in new[] { ("gearbox_up", "M_Paint"), ("gearbox_down", "M_Ore_Tin") })
+            // Gearbox: cast case with input shaft at the back and an exposed output gear pair on the front face.
+            // The rotor (large gear + shaft stub) turns about local Z like every other rotor.
+            foreach (var (id, color, big) in new[] { ("gearbox_up", "M_Paint", false), ("gearbox_down", "M_Ore_Tin", true) })
                 Buildable(id, new Vector3Int(1, 1, 1), r =>
                 {
-                    Proc(id + "_case", k => { k.Box(M(color), new Vector3(0, 0.3f, 0), new Vector3(0.9f, 0.6f, 0.9f)); k.Box(dark, new Vector3(0, 0.3f, 0.46f), new Vector3(0.3f, 0.3f, 0.04f)); }, r.transform);
-                    var cog = FitModel(KFAC + "cog-a.fbx", new Vector3(0.9f, 0.9f, 0.9f), FactoryKit, r.transform, 0.9f);
-                    var rotor = new GameObject("Rotor"); rotor.transform.SetParent(r.transform, false); rotor.transform.localPosition = new Vector3(0, 0.75f, 0);
-                    rotor.transform.localRotation = Quaternion.Euler(-90f, 0, 0);
-                    if (cog != null) { cog.transform.SetParent(rotor.transform, true); }
+                    Proc(id + "_case", k =>
+                    {
+                        k.Box(M(color), new Vector3(0, 0.36f, 0), new Vector3(0.78f, 0.62f, 0.7f));
+                        k.Box(dark, new Vector3(0, 0.04f, 0), new Vector3(0.9f, 0.08f, 0.8f));                      // base plate
+                        k.Box(dark, new Vector3(0, 0.69f, 0), new Vector3(0.6f, 0.06f, 0.5f));                      // lid
+                        k.Cylinder(iron, new Vector3(0, 0.5f, -0.5f), new Vector3(0, 0.5f, -0.35f), 0.07f, 8);     // input shaft
+                        k.Cylinder(dark, new Vector3(0, 0.5f, -0.37f), new Vector3(0, 0.5f, -0.33f), 0.12f, 8);    // bearing
+                    }, r.transform);
+                    var rotor = Proc(id + "_gear", k =>
+                    {
+                        float rad = big ? 0.27f : 0.18f; int teeth = big ? 16 : 11;
+                        k.Cylinder(iron, new Vector3(0, 0, 0), new Vector3(0, 0, 0.06f), rad, teeth * 2);
+                        for (int i = 0; i < teeth; i++)
+                        {
+                            var q = Quaternion.Euler(0, 0, i * 360f / teeth);
+                            k.OrientedBox(iron, q * new Vector3(0, rad + 0.025f, 0.03f), new Vector3(0.045f, 0.06f, 0.06f), q);
+                        }
+                        k.Cylinder(dark, new Vector3(0, 0, -0.02f), new Vector3(0, 0, 0.16f), 0.07f, 8);            // output shaft stub
+                        for (int i = 0; i < 4; i++)
+                        {
+                            var q = Quaternion.Euler(0, 0, i * 90f + 45f);
+                            k.OrientedBox(dark, q * new Vector3(0, rad * 0.55f, 0.065f), new Vector3(0.03f, rad * 0.7f, 0.01f), q);
+                        }
+                    }, r.transform);
+                    rotor.name = "Rotor";
+                    rotor.transform.localPosition = new Vector3(0, 0.5f, 0.36f);
                 }, false);
             ModelBuildable("sawmill", new Vector3Int(2, 2, 3), KFAC + "machine-bed.fbx", FactoryKit, true);
             ModelBuildable("grain_mill", new Vector3Int(2, 3, 2), KFAC + "hopper-high-round.fbx", FactoryKit, true);
@@ -447,7 +522,18 @@ namespace FromNothing.EditorTools
             Buildable("wind_turbine", new Vector3Int(2, 12, 2), r =>
             {
                 Proc("turbine_mast", k => { k.Cylinder(M("M_Wool"), new Vector3(0, 0, 0), new Vector3(0, 11f, 0), 0.28f, 8); k.Box(M("M_Wool"), new Vector3(0, 11.2f, 0.1f), new Vector3(0.6f, 0.6f, 1.4f)); }, r.transform);
-                var rotor = Proc("turbine_rotor", k => { k.Cylinder(steel, new Vector3(0, 0, 0), new Vector3(0, 0, 0.35f), 0.25f, 8); for (int i = 0; i < 3; i++) { var q = Quaternion.Euler(0, 0, i * 120f); k.Box(M("M_Wool"), q * new Vector3(0, 2.4f, 0.2f), new Vector3(0.35f, 4.6f, 0.06f)); } }, r.transform);
+                var rotor = Proc("turbine_rotor", k =>
+                {
+                    k.Cylinder(steel, new Vector3(0, 0, -0.1f), new Vector3(0, 0, 0.45f), 0.28f, 10);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var q = Quaternion.Euler(0, 0, i * 120f);
+                        // tapered blade: wide root, narrow tip, pitched slightly about its own axis
+                        var pitch = q * Quaternion.Euler(0, 12f, 0);
+                        k.OrientedBox(M("M_Wool"), q * new Vector3(0, 1.3f, 0.2f), new Vector3(0.42f, 2.2f, 0.07f), pitch);
+                        k.OrientedBox(M("M_Wool"), q * new Vector3(0, 3.5f, 0.2f), new Vector3(0.24f, 2.3f, 0.05f), pitch);
+                    }
+                }, r.transform);
                 rotor.name = "Rotor"; rotor.transform.localPosition = new Vector3(0, 11.2f, 0.85f);
             }, true);
             ModelBuildable("solar_panel", new Vector3Int(2, 1, 2), KIND + "solar-panel-flat.fbx", IndustrialKit, true);

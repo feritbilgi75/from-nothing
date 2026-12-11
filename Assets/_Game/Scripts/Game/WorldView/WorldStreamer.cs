@@ -83,6 +83,11 @@ namespace FromNothing.Game
             if (_ctx != null && _ctx.WorldState != null) _ctx.WorldState.NodeChanged -= OnNodeChanged;
             foreach (var c in _chunks.Values) DestroyChunk(c, false);
             _chunks.Clear();
+            // Generation tasks still running for the old world are abandoned with their views; forget them, otherwise
+            // the concurrency cap stays "full" forever and the next world never streams (seen when joining while the
+            // menu backdrop was still loading).
+            _runningJobs = 0;
+            _desired.Clear();
             _views.Clear();
             _featureChunk.Clear();
             _pool.Clear();

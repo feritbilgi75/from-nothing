@@ -37,6 +37,7 @@ namespace FromNothing.Game
 
         public override void OnNetworkDespawn()
         {
+            ClientMilestoneProgress = null;
             if (!_subscribed) return;
             if (_ctx.Factory != null) { _ctx.Factory.EntityAdded -= OnAdded; _ctx.Factory.EntityRemoved -= OnRemoved; }
             if (_ctx.Progression != null) _ctx.Progression.TechUnlocked -= OnTech;
@@ -135,10 +136,52 @@ namespace FromNothing.Game
 
         // ------------------------------------------------------------------ periodic state (host -> clients)
 
+        /// <summary>
+        /// Client-side copy of every milestone's progress (flattened: technology order, then milestone order).
+        /// Null on the host, which reads <see cref="ProgressionService.Progress"/> directly.
+        /// </summary>
+        public static float[] ClientMilestoneProgress;
+        private float _progressTimer;
+
+        /// <summary>Milestone progress for display: host-authoritative value on the host, replicated copy on clients.</summary>
+        public static float MilestoneProgress(GameContext ctx, TechnologyDefinition t, int milestone)
+        {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsClient && !NetworkManager.Singleton.IsServer)
+            {
+                var arr = ClientMilestoneProgress;
+                if (arr == null) return 0f;
+                int k = 0;
+                foreach (var tech in ctx.Database.Items.Technologies)
+                {
+                    if (tech == null) continue;
+                    if (tech == t) return k + milestone < arr.Length ? arr[k + milestone] : 0f;
+                    k += tech.Milestones.Length;
+                }
+                return 0f;
+            }
+            return ctx.Progression != null ? ctx.Progression.Progress(t.Milestones[milestone]) : 0f;
+        }
+
+        private void SendMilestoneProgress()
+        {
+            var list = new List<float>();
+            foreach (var tech in _ctx.Database.Items.Technologies)
+            {
+                if (tech == null) continue;
+                foreach (var m in tech.Milestones) list.Add(_ctx.Progression.Progress(m));
+            }
+            ProgressRpc(list.ToArray());
+        }
+
+        [Rpc(SendTo.NotServer)]
+        private void ProgressRpc(float[] progress) => ClientMilestoneProgress = progress;
+
         private void Update()
         {
             if (!IsServer || !IsSpawned || _ctx.Factory == null) return;
             if (NetworkManager.ConnectedClientsIds.Count <= 1) return; // singleplayer: nothing to send
+            _progressTimer += Time.deltaTime;
+            if (_progressTimer >= 1f) { _progressTimer = 0f; SendMilestoneProgress(); }
             _timer += Time.deltaTime;
             if (_timer < StateInterval) return;
             _timer = 0f;

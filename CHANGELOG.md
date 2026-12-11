@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased] – 2026-12-11 (session 3, playtest fixes)
+### Added
+- HUD objective tracker ("Next discovery"): available technologies, each milestone with live progress, and what it unlocks
+  (stations first); unlock toast lists the new buildables/recipes. Progress replicated to clients.
+- Fishing rig: line from the rod tip with sag, bobber that flies out on the cast, floats, dips on a bite and is reeled in.
+- Rebuilt models: undershot water wheel (rims, spokes, radial paddles, A-frame trestles), tower windmill (tapered tower,
+  cap, four lattice sails, tilted windshaft), wind turbine blades, gearboxes with exposed output gear.
+- `PreviewRenderer` editor tool; `ClientActionProbe` dev automation for multiplayer tests.
+### Fixed
+- Water wheel spun about the wrong axis; windmill/turbine blades were not rotated (all pointed the same way).
+- Axe/pickaxe held with the cutting edge toward the player; rod held as a vertical stick.
+- Reconnecting with the same identity before the old connection timed out created a fresh empty player.
+- Joining or loading while the menu backdrop was still streaming could leave terrain streaming stalled forever
+  (job counter not reset when the streamer restarted) — player stuck on the loading screen.
+- Rebuilt procedural meshes were not marked dirty, so regenerated models kept the old geometry on disk.
+### Changed
+- Movement 5.2 m/s walk / 8.4 sprint / 3.6 swim (was 4.6 / 7.4 / 3.2); tool swing 0.5 s (was 0.62); host hit spacing 0.22 s.
+- Camera glides over step-ups instead of snapping; head bob reduced.
+
 ## [Unreleased] – 2026-12-11 (session 2)
 ### Added
 - Industrial simulation: machines, conveyors, splitters, sorters, inserters, mechanical/electrical/fluid networks, logic controllers, drills, harvesters.
