@@ -186,3 +186,4 @@
 /* ---------- Loading ---------- */
 .fn-loading { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #A9D6E3; align-items: center; justify-content: center; }
 .fn-loading-text { font-size: 22px; color: var(--fn-wood-dark); -unity-font-style: bold; letter-spacing: 2px; }
+.fn-slot-fallback { position: absolute; left: 3px; right: 3px; top: 16px; font-size: 10px; -unity-font-style: bold; color: var(--fn-ink); -unity-text-align: middle-center; white-space: normal; }

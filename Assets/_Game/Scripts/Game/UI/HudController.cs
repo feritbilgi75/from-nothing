@@ -38,7 +38,7 @@ namespace FromNothing.Game
         {
             public int Index;
             public VisualElement Root, Icon, Durability, DurabilityFill;
-            public Label Count;
+            public Label Count, Fallback;
         }
 
         // ------------------------------------------------------------------ lifecycle
@@ -219,6 +219,7 @@ namespace FromNothing.Game
             var root = Add(parent, new VisualElement(), "fn-slot");
             var sv = new SlotView { Index = index, Root = root };
             sv.Icon = Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-slot-icon");
+            sv.Fallback = Add(root, new Label("") { pickingMode = PickingMode.Ignore }, "fn-slot-fallback");
             if (showKey) Add(root, new Label((index + 1).ToString()) { pickingMode = PickingMode.Ignore }, "fn-slot-key");
             sv.Count = Add(root, new Label("") { pickingMode = PickingMode.Ignore }, "fn-slot-count");
             sv.Durability = Add(root, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-slot-durability");
@@ -301,6 +302,8 @@ namespace FromNothing.Game
         {
             var def = s.IsEmpty ? null : db.Get(s.ItemId);
             sv.Icon.style.backgroundImage = def != null && def.Icon != null ? new StyleBackground(def.Icon) : new StyleBackground(StyleKeyword.None);
+            // Never show an "invisible" item: if an icon is missing, show its name instead.
+            sv.Fallback.text = def != null && def.Icon == null ? def.DisplayName : "";
             sv.Count.text = s.IsEmpty || s.Count <= 1 ? "" : s.Count.ToString();
             bool showDur = def != null && def.Tool.MaxDurability > 0;
             Toggle(sv.Durability, showDur);

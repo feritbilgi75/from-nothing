@@ -319,7 +319,7 @@ namespace FromNothing.EditorTools
                 Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
                 float radius = b.extents.magnitude;
                 Vector3 dir = new Vector3(0.0f, 0.45f, -1f).normalized;
-                float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 1.02f;
+                float dist = radius / Mathf.Sin(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * 0.72f;
                 cam.transform.position = b.center + dir * dist;
                 cam.transform.LookAt(b.center);
 
@@ -341,10 +341,12 @@ namespace FromNothing.EditorTools
                 AssetDatabase.ImportAsset(path);
                 var ti = (TextureImporter)AssetImporter.GetAtPath(path);
                 ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single; // Multiple mode yields no main Sprite asset
                 ti.alphaIsTransparency = true;
                 ti.mipmapEnabled = false;
                 ti.SaveAndReimport();
                 item.Icon = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (item.Icon == null) Debug.LogError($"[ContentBuilder] Icon sprite missing after import: {path}");
                 EditorUtility.SetDirty(item);
             }
             cam.targetTexture = null;

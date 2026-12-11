@@ -30,6 +30,14 @@ namespace FromNothing.Game
             }
             _current.transform.localPosition = Vector3.zero;
             _current.transform.localRotation = Quaternion.identity;
+            // Normalise held size: longest dimension ~0.45 m so every item reads as hand-held.
+            var rs = _current.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                float longest = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+                if (longest > 0.001f) _current.transform.localScale *= 0.45f / longest;
+            }
         }
 
         public void PlaySwing(float duration) { _swingT = 0f; _swingDuration = duration; }
