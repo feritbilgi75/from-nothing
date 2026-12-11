@@ -204,6 +204,21 @@ namespace FromNothing.Items
 
         public ItemStack[] Snapshot() => (ItemStack[])_slots.Clone();
 
+        /// <summary>Independent copy for dry-run checks (does not raise events on the original).</summary>
+        public InventoryContainer Clone()
+        {
+            var c = new InventoryContainer(_slots.Length, _catalog);
+            Array.Copy(_slots, c._slots, _slots.Length);
+            return c;
+        }
+
+        public int FilledSlots()
+        {
+            int n = 0;
+            foreach (var s in _slots) if (!s.IsEmpty) n++;
+            return n;
+        }
+
         /// <summary>Replaces content (e.g. client mirror update or save load). Rejects invalid data.</summary>
         public bool LoadSnapshot(ItemStack[] snapshot)
         {

@@ -46,6 +46,17 @@ namespace FromNothing.Items
         [Tooltip("Thirst restored when consumed.")]
         public float Hydration;
         public string[] Tags = Array.Empty<string>();
+        [Tooltip("Seconds of burn time when used as fuel (0 = not fuel).")]
+        [Min(0)] public float FuelSeconds;
+        [Tooltip("Technology that must be unlocked before this item can be crafted (empty = always).")]
+        public string RequiredTech;
+
+        public bool HasTag(string tag)
+        {
+            if (Tags == null) return false;
+            foreach (var t in Tags) if (t == tag) return true;
+            return false;
+        }
 
         public bool IsTool => Tool.MaxDurability > 0;
     }

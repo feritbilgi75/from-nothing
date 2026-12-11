@@ -1,0 +1,7 @@
+{
+    "name": "FromNothing.Simulation",
+    "rootNamespace": "FromNothing.Simulation",
+    "references": ["FromNothing.Core", "FromNothing.World", "FromNothing.Items"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
