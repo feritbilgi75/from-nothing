@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_bread
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: bread
+  DisplayName: Bread
+  Station: 4
+  CraftSeconds: 6
+  Inputs:
+  - Item: {fileID: 11400000, guid: 34b50462b9ee5455b960e7e0a3e18a1e, type: 2}
+    Count: 2
+  Outputs:
+  - Item: {fileID: 11400000, guid: 7261252a9b6024c99bbc3b08a5fde569, type: 2}
+    Count: 1
+  MachineCategory: campfire
+  RequiredTech: t_mechanisation
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 1

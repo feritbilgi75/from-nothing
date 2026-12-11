@@ -149,7 +149,13 @@ namespace FromNothing.Simulation
                     e.FuelRemaining = Mathf.Max(0f, e.FuelRemaining - dt);
                 }
 
-                float speed = Mathf.Max(0.01f, def.Machine.Speed) * factor * e.EnvironmentFactor;
+                float env = e.EnvironmentFactor;
+                if (def.Machine.RecipeCategory == "crop" && e.FluidInType == "water" && e.FluidIn > 0.05f)
+                {
+                    env = 1f; // piped irrigation
+                    e.FluidIn = Mathf.Max(0f, e.FluidIn - 0.05f * dt);
+                }
+                float speed = Mathf.Max(0.01f, def.Machine.Speed) * factor * env;
                 float duration = Mathf.Max(0.05f, chosen.def.CraftSeconds);
                 e.Progress += dt * speed / duration;
                 e.Status = factor < 0.99f ? MachineStatus.LowPower : MachineStatus.Working;

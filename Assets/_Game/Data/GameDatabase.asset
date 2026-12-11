@@ -18,4 +18,14 @@ MonoBehaviour:
   Sfx: {fileID: 11400000, guid: b2bf0661769d44af994be3233f2f26ec, type: 2}
   TerrainMaterial: {fileID: 2100000, guid: 748c1288d45f949ceab33a021e21f887, type: 2}
   WaterMaterial: {fileID: 2100000, guid: f6593f88f3ca840dca193630329869ca, type: 2}
+  OreItems:
+  - {fileID: 11400000, guid: b0860a3d6d12a4adb9c8209f007c59e7, type: 2}
+  - {fileID: 11400000, guid: 051e39279968b4732aedcb7326013e5b, type: 2}
+  - {fileID: 11400000, guid: 380ee3650c4fe448da0b311bda490595, type: 2}
+  - {fileID: 11400000, guid: 3fbef366267844e40960cd5be10c2c80, type: 2}
+  - {fileID: 11400000, guid: a288bd148d0694b6ea2356a1cbca6aa4, type: 2}
+  - {fileID: 11400000, guid: 3f289552c89e8481993cd3ddcbf9a7ba, type: 2}
+  FishItem: {fileID: 11400000, guid: cea4ef80b2b95497cb2a05ed10b65e29, type: 2}
+  StatusLightPrefab: {fileID: 0}
+  GhostMaterial: {fileID: 2100000, guid: d442efb621d9d452aad4a34c00a66c81, type: 2}
   StartingItems: []

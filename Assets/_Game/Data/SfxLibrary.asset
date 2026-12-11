@@ -83,6 +83,36 @@ MonoBehaviour:
     Volume: 0.9
     PitchRange: {x: 0.8, y: 0.9}
     Priority: 220
+  - Id: 16
+    Clips:
+    - {fileID: 8300000, guid: fe1f37d66b64747cfb7946638eb727fb, type: 3}
+    - {fileID: 8300000, guid: 73eb45d187adc4868a5fa6314c00f8d8, type: 3}
+    - {fileID: 8300000, guid: ecd665e0ba1414762945ce10f22486f0, type: 3}
+    - {fileID: 8300000, guid: 5f1307c10c7f04069ad9c2c403232746, type: 3}
+    - {fileID: 8300000, guid: 3b47cec9e3dfb4542929a6e3e3de7df0, type: 3}
+    Volume: 0.7
+    PitchRange: {x: 0.95, y: 1.1}
+    Priority: 150
+  - Id: 17
+    Clips:
+    - {fileID: 8300000, guid: 06ceba1b7b5544e44bc465312b7eff78, type: 3}
+    - {fileID: 8300000, guid: 55d2307c1129145f4af4bc010cc17e3b, type: 3}
+    - {fileID: 8300000, guid: d87d325894a0449b1a338e8c8ee2e25a, type: 3}
+    - {fileID: 8300000, guid: 5078f18fd2d9a4a33a0a11d1ed1d6e93, type: 3}
+    - {fileID: 8300000, guid: f2b97acb6160140d681ae83ea0f9a9c3, type: 3}
+    Volume: 0.6
+    PitchRange: {x: 0.93, y: 1.07}
+    Priority: 128
+  - Id: 21
+    Clips:
+    - {fileID: 8300000, guid: dd2214ec685904349a7f72f566f9d76b, type: 3}
+    - {fileID: 8300000, guid: 5312af5254ecd4f48a2016e68e88c9f9, type: 3}
+    - {fileID: 8300000, guid: c52e93a52ba4b441aa4fc4d81a68dd32, type: 3}
+    - {fileID: 8300000, guid: 9928affb9bb834cac85401e2d4129432, type: 3}
+    - {fileID: 8300000, guid: 6c033ae6865ab4ea4b153a88d70fce41, type: 3}
+    Volume: 0.9
+    PitchRange: {x: 1.1, y: 1.3}
+    Priority: 200
   - Id: 4
     Clips:
     - {fileID: 8300000, guid: d57e7367bfafb4160809977ebeb8c9c9, type: 3}
@@ -146,3 +176,31 @@ MonoBehaviour:
     Volume: 0.35
     PitchRange: {x: 0.93, y: 1.07}
     Priority: 128
+  - Id: 19
+    Clips:
+    - {fileID: 8300000, guid: bc1faed6f56694c54bd03edfa982d663, type: 3}
+    - {fileID: 8300000, guid: c90ad230cb4784228b7aecdfcc288ca2, type: 3}
+    - {fileID: 8300000, guid: 032342c55a61c45cd907bde87b467770, type: 3}
+    - {fileID: 8300000, guid: 4aa69fff596b64989b51a80700d8b9a3, type: 3}
+    - {fileID: 8300000, guid: 969583befa8d94a8dae6ef2da324db28, type: 3}
+    Volume: 0.4
+    PitchRange: {x: 1.2, y: 1.4}
+    Priority: 128
+  - Id: 20
+    Clips:
+    - {fileID: 8300000, guid: d57e7367bfafb4160809977ebeb8c9c9, type: 3}
+    - {fileID: 8300000, guid: d17046a3c958b4c96af9e1a5835712a7, type: 3}
+    - {fileID: 8300000, guid: b963238f82dac45449aee7fc60831cbd, type: 3}
+    - {fileID: 8300000, guid: ba86825a5874e4f9a86d55ecebd4cec0, type: 3}
+    Volume: 0.4
+    PitchRange: {x: 0.7, y: 0.8}
+    Priority: 128
+  - Id: 18
+    Clips:
+    - {fileID: 8300000, guid: 6d399d55d7afa4d86af24c9e2e3fdad4, type: 3}
+    - {fileID: 8300000, guid: a77b2585538694fbbbc6da335c1a9ee7, type: 3}
+    - {fileID: 8300000, guid: b809802878c354df8947a3b675cc2fad, type: 3}
+    - {fileID: 8300000, guid: 3e292c78072ea4a989ffae874e3c3111, type: 3}
+    Volume: 0.7
+    PitchRange: {x: 1, y: 1}
+    Priority: 255

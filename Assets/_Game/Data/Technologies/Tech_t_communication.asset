@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_communication
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_communication
+  DisplayName: Communication
+  Age: 8
+  Description: "FINAL \u2014 radio modules and the communication station."
+  EngineeringNotes: Build the station, power it with 150 kW and feed it radio modules
+    and processors. Then listen.
+  Prerequisites:
+  - t_computing
+  Milestones:
+  - Kind: 1
+    TargetId: processor
+    Amount: 10
+    Description: Make 10 processors
+  - Kind: 5
+    TargetId: 
+    Amount: 200
+    Description: Generate 200 kW of electricity

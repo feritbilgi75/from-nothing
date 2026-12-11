@@ -14,7 +14,7 @@ Material:
   m_ValidKeywords: []
   m_InvalidKeywords: []
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: -1
   stringTagMap: {}
@@ -39,7 +39,7 @@ Material:
     - _WindStrength: 0
     - _WrapLighting: 0.45
     m_Colors:
-    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _BaseColor: {r: 0.42745098, g: 0.38039216, b: 0.33333334, a: 1}
     - _HighlightColor: {r: 1, g: 0.9, b: 0.6, a: 1}
     - _ShadowTint: {r: 0.41999996, g: 0.4699999, b: 0.62, a: 1}
   m_BuildTextureStacks: []

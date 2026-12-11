@@ -28,3 +28,5 @@ MonoBehaviour:
   Hydration: 0
   Tags:
   - fiber
+  FuelSeconds: 0
+  RequiredTech: 

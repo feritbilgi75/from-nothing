@@ -72,6 +72,7 @@ namespace FromNothing.EditorTools
             var ws = new GameObject("WorldSync");
             ws.AddComponent<NetworkObject>();
             ws.AddComponent<WorldSync>();
+            ws.AddComponent<FactorySync>();
             var wsPrefab = PrefabUtility.SaveAsPrefabAsset(ws, Root + "/Prefabs/Network/WorldSync.prefab");
             Object.DestroyImmediate(ws);
 
@@ -89,6 +90,7 @@ namespace FromNothing.EditorTools
             var vitals = p.AddComponent<PlayerVitals>();
             var inter = p.AddComponent<PlayerInteractor>();
             var ctrl = p.AddComponent<PlayerController>();
+            var builder = p.AddComponent<BuildController>();
             var net = p.AddComponent<PlayerNetwork>();
             net.Controller = ctrl;
 
@@ -136,7 +138,7 @@ namespace FromNothing.EditorTools
 
             motor.CameraRoot = camRoot;
             ctrl.Motor = motor; ctrl.Vitals = vitals; ctrl.Interactor = inter; ctrl.CameraRoot = camRoot; ctrl.Camera = cam;
-            ctrl.Listener = listener; ctrl.ViewModel = vm; ctrl.Avatar = avatar;
+            ctrl.Listener = listener; ctrl.ViewModel = vm; ctrl.Avatar = avatar; ctrl.Builder = builder;
 
             var playerPrefab = PrefabUtility.SaveAsPrefabAsset(p, Root + "/Prefabs/Players/Player.prefab");
             Object.DestroyImmediate(p);
@@ -195,6 +197,8 @@ namespace FromNothing.EditorTools
             fxGo.transform.SetParent(ctxGo.transform);
             ctx.Effects = fxGo.AddComponent<ImpactEffects>();
             ctx.Effects.ParticleMaterial = M("M_Particles");
+
+            ctxGo.AddComponent<FactoryView>();
 
             var oceanGo = new GameObject("Ocean");
             oceanGo.AddComponent<MeshFilter>();
@@ -308,13 +312,16 @@ namespace FromNothing.EditorTools
             var rt = new RenderTexture(256, 256, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
 
-            foreach (var item in db.Items)
+            var jobs = new List<(UnityEngine.Object owner, GameObject model, string path)>();
+            foreach (var item in db.Items) if (item != null && item.WorldModel != null) jobs.Add((item, item.WorldModel, $"{IconDir}/Icon_{item.Id}.png"));
+            foreach (var b in db.Buildables) if (b != null && b.Prefab != null) jobs.Add((b, b.Prefab, $"{IconDir}/Icon_b_{b.Id}.png"));
+            foreach (var job in jobs)
             {
-                if (item == null || item.WorldModel == null) continue;
-                var inst = (GameObject)PrefabUtility.InstantiatePrefab(item.WorldModel);
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(job.model);
                 inst.hideFlags = HideFlags.DontSave;
                 inst.transform.SetParent(rigRoot.transform, false);
-                inst.transform.localRotation = Quaternion.Euler(0f, -35f, 0f);
+                inst.transform.localRotation = Quaternion.Euler(0f, job.owner is BuildableDefinition ? 150f : -35f, 0f);
+                foreach (var sl in inst.GetComponentsInChildren<Transform>()) if (sl.name == "StatusLight") sl.gameObject.SetActive(false);
                 var rs = inst.GetComponentsInChildren<Renderer>();
                 Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
                 float radius = b.extents.magnitude;
@@ -333,7 +340,7 @@ namespace FromNothing.EditorTools
                 tex.ReadPixels(new Rect(0, 0, 256, 256), 0, 0);
                 tex.Apply();
                 RenderTexture.active = prev;
-                string path = $"{IconDir}/Icon_{item.Id}.png";
+                string path = job.path;
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 Object.DestroyImmediate(tex);
                 Object.DestroyImmediate(inst);
@@ -345,9 +352,11 @@ namespace FromNothing.EditorTools
                 ti.alphaIsTransparency = true;
                 ti.mipmapEnabled = false;
                 ti.SaveAndReimport();
-                item.Icon = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-                if (item.Icon == null) Debug.LogError($"[ContentBuilder] Icon sprite missing after import: {path}");
-                EditorUtility.SetDirty(item);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite == null) Debug.LogError($"[ContentBuilder] Icon sprite missing after import: {path}");
+                if (job.owner is ItemDefinition idef) idef.Icon = sprite;
+                else if (job.owner is BuildableDefinition bdef) bdef.Icon = sprite;
+                EditorUtility.SetDirty(job.owner);
             }
             cam.targetTexture = null;
             rt.Release();

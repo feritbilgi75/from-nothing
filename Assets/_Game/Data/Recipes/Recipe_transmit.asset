@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_transmit
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: transmit
+  DisplayName: Transmit Signal
+  Station: 4
+  CraftSeconds: 30
+  Inputs:
+  - Item: {fileID: 11400000, guid: 5360c4d8d291d46a1950a53405063435, type: 2}
+    Count: 5
+  - Item: {fileID: 11400000, guid: 1b76c95af15514155bd7fe60955ee236, type: 2}
+    Count: 10
+  Outputs:
+  - Item: {fileID: 11400000, guid: ae78e73fa671148c0b7a587e5be1dce3, type: 2}
+    Count: 1
+  MachineCategory: uplink
+  RequiredTech: t_communication
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

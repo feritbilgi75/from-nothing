@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_control
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_control
+  DisplayName: Control Systems
+  Age: 7
+  Description: Logic controllers that read sensors and switch machines.
+  EngineeringNotes: 'Example: IF storage above 90% THEN disable the input belt. IF
+    battery below 20% THEN enable the fuel generator.'
+  Prerequisites:
+  - t_logistics
+  Milestones:
+  - Kind: 1
+    TargetId: relay
+    Amount: 20
+    Description: Assemble 20 relays

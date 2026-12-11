@@ -28,3 +28,5 @@ MonoBehaviour:
   Hydration: 0
   Tags:
   - wood
+  FuelSeconds: 4
+  RequiredTech: 

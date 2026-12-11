@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_steam_industry
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_steam_industry
+  DisplayName: Steam Industry
+  Age: 5
+  Description: "MILESTONE \u2014 a steam-powered industrial production system."
+  EngineeringNotes: When steam drives your drills and hammers, electricity is the
+    next frontier.
+  Prerequisites:
+  - t_steel
+  Milestones:
+  - Kind: 4
+    TargetId: 
+    Amount: 60
+    Description: Generate 60 kW of shaft power
+  - Kind: 1
+    TargetId: steel_ingot
+    Amount: 30
+    Description: Produce 30 steel ingots

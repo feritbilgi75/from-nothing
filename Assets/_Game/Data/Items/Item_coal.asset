@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a8e0ae930f7d4fbc8e06e7c40e30fa9, type: 3}
+  m_Name: Item_coal
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
+  Id: coal
+  DisplayName: Coal
+  Description: Black fuel from the mountains. Also a source of carbon.
+  Category: 0
+  MaxStack: 50
+  Weight: 1
+  Icon: {fileID: 21300000, guid: eb3cbe2f325f44aac95b4dc9a08c020a, type: 3}
+  WorldModel: {fileID: 4692675996874625720, guid: 67a18097380754f80b5e0d5adcc4e58e, type: 3}
+  Tool:
+    Tags: []
+    Power: 0
+    MaxDurability: 0
+  Nutrition: 0
+  Hydration: 0
+  Tags: []
+  FuelSeconds: 60
+  RequiredTech: 

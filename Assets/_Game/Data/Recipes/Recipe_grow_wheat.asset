@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_grow_wheat
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: grow_wheat
+  DisplayName: Grow Wheat
+  Station: 4
+  CraftSeconds: 45
+  Inputs:
+  - Item: {fileID: 11400000, guid: 4adfb502cc8d14e12a2e10815ff96e75, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: 9e7e24d71c7e943228b76727a33402d3, type: 2}
+    Count: 3
+  - Item: {fileID: 11400000, guid: 4adfb502cc8d14e12a2e10815ff96e75, type: 2}
+    Count: 2
+  MachineCategory: crop
+  RequiredTech: t_agriculture
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_electronics_assembler
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: electronics_assembler
+  DisplayName: Electronics Assembler
+  Description: Etches circuit boards, processors and radio modules. 40 kW.
+  Category: 6
+  Icon: {fileID: 21300000, guid: cde72fc79386443a0af0e78a6a6b7dff, type: 3}
+  Prefab: {fileID: 8464630251540296124, guid: cd130994b6ed048358f8c7d52e4e44c9, type: 3}
+  Size: {x: 2, y: 2, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 8
+  - Item: {fileID: 11400000, guid: c8b78dd9884b44deba9d5eecfd457598, type: 2}
+    Count: 4
+  - Item: {fileID: 11400000, guid: 0d53c21ec439142619bde2d8684024e8, type: 2}
+    Count: 10
+  - Item: {fileID: 11400000, guid: b20914252f1fb4dad990cce79c3b2679, type: 2}
+    Count: 4
+  RequiredTech: t_electronics
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: electronics
+    Speed: 1
+    InputSlots: 6
+    OutputSlots: 2
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 3
+  ElectricalPower: 40
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

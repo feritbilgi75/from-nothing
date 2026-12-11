@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_assembler
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: assembler
+  DisplayName: Assembler
+  Description: 'Builds components: wire, motors, relays, cells. 20 kW.'
+  Category: 6
+  Icon: {fileID: 21300000, guid: 40a20caa3d0a0407db53cb3ebb0ad42c, type: 3}
+  Prefab: {fileID: 1248903198880969641, guid: e57473b97f6394b04b403184fe509f7e, type: 3}
+  Size: {x: 2, y: 2, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: d177d6dce8f794ec38bbebcbce68f213, type: 2}
+    Count: 4
+  - Item: {fileID: 11400000, guid: 7dcb97d974fe24d6f8037cdd3cd7c1b4, type: 2}
+    Count: 20
+  RequiredTech: t_motors
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: assembler
+    Speed: 1
+    InputSlots: 6
+    OutputSlots: 2
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 3
+  ElectricalPower: 20
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

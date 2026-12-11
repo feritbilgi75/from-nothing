@@ -15,6 +15,8 @@ MonoBehaviour:
   Id: fiber_plant
   DisplayName: Fibrous Plant
   Kind: 4
+  Species: -1
+  ConsumeHeldItem: 0
   Interaction: 0
   Verb: Gather
   MaxHealth: 1
@@ -24,6 +26,8 @@ MonoBehaviour:
   DepletionYield:
   - Item: {fileID: 11400000, guid: e204c7789b012489a92eb26bac007339, type: 2}
     Count: 2
+  - Item: {fileID: 11400000, guid: 4adfb502cc8d14e12a2e10815ff96e75, type: 2}
+    Count: 1
   RespawnSeconds: 900
   KeepVisibleWhenDepleted: 0
   ToolWearPerHit: 1

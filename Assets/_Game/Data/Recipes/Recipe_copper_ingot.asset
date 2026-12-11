@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_copper_ingot
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: copper_ingot
+  DisplayName: Copper Ingot
+  Station: 4
+  CraftSeconds: 4
+  Inputs:
+  - Item: {fileID: 11400000, guid: b0860a3d6d12a4adb9c8209f007c59e7, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: 3dcd0403f140545048aef6dfefa6bf8d, type: 2}
+    Count: 1
+  MachineCategory: furnace
+  RequiredTech: t_smelting
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 2

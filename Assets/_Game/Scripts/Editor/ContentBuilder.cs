@@ -32,15 +32,20 @@ namespace FromNothing.EditorTools
             EnsureFolders();
             EnsureLayersAndTags();
             BuildMaterials();
+            BuildAgeMaterials();
             BuildProceduralMeshes();
             BuildResourcePrefabs();
+            BuildAgeResourcePrefabs();
             BuildItemPrefabs();
-            BuildData();
+            BuildAgeItemPrefabs();
+            BuildBuildablePrefabs();
             BuildAudioLibrary();
+            BuildData();
             BuildCharacter();
             BuildNetworkPrefabs();
             BuildScene();
             RenderIcons();
+            BuildData(); // re-run so definitions pick up freshly rendered icons
             AssetDatabase.SaveAssets();
             Debug.Log("[ContentBuilder] Rebuild complete.");
         }

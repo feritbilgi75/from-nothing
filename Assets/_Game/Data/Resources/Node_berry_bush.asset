@@ -15,6 +15,8 @@ MonoBehaviour:
   Id: berry_bush
   DisplayName: Berry Bush
   Kind: 3
+  Species: -1
+  ConsumeHeldItem: 0
   Interaction: 0
   Verb: Pick
   MaxHealth: 1
@@ -24,6 +26,8 @@ MonoBehaviour:
   DepletionYield:
   - Item: {fileID: 11400000, guid: 0ff07b73188ec4ebb88d1f5b9c540709, type: 2}
     Count: 3
+  - Item: {fileID: 11400000, guid: 9b2a1a695e3f24a02a7189ecc53d8065, type: 2}
+    Count: 1
   RespawnSeconds: 600
   KeepVisibleWhenDepleted: 1
   ToolWearPerHit: 1

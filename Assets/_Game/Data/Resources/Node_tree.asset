@@ -15,6 +15,8 @@ MonoBehaviour:
   Id: tree
   DisplayName: Tree
   Kind: 0
+  Species: -1
+  ConsumeHeldItem: 0
   Interaction: 1
   Verb: Chop
   MaxHealth: 100
@@ -26,6 +28,8 @@ MonoBehaviour:
     Count: 3
   - Item: {fileID: 11400000, guid: 14831e726ce42424a82b797eb0f8c6c2, type: 2}
     Count: 2
+  - Item: {fileID: 11400000, guid: ae4e6b693424d4ce19f41032ab350037, type: 2}
+    Count: 1
   RespawnSeconds: 2400
   KeepVisibleWhenDepleted: 1
   ToolWearPerHit: 1

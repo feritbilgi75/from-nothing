@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_steel_plate
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: steel_plate
+  DisplayName: Steel Plate
+  Station: 4
+  CraftSeconds: 4
+  Inputs:
+  - Item: {fileID: 11400000, guid: 3ba0473cfcba948f8a21d3c3fb873480, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 1
+  MachineCategory: anvil
+  RequiredTech: t_steel
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

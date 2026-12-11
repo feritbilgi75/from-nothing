@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_saw_logs
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: saw_logs
+  DisplayName: Saw Logs
+  Station: 4
+  CraftSeconds: 3
+  Inputs:
+  - Item: {fileID: 11400000, guid: 21f21492d8a954ab39c773b50d2d0b60, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: 229415e8479014023aabb75e97f892f1, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: 80a0466787e5544ec915d37b08b193fa, type: 2}
+    Count: 2
+  MachineCategory: sawmill
+  RequiredTech: t_mechanisation
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

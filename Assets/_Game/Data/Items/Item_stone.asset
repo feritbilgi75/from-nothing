@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
   Id: stone
   DisplayName: Stone
-  Description: A hand-sized stone. Heavy, hard, and useful.
+  Description: A hand-sized stone. Heavy, hard and useful.
   Category: 0
   MaxStack: 40
   Weight: 1
@@ -28,3 +28,5 @@ MonoBehaviour:
   Hydration: 0
   Tags:
   - stone
+  FuelSeconds: 0
+  RequiredTech: 

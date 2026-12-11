@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_harvester
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: harvester
+  DisplayName: Automatic Harvester
+  Description: Every 3 s collects produce from plots, pens, traps and fish farms
+    within 12 m and replants or feeds them from its store. 8 kW.
+  Category: 8
+  Icon: {fileID: 21300000, guid: 537cc33b42418436399f3efb19855d04, type: 3}
+  Prefab: {fileID: 8757151470087019478, guid: 830c8ea249944402db52a9cca93eda28, type: 3}
+  Size: {x: 2, y: 3, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: c8b78dd9884b44deba9d5eecfd457598, type: 2}
+    Count: 3
+  - Item: {fileID: 11400000, guid: 0d53c21ec439142619bde2d8684024e8, type: 2}
+    Count: 4
+  RequiredTech: t_robotics
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 12
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 3
+  ElectricalPower: 8
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 2
+  ExtractInterval: 3
+  WorkRadius: 12
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

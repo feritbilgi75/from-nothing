@@ -26,5 +26,6 @@ MonoBehaviour:
     MaxDurability: 0
   Nutrition: 0
   Hydration: 0
-  Tags:
-  - binding
+  Tags: []
+  FuelSeconds: 0
+  RequiredTech: 

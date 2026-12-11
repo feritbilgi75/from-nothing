@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_power_pole
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: power_pole
+  DisplayName: Power Pole
+  Description: Connects everything electrical within 12 m.
+  Category: 6
+  Icon: {fileID: 21300000, guid: ebaaa55578f4b4232864a318e9067357, type: 3}
+  Prefab: {fileID: 8824736363155492689, guid: df6191044a7d24ae6b806fc025a79e10, type: 3}
+  Size: {x: 1, y: 6, z: 1}
+  Cost:
+  - Item: {fileID: 11400000, guid: 21f21492d8a954ab39c773b50d2d0b60, type: 2}
+    Count: 2
+  - Item: {fileID: 11400000, guid: 7dcb97d974fe24d6f8037cdd3cd7c1b4, type: 2}
+    Count: 2
+  RequiredTech: t_electricity
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 0
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 1
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 12
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_cook_fish
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: cook_fish
+  DisplayName: Cooked Fish
+  Station: 4
+  CraftSeconds: 4
+  Inputs:
+  - Item: {fileID: 11400000, guid: cea4ef80b2b95497cb2a05ed10b65e29, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: e7e346e5b12a844a39ea0787cb4d3360, type: 2}
+    Count: 1
+  MachineCategory: campfire
+  RequiredTech: t_firemaking
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 1

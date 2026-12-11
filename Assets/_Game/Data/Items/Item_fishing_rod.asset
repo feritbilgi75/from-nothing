@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a8e0ae930f7d4fbc8e06e7c40e30fa9, type: 3}
+  m_Name: Item_fishing_rod
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
+  Id: fishing_rod
+  DisplayName: Fishing Rod
+  Description: Cast into open water, wait for the bite, then reel in.
+  Category: 2
+  MaxStack: 1
+  Weight: 1
+  Icon: {fileID: 21300000, guid: 1a9cf9c7c97ac44d6ba98a715f23104a, type: 3}
+  WorldModel: {fileID: 4536959281726056726, guid: f3b32088180c941de8a689a88b5754ba, type: 3}
+  Tool:
+    Tags:
+    - fishing
+    Power: 1
+    MaxDurability: 40
+  Nutrition: 0
+  Hydration: 0
+  Tags: []
+  FuelSeconds: 0
+  RequiredTech: 

@@ -30,7 +30,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 1
-    - _Cull: 2
+    - _Cull: 0
     - _HighlightAmount: 0
     - _ShadowStrength: 0.65
     - _VertexColorStrength: 0

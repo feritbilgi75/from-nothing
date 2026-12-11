@@ -14,18 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
   Id: berries
   DisplayName: Wild Berries
-  Description: Sweet and a little tart. Edible (eating arrives with the survival
-    milestone).
+  Description: Sweet and a little tart. Animals love them too.
   Category: 3
   MaxStack: 30
   Weight: 0.1
   Icon: {fileID: 21300000, guid: ba9c8962fd5e143a9a573451a4046797, type: 3}
   WorldModel: {fileID: 8065026067046577060, guid: 4b4627bf79eb54d5f8daacd5d78cf197, type: 3}
   Tool:
-    Tags: []
-    Power: 0
+    Tags:
+    - feed
+    Power: 1
     MaxDurability: 0
   Nutrition: 8
   Hydration: 2
   Tags:
   - food
+  FuelSeconds: 0
+  RequiredTech: 

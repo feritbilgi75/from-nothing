@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_blast_furnace
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: blast_furnace
+  DisplayName: Blast Furnace
+  Description: 'Heat tier 3: makes steel and smelts ore faster.'
+  Category: 1
+  Icon: {fileID: 21300000, guid: 7dba3fb7db86b4e33b8b0da7820ec7d6, type: 3}
+  Prefab: {fileID: 1147458487274019684, guid: 79d588b73ccac4513b0349de3775af5a, type: 3}
+  Size: {x: 2, y: 4, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: b161a50529d994ab0b914640fa43bc93, type: 2}
+    Count: 20
+  - Item: {fileID: 11400000, guid: 509538204d4b54e1abe60cf3ad06ad0d, type: 2}
+    Count: 10
+  RequiredTech: t_steel
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: blast
+    Speed: 1
+    InputSlots: 4
+    OutputSlots: 2
+    BurnsFuel: 1
+    HeatTier: 3
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

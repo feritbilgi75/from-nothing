@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_radio_module
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: radio_module
+  DisplayName: Radio Module
+  Station: 4
+  CraftSeconds: 10
+  Inputs:
+  - Item: {fileID: 11400000, guid: 761ecd978343848989824c28ef814f55, type: 2}
+    Count: 3
+  - Item: {fileID: 11400000, guid: 7dcb97d974fe24d6f8037cdd3cd7c1b4, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 2
+  Outputs:
+  - Item: {fileID: 11400000, guid: 5360c4d8d291d46a1950a53405063435, type: 2}
+    Count: 1
+  MachineCategory: electronics
+  RequiredTech: t_communication
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

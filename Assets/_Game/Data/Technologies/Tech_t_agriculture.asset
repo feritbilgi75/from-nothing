@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_agriculture
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_agriculture
+  DisplayName: Agriculture
+  Age: 2
+  Description: 'Domesticate plants: crop plots for wheat and carrots, tree plots
+    for timber.'
+  EngineeringNotes: Wild fibrous plants drop wheat seeds; berry bushes carrot seeds.
+    Plots near water grow at full speed.
+  Prerequisites:
+  - t_camp
+  Milestones:
+  - Kind: 1
+    TargetId: wheat_seeds
+    Amount: 3
+    Description: Collect 3 wheat seeds

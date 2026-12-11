@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_well
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: well
+  DisplayName: Well
+  Description: Draws 2 L/s of fresh groundwater into connected troughs and pipes.
+  Category: 5
+  Icon: {fileID: 21300000, guid: 554d3df88be2b4c8bab66d4f41072b98, type: 3}
+  Prefab: {fileID: 1116391020738427260, guid: 3c5cba020ec3d4ffeae04624cb8dab87, type: 3}
+  Size: {x: 2, y: 2, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: 3bd7dd6e71eac40f8a27064233fb05dc, type: 2}
+    Count: 12
+  - Item: {fileID: 11400000, guid: 229415e8479014023aabb75e97f892f1, type: 2}
+    Count: 4
+  - Item: {fileID: 11400000, guid: 06d3650139c534d2e9b06f7754907841, type: 2}
+    Count: 2
+  RequiredTech: t_irrigation
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 0
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 3
+  FluidCapacity: 50
+  PumpRate: 2
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

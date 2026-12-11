@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 806165371390671315}
   - component: {fileID: 5488502429564951937}
   - component: {fileID: 6067751959093477302}
+  - component: {fileID: 8145893922922550237}
   - component: {fileID: 4490886055272480012}
   m_Layer: 0
   m_Name: Player
@@ -53,7 +54,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2749367223
+  GlobalObjectIdHash: 9274609
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -185,6 +186,11 @@ MonoBehaviour:
   HealthRegenPerSecond: 0.6
   SafeFallSpeed: 13
   FallDamagePerMs: 6
+  MaxHunger: 100
+  MaxThirst: 100
+  HungerPerMinute: 2.2
+  ThirstPerMinute: 3.2
+  StarvationDamagePerSecond: 0.6
 --- !u!114 &5488502429564951937
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -218,11 +224,24 @@ MonoBehaviour:
   Motor: {fileID: 4068849641723136396}
   Vitals: {fileID: 806165371390671315}
   Interactor: {fileID: 5488502429564951937}
+  Builder: {fileID: 8145893922922550237}
   CameraRoot: {fileID: 3532007185054798819}
   Camera: {fileID: 1461673986276443663}
   Listener: {fileID: 4996843866594255391}
   ViewModel: {fileID: 6581139619732346144}
   Avatar: {fileID: 7775686084269132274}
+--- !u!114 &8145893922922550237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2127779245325907062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989c0cd89e942491aad0aaae3ca8dbce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.BuildController
 --- !u!114 &4490886055272480012
 MonoBehaviour:
   m_ObjectHideFlags: 0

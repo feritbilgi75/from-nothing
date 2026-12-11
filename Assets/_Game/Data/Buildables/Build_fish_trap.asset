@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_fish_trap
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: fish_trap
+  DisplayName: Fish Trap
+  Description: Place at the water's edge; it slowly catches fish.
+  Category: 10
+  Icon: {fileID: 21300000, guid: 0ad9222970fd24ec8972e605bc52eaf5, type: 3}
+  Prefab: {fileID: 6235024434481457376, guid: 2587ccb747de4463cb70789ff735bbc7, type: 3}
+  Size: {x: 1, y: 1, z: 1}
+  Cost:
+  - Item: {fileID: 11400000, guid: 14831e726ce42424a82b797eb0f8c6c2, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: 06d3650139c534d2e9b06f7754907841, type: 2}
+    Count: 4
+  RequiredTech: t_camp
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 1
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 4
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 4
+  ExtractInterval: 45
+  WorkRadius: 0
+  Produces: {fileID: 11400000, guid: cea4ef80b2b95497cb2a05ed10b65e29, type: 2}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

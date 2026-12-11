@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_fish_farm
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: fish_farm
+  DisplayName: Fish Farm
+  Description: 'Aquaculture: breeds fish with feed. Place beside water.'
+  Category: 10
+  Icon: {fileID: 21300000, guid: 069d9b21e6d5f47f98c2c8a04df340ae, type: 3}
+  Prefab: {fileID: 5788202836301248834, guid: 21a7f71e114d44f0bace6badbc4262f0, type: 3}
+  Size: {x: 3, y: 1, z: 3}
+  Cost:
+  - Item: {fileID: 11400000, guid: 229415e8479014023aabb75e97f892f1, type: 2}
+    Count: 10
+  - Item: {fileID: 11400000, guid: 06d3650139c534d2e9b06f7754907841, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: b161a50529d994ab0b914640fa43bc93, type: 2}
+    Count: 4
+  RequiredTech: t_food_security
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 1
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: fishfarm
+    Speed: 1
+    InputSlots: 3
+    OutputSlots: 4
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

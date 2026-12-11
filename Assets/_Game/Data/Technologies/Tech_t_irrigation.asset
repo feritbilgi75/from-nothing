@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_irrigation
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_irrigation
+  DisplayName: Irrigation
+  Age: 2
+  Description: Wells, wooden channels and troughs bring water to fields, animals
+    and you.
+  EngineeringNotes: A well lifts groundwater anywhere. Channels connect to everything
+    touching them; one fluid per network.
+  Prerequisites:
+  - t_agriculture
+  Milestones:
+  - Kind: 1
+    TargetId: wheat
+    Amount: 20
+    Description: Harvest 20 wheat

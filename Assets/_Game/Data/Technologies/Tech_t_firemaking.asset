@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_firemaking
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_firemaking
+  DisplayName: Fire & Shelter
+  Age: 1
+  Description: 'Master fire and timber framing: campfires, workbenches, chests and
+    simple buildings.'
+  EngineeringNotes: 'Fire needs fuel: sticks burn briefly, logs much longer. Foundations
+    level uneven ground; walls and roofs need support from below or beside.'
+  Prerequisites:
+  - t_survival
+  Milestones:
+  - Kind: 1
+    TargetId: log
+    Amount: 6
+    Description: Gather 6 logs

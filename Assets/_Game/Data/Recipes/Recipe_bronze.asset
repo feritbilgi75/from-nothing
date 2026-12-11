@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c041e69d707fd4630b91442736d290e0, type: 3}
+  m_Name: Recipe_bronze
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.RecipeDefinition
+  Id: bronze
+  DisplayName: Bronze
+  Station: 4
+  CraftSeconds: 6
+  Inputs:
+  - Item: {fileID: 11400000, guid: 3dcd0403f140545048aef6dfefa6bf8d, type: 2}
+    Count: 3
+  - Item: {fileID: 11400000, guid: bc60f5a469e504dccb9c955a7bd7b33d, type: 2}
+    Count: 1
+  Outputs:
+  - Item: {fileID: 11400000, guid: de828d794b79e47c28c6305a0c93f387, type: 2}
+    Count: 4
+  MachineCategory: furnace
+  RequiredTech: t_bronze
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 2

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
   Id: log
   DisplayName: Log
-  Description: A section of tree trunk. Raw material for building and fuel.
+  Description: A section of tree trunk. Building material and slow-burning fuel.
   Category: 0
   MaxStack: 20
   Weight: 4
@@ -28,4 +28,5 @@ MonoBehaviour:
   Hydration: 0
   Tags:
   - wood
-  - fuel
+  FuelSeconds: 20
+  RequiredTech: 

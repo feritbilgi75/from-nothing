@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_wind_turbine
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: wind_turbine
+  DisplayName: Wind Turbine
+  Description: 40 kW in good wind.
+  Category: 6
+  Icon: {fileID: 21300000, guid: 532b2b34cec6e4bc19807877c0896d5d, type: 3}
+  Prefab: {fileID: 995422262732834824, guid: a607fc599e9ae4493bc6f74c48231129, type: 3}
+  Size: {x: 2, y: 12, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: 20ce09dfd935b477daa7b7843588a827, type: 2}
+    Count: 12
+  - Item: {fileID: 11400000, guid: c8b78dd9884b44deba9d5eecfd457598, type: 2}
+    Count: 4
+  - Item: {fileID: 11400000, guid: 7dcb97d974fe24d6f8037cdd3cd7c1b4, type: 2}
+    Count: 10
+  RequiredTech: t_renewables
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 0
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 2
+  ElectricalPower: 40
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 2
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

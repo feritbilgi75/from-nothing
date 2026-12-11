@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_sawmill
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: sawmill
+  DisplayName: Mechanical Sawmill
+  Description: Saws logs into 6 planks plus wood chips. Needs 6 kW of shaft power.
+  Category: 4
+  Icon: {fileID: 21300000, guid: 12c4db78ca4be47909415e63ecf3d171, type: 3}
+  Prefab: {fileID: 8869818233762318013, guid: f8fdd35aafd8c4b1181f0b506f1c25f9, type: 3}
+  Size: {x: 2, y: 2, z: 3}
+  Cost:
+  - Item: {fileID: 11400000, guid: 229415e8479014023aabb75e97f892f1, type: 2}
+    Count: 6
+  - Item: {fileID: 11400000, guid: 509538204d4b54e1abe60cf3ad06ad0d, type: 2}
+    Count: 4
+  - Item: {fileID: 11400000, guid: d177d6dce8f794ec38bbebcbce68f213, type: 2}
+    Count: 2
+  RequiredTech: t_mechanisation
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: sawmill
+    Speed: 1
+    InputSlots: 2
+    OutputSlots: 4
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 4
+  MechanicalPower: 6
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

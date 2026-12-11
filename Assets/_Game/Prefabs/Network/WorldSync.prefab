@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7214728043710670769}
   - component: {fileID: 2489219668719520156}
   - component: {fileID: 3716323877364019404}
+  - component: {fileID: 2608097633637722376}
   m_Layer: 0
   m_Name: WorldSync
   m_TagString: Untagged
@@ -45,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2749367223
+  GlobalObjectIdHash: 9274609
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -72,4 +73,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d33839f50dfb4b70ac2b62efd7c5737, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.WorldSync
+  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &2608097633637722376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3159174846834892820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a60c4a4ccade64a9da4a8aaea18209a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.FactorySync
   ShowTopMostFoldoutHeaderGroup: 1

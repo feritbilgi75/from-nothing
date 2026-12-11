@@ -26,3 +26,12 @@ MonoBehaviour:
   Outputs:
   - Item: {fileID: 11400000, guid: fca76bbcdd945492cb26bc3a8f15fb10, type: 2}
     Count: 1
+  MachineCategory: 
+  RequiredTech: 
+  FluidInput:
+    Fluid: 
+    Liters: 0
+  FluidOutput:
+    Fluid: 
+    Liters: 0
+  HeatTier: 0

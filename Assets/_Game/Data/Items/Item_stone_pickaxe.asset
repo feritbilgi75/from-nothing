@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
   Id: stone_pickaxe
   DisplayName: Stone Pickaxe
-  Description: A pointed stone head on a sturdy handle. Breaks rock.
+  Description: A pointed stone head on a sturdy handle. Breaks rock and ore.
   Category: 2
   MaxStack: 1
   Weight: 2.5
@@ -27,5 +27,6 @@ MonoBehaviour:
     MaxDurability: 80
   Nutrition: 0
   Hydration: 0
-  Tags:
-  - tool
+  Tags: []
+  FuelSeconds: 0
+  RequiredTech: 

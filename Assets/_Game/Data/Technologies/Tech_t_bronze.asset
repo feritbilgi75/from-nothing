@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c29537052cb54f95b159d6ad787ca40, type: 3}
+  m_Name: Tech_t_bronze
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.TechnologyDefinition
+  Id: t_bronze
+  DisplayName: Bronze Working
+  Age: 3
+  Description: Alloy copper and tin into bronze; forge the first gears on an anvil.
+  EngineeringNotes: Bronze = 3 copper + 1 tin. Gears are the language of every machine
+    that follows.
+  Prerequisites:
+  - t_smelting
+  Milestones:
+  - Kind: 1
+    TargetId: copper_ingot
+    Amount: 10
+    Description: Smelt 10 copper ingots
+  - Kind: 1
+    TargetId: tin_ingot
+    Amount: 3
+    Description: Smelt 3 tin ingots

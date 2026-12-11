@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_kiln
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: kiln
+  DisplayName: Kiln
+  Description: Fires clay into bricks and bakes wood into charcoal. Needs fuel.
+  Category: 1
+  Icon: {fileID: 21300000, guid: 75b76578b37154252883150b0258421c, type: 3}
+  Prefab: {fileID: 742225532565778693, guid: f550385b087d441e78e1da392886d474, type: 3}
+  Size: {x: 2, y: 2, z: 2}
+  Cost:
+  - Item: {fileID: 11400000, guid: a288bd148d0694b6ea2356a1cbca6aa4, type: 2}
+    Count: 10
+  - Item: {fileID: 11400000, guid: 3bd7dd6e71eac40f8a27064233fb05dc, type: 2}
+    Count: 6
+  RequiredTech: t_pottery
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: kiln
+    Speed: 1
+    InputSlots: 4
+    OutputSlots: 4
+    BurnsFuel: 1
+    HeatTier: 1
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 0
+  MechanicalPower: 0
+  Rpm: 0
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

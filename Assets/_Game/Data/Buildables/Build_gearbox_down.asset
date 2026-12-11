@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7898702fbeca94a3da1c8f04e66b5160, type: 3}
+  m_Name: Build_gearbox_down
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.BuildableDefinition
+  Id: gearbox_down
+  DisplayName: "Gearbox \xD7\xBD"
+  Description: Front side turns at half the speed of the back.
+  Category: 4
+  Icon: {fileID: 21300000, guid: 2745208fef79e4063bc8a19d40dd4c7a, type: 3}
+  Prefab: {fileID: 6778824788405170816, guid: 0536c79f53f264bdc8c3ac39b73d38e9, type: 3}
+  Size: {x: 1, y: 1, z: 1}
+  Cost:
+  - Item: {fileID: 11400000, guid: d177d6dce8f794ec38bbebcbce68f213, type: 2}
+    Count: 2
+  - Item: {fileID: 11400000, guid: 509538204d4b54e1abe60cf3ad06ad0d, type: 2}
+    Count: 1
+  RequiredTech: t_waterpower
+  IsFoundation: 0
+  NeedsSupport: 1
+  NeedsWater: 0
+  NeedsDeposit: 0
+  StorageSlots: 0
+  Machine:
+    RecipeCategory: 
+    Speed: 0
+    InputSlots: 0
+    OutputSlots: 0
+    BurnsFuel: 0
+    HeatTier: 0
+  Transport: 0
+  TransportRate: 0
+  Mechanical: 2
+  MechanicalPower: 0
+  Rpm: 0.5
+  Electrical: 0
+  ElectricalPower: 0
+  BatteryCapacity: 0
+  PoleRange: 0
+  Source: 0
+  Fluid: 0
+  FluidCapacity: 0
+  PumpRate: 0
+  PumpFluid: water
+  Extractor: 0
+  ExtractInterval: 4
+  WorkRadius: 0
+  Produces: {fileID: 0}
+  Consumes: {fileID: 0}
+  Capacity: 0
+  IsController: 0
+  IsMonitor: 0
+  IsCommunicationStation: 0

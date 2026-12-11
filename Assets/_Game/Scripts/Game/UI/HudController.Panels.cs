@@ -143,6 +143,7 @@ namespace FromNothing.Game
         public void OpenInspect(Entity e)
         {
             if (_player == null || e == null) return;
+            if (e.Def.IsMonitor) { ToggleOverview(); return; }
             CloseAllPanels();
             _inspected = e;
             _player.Net.RequestInspect(e.Id);
