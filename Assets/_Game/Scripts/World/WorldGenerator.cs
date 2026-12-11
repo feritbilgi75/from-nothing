@@ -223,6 +223,9 @@ namespace FromNothing.World
 
         public FeatureInstance[] GenerateFeatures(ChunkCoord coord) => GenerateFeaturesInternal(coord, null);
 
+        /// <summary>Generates only one feature layer (cheap; ids identical to full generation).</summary>
+        public FeatureInstance[] GenerateFeatures(ChunkCoord coord, FeatureKind only) => GenerateFeaturesInternal(coord, null, only);
+
         // ----------------------------------------------------------------------------------------------------
         // Feature placement: one jittered grid per category with its own deterministic random stream per chunk.
         // The generated ID depends only on (seed, chunk, kind, cell index) so it survives unrelated changes.
@@ -246,9 +249,11 @@ namespace FromNothing.World
             new Layer(FeatureKind.LooseStone, 10f),
             new Layer(FeatureKind.Grass, 3.2f),
             new Layer(FeatureKind.Flower, 6f),
+            new Layer(FeatureKind.OreDeposit, 32f),
+            new Layer(FeatureKind.WildAnimal, 26f),
         };
 
-        private FeatureInstance[] GenerateFeaturesInternal(ChunkCoord coord, ChunkData data)
+        private FeatureInstance[] GenerateFeaturesInternal(ChunkCoord coord, ChunkData data, FeatureKind? only = null)
         {
             var list = new List<FeatureInstance>(512);
             float chunk = _s.ChunkSize;
@@ -257,6 +262,7 @@ namespace FromNothing.World
 
             foreach (var layer in Layers)
             {
+                if (only.HasValue && layer.Kind != only.Value) continue;
                 int cells = (int)(chunk / layer.Cell);
                 float cellSize = chunk / cells;
                 var rng = new DeterministicRandom(StableHash.Combine(_s.Seed, StableHash.FromInt(coord.X), StableHash.FromInt(coord.Z), (ulong)layer.Kind, 0xFEA7UL));
@@ -356,6 +362,31 @@ namespace FromNothing.World
                         case Biome.Ocean: return 0f;
                         default: return 0.08f * abundance;
                     }
+                case FeatureKind.OreDeposit:
+                    switch (s.Biome)
+                    {
+                        case Biome.Mountain:
+                            species = (byte)(pick < 0.4f ? OreSpecies.Iron : pick < 0.7f ? OreSpecies.Coal : pick < 0.85f ? OreSpecies.Quartz : OreSpecies.Copper);
+                            return 0.55f * abundance;
+                        case Biome.Highland:
+                            species = (byte)(pick < 0.3f ? OreSpecies.Copper : pick < 0.5f ? OreSpecies.Tin : pick < 0.75f ? OreSpecies.Coal : pick < 0.9f ? OreSpecies.Iron : OreSpecies.Quartz);
+                            return 0.45f * abundance;
+                        case Biome.RockyShore:
+                            species = (byte)(pick < 0.4f ? OreSpecies.Copper : pick < 0.7f ? OreSpecies.Tin : OreSpecies.Quartz);
+                            return 0.18f * abundance;
+                        case Biome.Beach:
+                            species = (byte)(pick < 0.6f ? OreSpecies.Clay : OreSpecies.Quartz);
+                            return 0.08f * abundance;
+                        case Biome.Grassland:
+                        case Biome.Forest:
+                            species = (byte)(s.Moisture > 0.55f && pick < 0.45f ? OreSpecies.Clay : pick < 0.6f ? OreSpecies.Copper : pick < 0.75f ? OreSpecies.Tin : pick < 0.9f ? OreSpecies.Iron : OreSpecies.Coal);
+                            return 0.1f * abundance;
+                        default: return 0f;
+                    }
+                case FeatureKind.WildAnimal:
+                    if (s.Biome != Biome.Grassland && s.Biome != Biome.Forest && s.Biome != Biome.Highland) return 0f;
+                    species = (byte)(pick < 0.45f ? AnimalSpecies.Sheep : pick < 0.75f ? AnimalSpecies.Cow : AnimalSpecies.Pig);
+                    return s.Biome == Biome.Forest ? 0.05f : 0.09f;
                 case FeatureKind.Grass:
                     return s.Biome == Biome.Grassland ? 0.75f : s.Biome == Biome.Forest ? 0.4f : s.Biome == Biome.Highland ? 0.2f : 0f;
                 case FeatureKind.Flower:

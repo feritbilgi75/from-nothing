@@ -6,8 +6,8 @@ using UnityEngine;
 namespace FromNothing.Game
 {
     /// <summary>
-    /// Context-sensitive interaction: finds the looked-at feature, builds the prompt, runs tool swings and sends
-    /// gather intentions to the host. Immediate local feedback is cosmetic only; the host decides outcomes.
+    /// Context-sensitive interaction: resource nodes (swing / pick up), placed entities (open / drink), water
+    /// (drink / fish) and held food (eat). Local feedback is cosmetic; every outcome is decided by the host.
     /// </summary>
     public sealed class PlayerInteractor : MonoBehaviour
     {
@@ -17,43 +17,76 @@ namespace FromNothing.Game
         public LayerMask Mask = ~(1 << 2);
 
         public FeatureView Target { get; private set; }
+        public EntityView EntityTarget { get; private set; }
         public string Prompt { get; private set; }
         public string PromptKey { get; private set; }
-        /// <summary>0..1 remaining health of the target if it has been damaged, else -1.</summary>
         public float TargetHealth01 { get; private set; } = -1f;
         public bool Swinging => _swingTimer > 0f;
+        public string FishingState { get; private set; }
 
         private float _swingTimer;
         private bool _impactDone;
+        private float _pickupCooldown, _eatCooldown;
         private GameContext _ctx;
+        private bool _waterInReach, _fresh;
+        private Vector3 _waterPoint;
 
-        public void Tick(Camera cam, bool primaryHeld, bool interactPressed, ItemDefinition held, int slot, PlayerNetwork net, ViewModel viewModel, float dt)
+        private enum Fishing { None, Casting, Waiting, Bite }
+        private Fishing _fishing;
+        private float _fishTimer;
+        private Vector3 _castPoint;
+
+        public void Tick(Camera cam, bool primaryPressed, bool primaryHeld, bool interactPressed, bool secondaryPressed, ItemDefinition held, int slot, PlayerNetwork net, ViewModel viewModel, PlayerVitals vitals, float dt)
         {
             _ctx ??= GameContext.Current;
+            _pickupCooldown -= dt; _eatCooldown -= dt;
             FindTarget(cam, held);
+
+            // Fishing takes over the primary button while a rod is held.
+            if (held != null && held.Tool.HasTag("fishing")) { TickFishing(cam, primaryPressed, held, slot, net, viewModel, dt); return; }
+            if (_fishing != Fishing.None) { _fishing = Fishing.None; FishingState = null; }
+
+            // Eat held food.
+            if (secondaryPressed && held != null && (held.Nutrition > 0f || held.Hydration > 0f) && _eatCooldown <= 0f)
+            {
+                _eatCooldown = 0.6f;
+                net.RequestConsume(slot);
+                _ctx.Audio?.PlayUi(SfxId.Eat);
+                return;
+            }
+
+            if (interactPressed)
+            {
+                if (EntityTarget != null)
+                {
+                    if (IsDrinkSource(EntityTarget)) { net.RequestDrinkFrom(EntityTarget.Entity.Id); _ctx.Audio?.PlayUi(SfxId.Drink); }
+                    else HudController.Instance?.OpenInspect(EntityTarget.Entity);
+                    return;
+                }
+                if (Target == null && _waterInReach)
+                {
+                    if (_fresh) { vitals.Eat(0f, 20f); _ctx.Audio?.PlayUi(SfxId.Drink); }
+                    else HudController.Instance?.ShowToast("Salt water — it would only make you thirstier.", ToastKind.Warning);
+                    return;
+                }
+            }
 
             if (_swingTimer > 0f)
             {
                 _swingTimer -= dt;
-                if (!_impactDone && SwingDuration - _swingTimer >= ImpactTime)
-                {
-                    _impactDone = true;
-                    Impact(cam, held, slot, net);
-                }
+                if (!_impactDone && SwingDuration - _swingTimer >= ImpactTime) { _impactDone = true; Impact(cam, held, slot, net); }
             }
 
             var def = Target != null ? Target.Definition : null;
-            _pickupCooldown -= dt;
             if (def != null && def.Interaction == NodeInteraction.Pickup && interactPressed)
             {
                 net.RequestGather(Target.Feature.Id, Target.Feature.Chunk, slot);
                 _pickupCooldown = 0.25f;
             }
-            else if (primaryHeld && _swingTimer <= 0f)
+            else if (primaryHeld && _swingTimer <= 0f && EntityTarget == null)
             {
                 if (def != null && def.Interaction == NodeInteraction.Pickup)
                 {
-                    // Clicking a loose item picks it up as well (more forgiving for new players).
                     if (_pickupCooldown <= 0f) { net.RequestGather(Target.Feature.Id, Target.Feature.Chunk, slot); _pickupCooldown = 0.25f; }
                 }
                 else
@@ -66,28 +99,56 @@ namespace FromNothing.Game
             }
         }
 
-        private float _pickupCooldown;
+        private static bool IsDrinkSource(EntityView ev)
+            => ev.Entity.Def.Id == "water_trough" || (ev.Entity.Def.Fluid == FromNothing.Items.FluidRole.Tank && ev.Entity.FluidInType == "water");
 
         private void FindTarget(Camera cam, ItemDefinition held)
         {
-            Target = null; Prompt = null; PromptKey = null; TargetHealth01 = -1f;
+            Target = null; EntityTarget = null; Prompt = null; PromptKey = null; TargetHealth01 = -1f; _waterInReach = false;
             if (cam == null) return;
             var ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (!Physics.SphereCast(ray, 0.12f, out var hit, Reach, Mask, QueryTriggerInteraction.Ignore)) return;
-            var view = hit.collider.GetComponentInParent<FeatureView>();
-            if (view == null || view.Definition == null || view.ShowingDepleted) return;
-            Target = view;
-            var def = view.Definition;
-            if (def.Interaction == NodeInteraction.Pickup) { PromptKey = "E"; Prompt = $"{def.Verb} {def.DisplayName}"; }
-            else if (!string.IsNullOrEmpty(def.RequiredToolTag) && def.HandDamage <= 0f && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
+            float hitDist = float.MaxValue;
+            if (Physics.SphereCast(ray, 0.12f, out var hit, Mathf.Max(Reach, 4.5f), Mask, QueryTriggerInteraction.Ignore))
             {
-                PromptKey = null;
-                Prompt = $"{def.DisplayName} · needs {Article(def.RequiredToolTag)}";
+                hitDist = hit.distance;
+                var ev = hit.distance <= 4.5f ? hit.collider.GetComponentInParent<EntityView>() : null;
+                if (ev != null)
+                {
+                    EntityTarget = ev;
+                    PromptKey = "E";
+                    Prompt = IsDrinkSource(ev) ? $"Drink from {ev.Entity.Def.DisplayName}" : $"Open {ev.Entity.Def.DisplayName}";
+                    return;
+                }
+                var view = hit.distance <= Reach ? hit.collider.GetComponentInParent<FeatureView>() : null;
+                if (view != null && view.Definition != null && !view.ShowingDepleted)
+                {
+                    Target = view;
+                    var def = view.Definition;
+                    if (def.Interaction == NodeInteraction.Pickup) { PromptKey = "E"; Prompt = $"{def.Verb} {def.DisplayName}"; }
+                    else if (!string.IsNullOrEmpty(def.RequiredToolTag) && def.HandDamage <= 0f && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
+                    { PromptKey = null; Prompt = $"{def.DisplayName} · needs {Article(def.RequiredToolTag)}"; }
+                    else { PromptKey = "LMB"; Prompt = $"{def.Verb} {def.DisplayName}"; }
+                    if (_ctx?.WorldState != null && _ctx.WorldState.TryGet(view.Feature.Id, out var st) && !st.Depleted)
+                        TargetHealth01 = Mathf.Clamp01(st.Health / def.MaxHealth);
+                    return;
+                }
             }
-            else { PromptKey = "LMB"; Prompt = $"{def.Verb} {def.DisplayName}"; }
-
-            if (_ctx != null && _ctx.WorldState != null && _ctx.WorldState.TryGet(view.Feature.Id, out var st) && !st.Depleted)
-                TargetHealth01 = Mathf.Clamp01(st.Health / def.MaxHealth);
+            // Water surface (no collider): intersect the sea-level plane.
+            if (ray.direction.y < -0.05f && _ctx?.Generator != null)
+            {
+                float t = (WorldGenerator.SeaLevel - ray.origin.y) / ray.direction.y;
+                if (t > 0f && t < 4.5f && t < hitDist)
+                {
+                    var p = ray.origin + ray.direction * t;
+                    var s = _ctx.Generator.Sample(p.x, p.z);
+                    if (s.Height < -0.1f)
+                    {
+                        _waterInReach = true; _fresh = s.Biome == Biome.Lake; _waterPoint = p;
+                        PromptKey = "E";
+                        Prompt = _fresh ? "Drink fresh water" : "Sea water (salty)";
+                    }
+                }
+            }
         }
 
         private static string Article(string tag)
@@ -101,22 +162,69 @@ namespace FromNothing.Game
             var ray = new Ray(cam.transform.position, cam.transform.forward);
             if (!Physics.SphereCast(ray, 0.12f, out var hit, Reach, Mask, QueryTriggerInteraction.Ignore)) return;
             var view = hit.collider.GetComponentInParent<FeatureView>();
-            if (view == null || view.Definition == null || view.ShowingDepleted)
-            {
-                _ctx?.Audio?.Play(SfxId.HitSoft, hit.point);
-                return;
-            }
+            if (view == null || view.Definition == null || view.ShowingDepleted) { _ctx?.Audio?.Play(SfxId.HitSoft, hit.point); return; }
             var def = view.Definition;
             bool effective = string.IsNullOrEmpty(def.RequiredToolTag) || def.HandDamage > 0f || (held != null && held.Tool.HasTag(def.RequiredToolTag));
             if (effective)
             {
                 view.PlayHit(view.transform.position - cam.transform.position);
                 _ctx?.Effects?.Emit(hit.point, hit.normal, view.Feature.Kind);
-                _ctx?.Audio?.Play(view.Feature.Kind == FeatureKind.Tree ? SfxId.ChopWood : view.Feature.Kind == FeatureKind.Rock ? SfxId.HitRock : SfxId.HitSoft, hit.point);
+                var k = view.Feature.Kind;
+                _ctx?.Audio?.Play(k == FeatureKind.Tree ? SfxId.ChopWood : (k == FeatureKind.Rock || k == FeatureKind.OreDeposit) ? SfxId.HitRock : SfxId.HitSoft, hit.point);
                 GameplayCamera.Shake(0.08f);
             }
             else _ctx?.Audio?.Play(SfxId.Denied, hit.point);
             net.RequestGather(view.Feature.Id, view.Feature.Chunk, slot);
+        }
+
+        // ------------------------------------------------------------------ fishing
+
+        private void TickFishing(Camera cam, bool primaryPressed, ItemDefinition rod, int slot, PlayerNetwork net, ViewModel vm, float dt)
+        {
+            switch (_fishing)
+            {
+                case Fishing.None:
+                    FishingState = "Aim at deep water and click to cast";
+                    if (!primaryPressed) return;
+                    var ray = new Ray(cam.transform.position, cam.transform.forward);
+                    if (ray.direction.y >= -0.02f) { HudController.Instance?.ShowToast("Aim down at the water.", ToastKind.Warning); return; }
+                    float t = (WorldGenerator.SeaLevel - ray.origin.y) / ray.direction.y;
+                    var p = ray.origin + ray.direction * t;
+                    if (t > 16f || _ctx.Generator.Sample(p.x, p.z).Height > -0.4f) { HudController.Instance?.ShowToast("Cast into deeper water.", ToastKind.Warning); return; }
+                    _castPoint = p;
+                    _fishing = Fishing.Waiting;
+                    _fishTimer = Random.Range(2.5f, 6.5f);
+                    vm?.PlaySwing(0.5f);
+                    _ctx.Effects?.Emit(p, Vector3.up, FeatureKind.FiberPlant);
+                    break;
+                case Fishing.Waiting:
+                    FishingState = "Waiting for a bite… (click to reel in)";
+                    _fishTimer -= dt;
+                    if (primaryPressed) { _fishing = Fishing.None; return; }
+                    if (_fishTimer <= 0f)
+                    {
+                        _fishing = Fishing.Bite; _fishTimer = 1.3f;
+                        _ctx.Audio?.Play(SfxId.FishBite, _castPoint);
+                        _ctx.Effects?.Emit(_castPoint, Vector3.up, FeatureKind.FiberPlant);
+                        GameplayCamera.Shake(0.05f);
+                    }
+                    break;
+                case Fishing.Bite:
+                    FishingState = "Bite! Click now!";
+                    _fishTimer -= dt;
+                    if (primaryPressed)
+                    {
+                        net.RequestFish(_castPoint, slot);
+                        vm?.PlaySwing(0.5f);
+                        _fishing = Fishing.None;
+                    }
+                    else if (_fishTimer <= 0f)
+                    {
+                        HudController.Instance?.ShowToast("It got away…", ToastKind.Warning);
+                        _fishing = Fishing.None;
+                    }
+                    break;
+            }
         }
     }
 }

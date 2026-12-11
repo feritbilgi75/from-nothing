@@ -93,6 +93,16 @@ namespace FromNothing.Tests
         }
 
         [Test]
+        public void LayerFilteredGeneration_MatchesFullGeneration()
+        {
+            var g = Gen(31337);
+            var c = new ChunkCoord(14, 20);
+            var full = g.GenerateFeatures(c).Where(f => f.Kind == FeatureKind.OreDeposit).Select(f => f.Id).ToList();
+            var only = g.GenerateFeatures(c, FeatureKind.OreDeposit).Select(f => f.Id).ToList();
+            CollectionAssert.AreEqual(full, only);
+        }
+
+        [Test]
         public void Settings_RejectUnsupportedGeneratorVersion()
         {
             var s = WorldGenSettings.Default(1);

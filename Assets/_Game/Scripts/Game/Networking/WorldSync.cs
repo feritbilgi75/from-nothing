@@ -74,6 +74,13 @@ namespace FromNothing.Game
             }
         }
 
+        private void Update()
+        {
+            if (!IsSpawned || IsServer || _ctx == null) return;
+            _ctx.WorldTime += Time.deltaTime;
+            if (System.Math.Abs(_ctx.WorldTime - WorldTime.Value) > 2.0) _ctx.WorldTime = WorldTime.Value;
+        }
+
         private void OnServerNodeChanged(ulong id, NodeState? state)
         {
             var s = state.GetValueOrDefault();

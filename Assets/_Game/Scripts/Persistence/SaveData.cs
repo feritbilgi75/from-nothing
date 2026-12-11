@@ -13,7 +13,7 @@ namespace FromNothing.Persistence
     [Serializable]
     public sealed class NodeSave
     {
-        public string Id; public float Health; public bool Depleted; public double DepletedAt; public int Kind; public int Cx; public int Cz;
+        public string Id; public float Health; public bool Depleted; public double DepletedAt; public int Kind; public int Species; public int Cx; public int Cz;
     }
 
     [Serializable]

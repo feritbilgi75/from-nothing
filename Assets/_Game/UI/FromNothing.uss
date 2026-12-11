@@ -187,3 +187,52 @@
 .fn-loading { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: #A9D6E3; align-items: center; justify-content: center; }
 .fn-loading-text { font-size: 22px; color: var(--fn-wood-dark); -unity-font-style: bold; letter-spacing: 2px; }
 .fn-slot-fallback { position: absolute; left: 3px; right: 3px; top: 16px; font-size: 10px; -unity-font-style: bold; color: var(--fn-ink); -unity-text-align: middle-center; white-space: normal; }
+
+/* ---------- Survival & world HUD ---------- */
+.fn-bar-fill--hunger { background-color: #D9A05B; }
+.fn-bar-fill--thirst { background-color: #6FB8D8; }
+.fn-bar-fill--progress { background-color: var(--fn-grass); }
+.fn-bar--small { width: 120px; height: 8px; margin-top: 0; }
+.fn-clock { position: absolute; right: 18px; top: 12px; font-size: 13px; color: #FFF8EA; -unity-font-style: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); }
+.fn-hint-bar { position: absolute; left: 0; right: 0; top: 60%; -unity-text-align: middle-center; color: #FFF8EA; font-size: 15px; text-shadow: 1px 1px 3px rgba(0,0,0,0.75); }
+.fn-goal { position: absolute; left: 0; right: 0; top: 70px; -unity-text-align: middle-center; color: #FFE3B0; font-size: 18px; -unity-font-style: bold; text-shadow: 1px 1px 3px rgba(0,0,0,0.75); }
+.fn-goal-inline { color: var(--fn-accent); -unity-font-style: bold; font-size: 15px; margin: 6px 0 6px 0; white-space: normal; }
+.fn-warning { color: var(--fn-danger); font-size: 13px; }
+
+/* ---------- Generic wide panels ---------- */
+.fn-wide-card { width: 980px; max-height: 88%; }
+.fn-tabs { flex-direction: row; flex-wrap: wrap; margin-bottom: 8px; }
+.fn-tab { margin-right: 4px; background-color: #B49A7A; border-color: #8E7556; }
+.fn-tab--active { background-color: var(--fn-wood); border-color: var(--fn-wood-dark); }
+.fn-build-grid { max-height: 560px; }
+.fn-build-grid > .unity-scroll-view__content-viewport > .unity-scroll-view__content-container { flex-direction: row; flex-wrap: wrap; }
+.fn-build-card {
+    width: 220px; margin: 4px; padding: 8px; border-radius: 10px;
+    background-color: rgba(255, 250, 238, 0.85); border-width: 2px; border-color: var(--fn-parchment-dark);
+    transition-duration: 0.08s; transition-property: scale, border-color;
+}
+.fn-build-card:hover { border-color: var(--fn-wood); scale: 1.02 1.02; }
+.fn-build-card--locked { opacity: 0.55; }
+.fn-build-card--poor { border-color: #E6B9A8; }
+.fn-build-icon { width: 64px; height: 64px; -unity-background-scale-mode: scale-to-fit; align-self: center; margin-bottom: 4px; }
+.fn-inspect-body { max-height: 560px; margin-top: 8px; }
+.fn-inspect-body .fn-grid { width: 900px; }
+.fn-slot--mini { width: 50px; height: 50px; }
+.fn-slot--mini .fn-slot-icon { width: 38px; height: 38px; }
+.fn-target-list { flex-direction: row; flex-wrap: wrap; }
+.fn-target-list .fn-toggle { width: 300px; }
+.fn-world-list { max-height: 300px; margin-bottom: 6px; }
+.fn-credits { white-space: normal; font-size: 13px; color: var(--fn-ink); }
+
+/* ---------- Handbook ---------- */
+.fn-handbook { width: 1180px; height: 86%; }
+.fn-handbook-body { flex-grow: 1; align-items: stretch; }
+.fn-handbook-nav { width: 190px; margin-right: 14px; }
+.fn-handbook-page { flex-grow: 1; }
+.fn-tech { padding: 8px 10px 8px 10px; margin-bottom: 6px; border-radius: 8px; background-color: rgba(255, 250, 238, 0.75); border-left-width: 5px; border-color: #C9BBA3; }
+.fn-tech--done { border-color: var(--fn-grass); }
+.fn-tech--next { border-color: var(--fn-accent); }
+.fn-tech--locked { opacity: 0.7; }
+.fn-tech-desc { font-size: 13px; color: var(--fn-ink); white-space: normal; margin-bottom: 4px; }
+.fn-notes { font-size: 13px; color: var(--fn-ink-soft); white-space: normal; -unity-font-style: italic; margin: 4px 0 8px 0; }
+.fn-label { white-space: normal; }

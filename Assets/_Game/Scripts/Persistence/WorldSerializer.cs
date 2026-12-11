@@ -47,14 +47,14 @@ namespace FromNothing.Persistence
         {
             save.Nodes.Clear();
             foreach (var kv in store.All)
-                save.Nodes.Add(new NodeSave { Id = U(kv.Key), Health = kv.Value.Health, Depleted = kv.Value.Depleted, DepletedAt = kv.Value.DepletedAt, Kind = (int)kv.Value.Kind, Cx = kv.Value.ChunkX, Cz = kv.Value.ChunkZ });
+                save.Nodes.Add(new NodeSave { Id = U(kv.Key), Health = kv.Value.Health, Depleted = kv.Value.Depleted, DepletedAt = kv.Value.DepletedAt, Kind = (int)kv.Value.Kind, Species = kv.Value.Species, Cx = kv.Value.ChunkX, Cz = kv.Value.ChunkZ });
         }
 
         public static void RestoreNodes(WorldStateStore store, WorldSave save)
         {
             store.Clear();
             foreach (var n in save.Nodes)
-                store.Set(U(n.Id), new NodeState { Health = n.Health, Depleted = n.Depleted, DepletedAt = n.DepletedAt, Kind = (FeatureKind)n.Kind, ChunkX = n.Cx, ChunkZ = n.Cz });
+                store.Set(U(n.Id), new NodeState { Health = n.Health, Depleted = n.Depleted, DepletedAt = n.DepletedAt, Kind = (FeatureKind)n.Kind, Species = (byte)n.Species, ChunkX = n.Cx, ChunkZ = n.Cz });
         }
 
         // ------------------------------------------------------------------ factory

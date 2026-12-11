@@ -95,14 +95,14 @@ namespace FromNothing.Simulation
         public bool LogicOutput;
         public int SwitchCount;
 
-        public Vector3Int Forward => Grid.Dir(Rotation);
+        public Vector3Int Forward => BuildGrid.Dir(Rotation);
         public Vector3Int FrontCell => FrontOf(Origin, Def, Rotation);
 
         /// <summary>Cell directly in front of the footprint's output face (centre column, base row).</summary>
         public static Vector3Int FrontOf(Vector3Int origin, BuildableDefinition def, int rot)
         {
-            var size = Grid.RotatedSize(def.Size, rot);
-            var f = Grid.Dir(rot);
+            var size = BuildGrid.RotatedSize(def.Size, rot);
+            var f = BuildGrid.Dir(rot);
             int cx = origin.x + (size.x - 1) / 2, cz = origin.z + (size.z - 1) / 2;
             if (f.x > 0) cx = origin.x + size.x; if (f.x < 0) cx = origin.x - 1;
             if (f.z > 0) cz = origin.z + size.z; if (f.z < 0) cz = origin.z - 1;
@@ -113,8 +113,8 @@ namespace FromNothing.Simulation
         {
             get
             {
-                var size = Grid.RotatedSize(Def.Size, Rotation);
-                var b = Grid.Back(Rotation);
+                var size = BuildGrid.RotatedSize(Def.Size, Rotation);
+                var b = BuildGrid.Back(Rotation);
                 int cx = Origin.x + (size.x - 1) / 2, cz = Origin.z + (size.z - 1) / 2;
                 if (b.x > 0) cx = Origin.x + size.x; if (b.x < 0) cx = Origin.x - 1;
                 if (b.z > 0) cz = Origin.z + size.z; if (b.z < 0) cz = Origin.z - 1;

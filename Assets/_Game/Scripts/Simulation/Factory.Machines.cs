@@ -193,7 +193,7 @@ namespace FromNothing.Simulation
         private void TickDrill(Entity e, float dt)
         {
             e.WantsPower = true;
-            if (e.DepositId == 0 || !_env.TryFindDeposit(new Rect(e.Origin.x - 1, e.Origin.z - 1, Grid.RotatedSize(e.Def.Size, e.Rotation).x + 2, Grid.RotatedSize(e.Def.Size, e.Rotation).z + 2), out var dep, out int ore))
+            if (e.DepositId == 0 || !_env.TryFindDeposit(new Rect(e.Origin.x - 1, e.Origin.z - 1, BuildGrid.RotatedSize(e.Def.Size, e.Rotation).x + 2, BuildGrid.RotatedSize(e.Def.Size, e.Rotation).z + 2), out var dep, out int ore))
             { e.Status = MachineStatus.Depleted; e.WantsPower = false; return; }
             e.DepositId = dep;
             float factor = MachinePowerFactor(e);

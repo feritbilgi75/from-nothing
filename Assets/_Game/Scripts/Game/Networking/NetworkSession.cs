@@ -1,6 +1,8 @@
 using System;
 using System.Text;
+using System.Collections.Generic;
 using FromNothing.Core;
+using FromNothing.Persistence;
 using FromNothing.World;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -42,6 +44,11 @@ namespace FromNothing.Game
 
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
+        private void OnApplicationQuit()
+        {
+            if (Server != null) Server.Save(out _);
+        }
+
         private void SetStatus(string s) { Status = s; StatusChanged?.Invoke(s); Debug.Log("[Session] " + s); }
 
         private UnityTransport Transport => Net.GetComponent<UnityTransport>();
@@ -53,16 +60,44 @@ namespace FromNothing.Game
             Net.NetworkConfig.ConnectionApproval = true;
         }
 
-        public bool StartSingleplayer(ulong seed) => StartHostInternal(seed, DefaultPort, "127.0.0.1", SessionMode.Singleplayer);
-        public bool StartHost(ulong seed, ushort port) => StartHostInternal(seed, port, "0.0.0.0", SessionMode.Host);
+        private IWorldRepository _repo;
+        public IWorldRepository Repository => _repo ??= new FileWorldRepository(FileWorldRepository.DefaultRoot);
 
-        private bool StartHostInternal(ulong seed, ushort port, string listen, SessionMode mode)
+        public bool StartSingleplayer(ulong seed) => StartNewWorld("World " + seed, seed, new WorldSettingsSave(), false);
+        public bool StartHost(ulong seed, ushort port) => StartNewWorld("World " + seed, seed, new WorldSettingsSave(), true);
+
+        public bool StartNewWorld(string name, ulong seed, WorldSettingsSave worldSettings, bool multiplayer)
+        {
+            string id = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + (seed % 100000);
+            return StartHostInternal(seed, multiplayer ? DefaultPort : DefaultPort, multiplayer ? "0.0.0.0" : "127.0.0.1",
+                multiplayer ? SessionMode.Host : SessionMode.Singleplayer, id, string.IsNullOrWhiteSpace(name) ? "New World" : name.Trim(), worldSettings, null);
+        }
+
+        public bool LoadWorld(string worldId, bool multiplayer)
+        {
+            if (!Repository.TryLoad(worldId, out var save, out var error, out bool fromBackup))
+            {
+                SetStatus("Cannot load world: " + error);
+                return false;
+            }
+            if (fromBackup) Debug.LogWarning("[Save] " + error);
+            if (save.GeneratorVersion != WorldGenSettings.CurrentGeneratorVersion)
+            {
+                SetStatus($"World uses generator v{save.GeneratorVersion}; this build has v{WorldGenSettings.CurrentGeneratorVersion}.");
+                return false;
+            }
+            return StartHostInternal(WorldSerializer.U(save.Seed), DefaultPort, multiplayer ? "0.0.0.0" : "127.0.0.1",
+                multiplayer ? SessionMode.Host : SessionMode.Singleplayer, save.WorldId, save.Name, save.Settings, save);
+        }
+
+        private bool StartHostInternal(ulong seed, ushort port, string listen, SessionMode mode, string worldId, string worldName, WorldSettingsSave worldSettings, WorldSave loaded)
         {
             if (Mode != SessionMode.None) return false;
-            // Validate the seed; repair by deterministic derivation if no valid start exists.
+            // Validate the seed; repair by deterministic derivation if no valid start exists (new worlds only).
             var settings = WorldGenSettings.Default(seed);
+            if (worldSettings != null) { settings.ResourceAbundance = worldSettings.ResourceAbundance; settings.WorldSize = worldSettings.WorldSize > 0 ? worldSettings.WorldSize : 4096; }
             SpawnResult spawn = default;
-            for (int attempt = 0; attempt < 8; attempt++)
+            for (int attempt = 0; attempt < (loaded != null ? 1 : 8); attempt++)
             {
                 var gen = new WorldGenerator(settings);
                 spawn = new SpawnFinder(gen).Find();
@@ -75,7 +110,15 @@ namespace FromNothing.Game
 
             Context.InitializeWorld(settings);
             Context.SpawnPoint = spawn.Position;
-            Server = new SessionServer(Context);
+            Server = new SessionServer(Context, worldId, worldName, worldSettings, Repository);
+            if (loaded != null)
+            {
+                var warnings = new List<string>();
+                Server.ApplySave(loaded, warnings);
+                foreach (var w in warnings) Debug.LogWarning("[Load] " + w);
+                Debug.Log($"[Load] '{worldName}': {loaded.Entities.Count} entities, {loaded.Nodes.Count} world changes, {loaded.Players.Count} players.");
+            }
+            else Server.Save(out _); // create the slot immediately
 
             Transport.SetConnectionData("127.0.0.1", port, listen);
             PreparePayload();
@@ -109,6 +152,7 @@ namespace FromNothing.Game
         public void Leave()
         {
             if (Mode == SessionMode.None) return;
+            if (Server != null) Server.Save(out _); // host exit saves the world
             Net.Shutdown();
             Cleanup();
             SetStatus("Offline");
@@ -187,7 +231,7 @@ namespace FromNothing.Game
             if (Server == null) return;
             Server.Tick(Time.deltaTime);
             _timeSyncTimer += Time.deltaTime;
-            if (_worldSync != null && _worldSync.IsSpawned && _timeSyncTimer > 1f)
+            if (_worldSync != null && _worldSync.IsSpawned && _timeSyncTimer > 0.5f)
             {
                 _timeSyncTimer = 0f;
                 _worldSync.WorldTime.Value = Server.WorldTime;

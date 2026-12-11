@@ -14,7 +14,7 @@ namespace FromNothing.Game
     /// Pure presenter: reads replicated state and sends intentions through <see cref="PlayerNetwork"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class HudController : MonoBehaviour
+    public sealed partial class HudController : MonoBehaviour
     {
         public static HudController Instance { get; private set; }
 
@@ -24,7 +24,8 @@ namespace FromNothing.Game
         private VisualElement _root, _menu, _loading, _hud, _inventory, _pause, _crosshair, _prompt, _nodeHealth, _nodeHealthFill;
         private Label _promptKey, _promptText, _status, _session, _heldName, _loadingText;
         private VisualElement _hotbar, _grid, _recipes, _toasts, _tooltip, _ghost;
-        private VisualElement _healthFill, _staminaFill;
+        private VisualElement _healthFill, _staminaFill, _hungerFill, _thirstFill;
+        private Label _clock, _hint, _goal;
         private TextField _seedField, _nameField, _addressField;
         private readonly List<SlotView> _hotbarSlots = new List<SlotView>();
         private readonly List<SlotView> _invSlots = new List<SlotView>();
@@ -56,6 +57,7 @@ namespace FromNothing.Game
             BuildHud();
             BuildInventory();
             BuildPause();
+            BuildPanels();
             _tooltip = new VisualElement { pickingMode = PickingMode.Ignore };
             _tooltip.AddToClassList("fn-tooltip");
             _tooltip.AddToClassList("fn-hidden");
@@ -83,7 +85,7 @@ namespace FromNothing.Game
             Toggle(_menu, s == Screen.Menu);
             Toggle(_loading, s == Screen.Loading);
             Toggle(_hud, s == Screen.Game);
-            if (s != Screen.Game) { SetInventory(false); SetPause(false); }
+            if (s != Screen.Game) { SetInventory(false); SetPause(false); CloseAllPanels(); }
             if (s == Screen.Menu) { UnityEngine.Cursor.lockState = CursorLockMode.None; UnityEngine.Cursor.visible = true; }
         }
 
@@ -108,28 +110,7 @@ namespace FromNothing.Game
 
         // ------------------------------------------------------------------ main menu
 
-        private void BuildMenu()
-        {
-            _menu = Add(_root, new VisualElement(), "fn-menu-backdrop");
-            var card = Add(_menu, new VisualElement(), "fn-panel", "fn-menu-card");
-            Add(card, new Label("FROM NOTHING"), "fn-title");
-            Add(card, new Label("A coastal survival & engineering sandbox"), "fn-subtitle");
-
-            _nameField = Add(card, new TextField("Your name") { value = PlayerIdentity.DisplayName, maxLength = 24 }, "fn-field");
-            var seedRow = Add(card, new VisualElement(), "fn-row");
-            _seedField = Add(seedRow, new TextField("World seed") { value = RandomSeed().ToString() }, "fn-field", "fn-grow");
-            MakeButton(seedRow, "New", () => _seedField.value = RandomSeed().ToString(), "fn-button-secondary", "fn-button-small").style.marginLeft = 8;
-
-            MakeButton(card, "Play Singleplayer", () => StartSession(SessionMode.Singleplayer));
-            MakeButton(card, "Host Co-op Game", () => StartSession(SessionMode.Host));
-            Add(card, new Label("Join a friend"), "fn-h2").style.marginTop = 12;
-            var joinRow = Add(card, new VisualElement(), "fn-row");
-            _addressField = Add(joinRow, new TextField("Host address") { value = PlayerPrefs.GetString("fn.join.address", "127.0.0.1") }, "fn-field", "fn-grow");
-            MakeButton(joinRow, "Join", () => StartSession(SessionMode.Client), "fn-button-small").style.marginLeft = 8;
-            MakeButton(card, "Quit", Quit, "fn-button-secondary");
-            _status = Add(card, new Label(""), "fn-status");
-            Add(card, new Label("BUILD · DISCOVER · AUTOMATE · CIVILIZE"), "fn-tagline");
-        }
+        private void BuildMenu() => BuildMainMenu();
 
         private static ulong RandomSeed() => (ulong)Random.Range(1, int.MaxValue);
 
@@ -174,6 +155,7 @@ namespace FromNothing.Game
         private void OnSessionEnded()
         {
             ShowScreen(Screen.Menu);
+            ShowMenuPage(_menuHome);
             UiState.Reset();
         }
 
@@ -205,6 +187,13 @@ namespace FromNothing.Game
             _healthFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--health");
             Add(vitals, new Label("STAMINA"), "fn-bar-label");
             _staminaFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--stamina");
+            Add(vitals, new Label("FOOD"), "fn-bar-label");
+            _hungerFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--hunger");
+            Add(vitals, new Label("WATER"), "fn-bar-label");
+            _thirstFill = Add(Add(vitals, new VisualElement(), "fn-bar"), new VisualElement(), "fn-bar-fill", "fn-bar-fill--thirst");
+            _clock = Add(_hud, new Label(""), "fn-clock");
+            _hint = Add(_hud, new Label("") { pickingMode = PickingMode.Ignore }, "fn-hint-bar");
+            _goal = Add(_hud, new Label("Contact established. The outside world has heard you.") { pickingMode = PickingMode.Ignore }, "fn-goal", "fn-hidden");
 
             var bottom = Add(_hud, new VisualElement { pickingMode = PickingMode.Ignore }, "fn-bottom");
             _heldName = Add(bottom, new Label(""), "fn-held-name");
@@ -236,6 +225,10 @@ namespace FromNothing.Game
             p.SelectedSlotChanged += _ => RefreshHotbarSelection();
             p.Net.GatherResult += OnGatherResult;
             p.Net.CraftResultReceived += OnCraftResult;
+            p.Net.ActionResultReceived += OnActionResult;
+            p.Net.InspectChanged += RefreshInspect;
+            if (Context.Progression != null) Context.Progression.TechUnlocked += OnTechUnlocked;
+            if (Session.Server != null) Session.Server.Notice += n => ShowToast(n);
             _lastInventoryVersion = -1;
             BuildRecipeList();
         }
@@ -243,7 +236,8 @@ namespace FromNothing.Game
         public void UnbindLocalPlayer(PlayerController p)
         {
             if (_player != p) return;
-            if (p.Net != null) { p.Net.GatherResult -= OnGatherResult; p.Net.CraftResultReceived -= OnCraftResult; }
+            if (p.Net != null) { p.Net.GatherResult -= OnGatherResult; p.Net.CraftResultReceived -= OnCraftResult; p.Net.ActionResultReceived -= OnActionResult; p.Net.InspectChanged -= RefreshInspect; }
+            if (Context.Progression != null) Context.Progression.TechUnlocked -= OnTechUnlocked;
             _player = null;
         }
 
@@ -281,6 +275,10 @@ namespace FromNothing.Game
 
             _healthFill.style.width = Length.Percent(_player.Vitals.Health / _player.Vitals.MaxHealth * 100f);
             _staminaFill.style.width = Length.Percent(_player.Vitals.Stamina / _player.Vitals.MaxStamina * 100f);
+            _hungerFill.style.width = Length.Percent(_player.Vitals.Hunger / _player.Vitals.MaxHunger * 100f);
+            _thirstFill.style.width = Length.Percent(_player.Vitals.Thirst / _player.Vitals.MaxThirst * 100f);
+            UpdateHudExtras();
+            UpdatePanels();
 
             var held = _player.HeldItem;
             _heldName.text = held != null ? held.DisplayName : "";
@@ -400,6 +398,7 @@ namespace FromNothing.Game
             {
                 var r = db.Recipes[i];
                 if (r == null || r.Station != CraftingStation.Hand) continue;
+                if (Context.Progression != null && !Context.Progression.IsUnlocked(r.RequiredTech)) continue;
                 int index = i;
                 var row = Add(_recipes, new VisualElement(), "fn-recipe");
                 var outDef = r.Outputs.Length > 0 ? r.Outputs[0].Item : null;
@@ -571,6 +570,7 @@ namespace FromNothing.Game
             var invert = Add(card, new Toggle("Invert mouse Y") { value = s.InvertY }, "fn-toggle");
             invert.RegisterValueChangedCallback(e => { s.InvertY = e.newValue; GameSettings.NotifyChanged(); });
             MakeButton(card, "Resume", () => SetPause(false)).style.marginTop = 10;
+            MakeButton(card, "Save World", () => { if (Session.Server != null) Session.Server.Save(out _); else ShowToast("Only the host can save.", ToastKind.Warning); });
             MakeButton(card, "Leave World", () => { SetPause(false); Session.Leave(); }, "fn-button-secondary");
         }
 
@@ -583,6 +583,7 @@ namespace FromNothing.Game
         public void TogglePause()
         {
             if (_inventoryOpen) { SetInventory(false); return; }
+            if (AnyPanelOpen) { CloseAllPanels(); return; }
             SetPause(!_pauseOpen);
         }
 

@@ -12,6 +12,7 @@ namespace FromNothing.Game
         public PlayerMotor Motor;
         public PlayerVitals Vitals;
         public PlayerInteractor Interactor;
+        public BuildController Builder;
         public Transform CameraRoot;
         public Camera Camera;
         public AudioListener Listener;
@@ -28,6 +29,7 @@ namespace FromNothing.Game
         private float _bobPhase;
         private float _footstepDistance;
         private GameContext _ctx;
+        private float _vitalsReportTimer;
 
         public event System.Action<int> SelectedSlotChanged;
 
@@ -131,8 +133,19 @@ namespace FromNothing.Game
             }
 
             bool menu = UiState.BlockingMenuOpen;
-            if (_input.Inventory.WasPressedThisFrame()) HudController.Instance?.ToggleInventory();
-            if (_input.Pause.WasPressedThisFrame()) HudController.Instance?.TogglePause();
+            var hud = HudController.Instance;
+            if (_input.Inventory.WasPressedThisFrame()) hud?.ToggleInventory();
+            if (_input.Build.WasPressedThisFrame()) { if (Builder.Active) Builder.Cancel(); else hud?.ToggleBuildMenu(); }
+            if (_input.Handbook.WasPressedThisFrame()) hud?.ToggleHandbook();
+            if (_input.Overview.WasPressedThisFrame()) hud?.ToggleOverview();
+            if (_input.QuickSave.WasPressedThisFrame() && NetworkSession.Instance?.Server != null) NetworkSession.Instance.Server.Save(out _);
+            if (_input.Pause.WasPressedThisFrame())
+            {
+                if (Builder.Active && !menu) Builder.Cancel();
+                else hud?.TogglePause();
+            }
+            _vitalsReportTimer += dt;
+            if (_vitalsReportTimer > 5f) { _vitalsReportTimer = 0f; Net.ReportVitals(Vitals.Health, Vitals.Hunger, Vitals.Thirst); }
             Cursor.lockState = menu ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = menu;
 
@@ -174,10 +187,18 @@ namespace FromNothing.Game
             Camera.fieldOfView = Mathf.Lerp(Camera.fieldOfView, targetFov, dt * 6f);
 
             var held = HeldItem;
-            ViewModel?.Show(held);
+            ViewModel?.Show(Builder.Active ? null : held);
             ViewModel?.Tick(speed, look, motion, dt);
-            if (!menu)
-                Interactor.Tick(Camera, _input.Primary.IsPressed(), _input.Interact.WasPressedThisFrame(), held, SelectedSlot, Net, ViewModel, dt);
+            if (menu) return;
+            if (Builder.Active)
+            {
+                Builder.Tick(Camera, Net, _input.Primary.WasPressedThisFrame(), _input.Rotate.WasPressedThisFrame());
+                if (_input.Secondary.WasPressedThisFrame()) Builder.Cancel();
+                return;
+            }
+            Builder.TickDeconstruct(Camera, Net, _input.Deconstruct.IsPressed(), dt);
+            Interactor.Tick(Camera, _input.Primary.WasPressedThisFrame(), _input.Primary.IsPressed(), _input.Interact.WasPressedThisFrame(),
+                _input.Secondary.WasPressedThisFrame(), held, SelectedSlot, Net, ViewModel, Vitals, dt);
         }
 
         private void TryPlaceOnTerrain()

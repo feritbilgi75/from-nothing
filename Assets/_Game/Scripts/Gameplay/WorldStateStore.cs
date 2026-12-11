@@ -13,6 +13,7 @@ namespace FromNothing.Gameplay
         /// <summary>World time (seconds) at which the node was depleted, used for regrowth.</summary>
         public double DepletedAt;
         public FeatureKind Kind;
+        public byte Species;
         public int ChunkX, ChunkZ;
         public ChunkCoord Chunk => new ChunkCoord(ChunkX, ChunkZ);
     }

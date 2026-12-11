@@ -59,7 +59,7 @@ namespace FromNothing.Simulation
             {
                 if (e.Def.Mechanical == MechanicalRole.None) continue;
                 foreach (var c in e.Cells)
-                foreach (var d in Grid.All6)
+                foreach (var d in BuildGrid.All6)
                 {
                     var n = At(c + d);
                     if (n != null && n != e && n.Def.Mechanical != MechanicalRole.None) Union(index[e], index[n]);
@@ -86,7 +86,7 @@ namespace FromNothing.Simulation
             foreach (var e in elec)
             {
                 foreach (var c in e.Cells)
-                foreach (var d in Grid.All6)
+                foreach (var d in BuildGrid.All6)
                 {
                     var n = At(c + d);
                     if (n != null && n != e && n.Def.Electrical != ElectricalRole.None) Union(index[e], index[n]);
@@ -124,7 +124,7 @@ namespace FromNothing.Simulation
             {
                 if (!IsFluidStorage(e)) continue;
                 foreach (var c in e.Cells)
-                foreach (var d in Grid.All6)
+                foreach (var d in BuildGrid.All6)
                 {
                     var n = At(c + d);
                     if (n == null || n == e) continue;
@@ -139,7 +139,7 @@ namespace FromNothing.Simulation
                 var n = At(e.FrontCell);
                 if (n != null && n != e && HasFluidPorts(n) && n.Cells.Contains(e.FrontCell))
                 {
-                    int node = FluidNodeFacing(n, e.FrontCell - Grid.Dir(e.Rotation), index);
+                    int node = FluidNodeFacing(n, e.FrontCell - BuildGrid.Dir(e.Rotation), index);
                     if (node >= 0) Union(index[e] * 2 + 1, node);
                 }
             }
@@ -199,7 +199,7 @@ namespace FromNothing.Simulation
                 {
                     var a = queue.Dequeue();
                     foreach (var c in a.Cells)
-                    foreach (var d in Grid.All6)
+                    foreach (var d in BuildGrid.All6)
                     {
                         var b = At(c + d);
                         if (b == null || b == a || b.Def.Mechanical == MechanicalRole.None) continue;

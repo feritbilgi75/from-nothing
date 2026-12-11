@@ -5,7 +5,7 @@ namespace FromNothing.Game
 {
     public enum SfxId
     {
-        None, ChopWood, HitRock, HitSoft, Pickup, TreeFall, ToolBreak, Craft, UiClick, UiHover, UiOpen, UiClose, Footstep, Jump, Splash, Denied,
+        None, ChopWood, HitRock, HitSoft, Pickup, TreeFall, ToolBreak, Craft, UiClick, UiHover, UiOpen, UiClose, Footstep, Jump, Splash, Denied, Place, Remove, TechUnlocked, Eat, Drink, FishBite,
     }
 
     [CreateAssetMenu(menuName = "From Nothing/Sfx Library", fileName = "SfxLibrary")]

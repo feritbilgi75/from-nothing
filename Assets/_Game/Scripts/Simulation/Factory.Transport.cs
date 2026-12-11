@@ -64,7 +64,7 @@ namespace FromNothing.Simulation
             {
                 case TransportRole.Splitter:
                 {
-                    var options = new[] { front, Near(e.Origin + Grid.Left(e.Rotation), e), Near(e.Origin + Grid.Right(e.Rotation), e) };
+                    var options = new[] { front, Near(e.Origin + BuildGrid.Left(e.Rotation), e), Near(e.Origin + BuildGrid.Right(e.Rotation), e) };
                     for (int k = 0; k < 3; k++)
                     {
                         int idx = (e.SplitCursor + k) % 3;
@@ -74,7 +74,7 @@ namespace FromNothing.Simulation
                     return null;
                 }
                 case TransportRole.Filter:
-                    if (e.FilterItem != 0 && itemId == e.FilterItem) return Near(e.Origin + Grid.Left(e.Rotation), e);
+                    if (e.FilterItem != 0 && itemId == e.FilterItem) return Near(e.Origin + BuildGrid.Left(e.Rotation), e);
                     return front;
                 default:
                     return front;

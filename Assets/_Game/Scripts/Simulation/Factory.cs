@@ -65,7 +65,7 @@ namespace FromNothing.Simulation
 
         public static IEnumerable<Vector3Int> Footprint(Vector3Int origin, BuildableDefinition def, int rot)
         {
-            var s = Grid.RotatedSize(def.Size, rot);
+            var s = BuildGrid.RotatedSize(def.Size, rot);
             for (int y = 0; y < Mathf.Max(1, s.y); y++)
             for (int z = 0; z < Mathf.Max(1, s.z); z++)
             for (int x = 0; x < Mathf.Max(1, s.x); x++)
@@ -74,7 +74,7 @@ namespace FromNothing.Simulation
 
         private static Rect FootRect(Vector3Int origin, BuildableDefinition def, int rot)
         {
-            var s = Grid.RotatedSize(def.Size, rot);
+            var s = BuildGrid.RotatedSize(def.Size, rot);
             return new Rect(origin.x, origin.z, Mathf.Max(1, s.x), Mathf.Max(1, s.z));
         }
 
@@ -104,7 +104,7 @@ namespace FromNothing.Simulation
         {
             onGround = false;
             if (def == null) return PlaceResult.InvalidDefinition;
-            rot = Grid.Normalize(rot);
+            rot = BuildGrid.Normalize(rot);
             var r = FootRect(origin, def, rot);
             if (r.xMin < 0 || r.yMin < 0 || r.xMax > MaxWorldCell || r.yMax > MaxWorldCell || origin.y < -40 || origin.y > 400) return PlaceResult.OutOfWorld;
 
@@ -127,7 +127,7 @@ namespace FromNothing.Simulation
             if (!supportedBelow && def.Category == BuildCategory.Structure && !def.IsFoundation)
             {
                 foreach (var c in Footprint(origin, def, rot))
-                foreach (var d in Grid.Horizontal)
+                foreach (var d in BuildGrid.Horizontal)
                 {
                     var n = At(c + d);
                     if (n != null && n.Def.Category == BuildCategory.Structure) { sideSupported = true; break; }
@@ -187,7 +187,7 @@ namespace FromNothing.Simulation
             entity = null;
             var res = Validate(def, origin, rot, out bool onGround);
             if (res != PlaceResult.Ok) return res;
-            entity = Create(def, origin, Grid.Normalize(rot), onGround, forcedId);
+            entity = Create(def, origin, BuildGrid.Normalize(rot), onGround, forcedId);
             return PlaceResult.Ok;
         }
 
@@ -205,7 +205,7 @@ namespace FromNothing.Simulation
             if (id >= NextId) NextId = id + 1;
             var e = new Entity { Id = id, Def = def, Origin = origin, Rotation = rot };
             foreach (var c in Footprint(origin, def, rot)) { e.Cells.Add(c); _occupancy[c] = e; }
-            var s = Grid.RotatedSize(def.Size, rot);
+            var s = BuildGrid.RotatedSize(def.Size, rot);
             float y = origin.y;
             if (onGround) { GroundUnder(origin, def, rot, out float avg, out _); y = def.IsFoundation ? origin.y : Mathf.Max(avg, origin.y); }
             e.VisualPosition = new Vector3(origin.x + s.x * 0.5f, y, origin.z + s.z * 0.5f);
@@ -262,6 +262,16 @@ namespace FromNothing.Simulation
         }
 
         public void MarkTopologyDirty() => _topologyDirty = true;
+
+        /// <summary>Client mirrors: remove without support checks or content return (the host already decided).</summary>
+        public void ForceRemove(ulong id)
+        {
+            if (!_entities.TryGetValue(id, out var e)) return;
+            foreach (var c in e.Cells) _occupancy.Remove(c);
+            _entities.Remove(id);
+            _topologyDirty = true;
+            EntityRemoved?.Invoke(e);
+        }
 
         // ------------------------------------------------------------------ tick
 

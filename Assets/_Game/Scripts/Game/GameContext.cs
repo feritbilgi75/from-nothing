@@ -1,5 +1,6 @@
 using System;
 using FromNothing.Gameplay;
+using FromNothing.Simulation;
 using FromNothing.World;
 using UnityEngine;
 
@@ -25,6 +26,21 @@ namespace FromNothing.Game
         public WorldStateStore WorldState { get; private set; }
         public GeneratedFeatureLookup FeatureLookup { get; private set; }
         public bool WorldReady => Generator != null;
+
+        /// <summary>Industrial simulation: authoritative on the host, a non-ticking mirror on clients.</summary>
+        public Factory Factory { get; private set; }
+        public ProgressionService Progression { get; private set; }
+        public GameEnvironment Env { get; private set; }
+
+        /// <summary>Seconds of world time (host clock, replicated).</summary>
+        public double WorldTime { get; set; }
+        public const float DayLengthSeconds = 1200f;
+        /// <summary>0..1 where 0.25 = sunrise, 0.5 = noon, 0.75 = sunset.</summary>
+        public float TimeOfDay => (float)((WorldTime / DayLengthSeconds + 0.32) % 1.0);
+        public float Daylight => Mathf.Clamp01(Mathf.Sin((TimeOfDay - 0.25f) * Mathf.PI * 2f) * 1.6f + 0.15f);
+        public float WindStrength => Mathf.Clamp01(0.45f + 0.35f * Mathf.Sin((float)WorldTime * 0.0031f) + 0.2f * Mathf.Sin((float)WorldTime * 0.017f));
+        public bool GoalAchieved { get; set; }
+        public string Difficulty { get; set; } = "Normal";
         public Vector3 SpawnPoint { get; set; }
 
         public event Action WorldInitialized;
@@ -51,6 +67,11 @@ namespace FromNothing.Game
             Generator = new WorldGenerator(settings);
             WorldState = new WorldStateStore();
             FeatureLookup = new GeneratedFeatureLookup(Generator);
+            Env = new GameEnvironment(this);
+            Factory = new Factory(Database.Items, Env);
+            Progression = new ProgressionService(Database.Items, Factory);
+            WorldTime = 0;
+            GoalAchieved = false;
             if (Streamer != null) Streamer.Begin(this);
             WorldInitialized?.Invoke();
         }
@@ -62,6 +83,9 @@ namespace FromNothing.Game
             if (Streamer != null) Streamer.End();
             Generator = null;
             WorldState = null;
+            Factory = null;
+            Progression = null;
+            Env = null;
             FeatureLookup = null;
         }
     }

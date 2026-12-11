@@ -51,14 +51,35 @@ namespace FromNothing.Gameplay
         }
 
         public ResourceNodeDefinition DefinitionFor(ulong id, ChunkCoord chunk)
-            => _lookup.TryGetFeature(id, chunk, out var f) ? _catalog.ForKind(f.Kind) : null;
+            => _lookup.TryGetFeature(id, chunk, out var f) ? _catalog.For(f.Kind, f.Species) : null;
+
+        /// <summary>
+        /// Host-side extraction from an ore deposit by machines (drills). Shares the deposit's health with manual mining,
+        /// so deposits are finite and regrow after their respawn time (worlds never become permanently blocked).
+        /// </summary>
+        public float ExtractDeposit(ulong id, ChunkCoord chunk, float units, double now)
+        {
+            if (!_lookup.TryGetFeature(id, chunk, out var f) || f.Kind != FeatureKind.OreDeposit) return 0f;
+            var def = _catalog.For(f.Kind, f.Species);
+            if (def == null) return 0f;
+            if (!_store.TryGet(id, out var st)) st = new NodeState { Health = def.MaxHealth, Kind = f.Kind, Species = f.Species, ChunkX = chunk.X, ChunkZ = chunk.Z };
+            if (st.Depleted) return 0f;
+            const float healthPerUnit = 10f;
+            float take = Mathf.Min(units, st.Health / healthPerUnit);
+            if (take < 1f) return 0f;
+            take = Mathf.Floor(take);
+            st.Health -= take * healthPerUnit;
+            if (st.Health <= 0.001f) { st.Depleted = true; st.DepletedAt = now; }
+            _store.Set(id, st);
+            return take;
+        }
 
         public GatherOutcome TryGather(ulong nodeId, ChunkCoord chunk, Vector3 playerPosition, InventoryContainer inventory, int toolSlot, double now)
         {
             var o = new GatherOutcome { NodeId = nodeId, Yields = new List<(int, int)>() };
             if (!_lookup.TryGetFeature(nodeId, chunk, out var feature)) { o.Status = GatherStatus.UnknownNode; return o; }
             o.Kind = feature.Kind;
-            var def = _catalog.ForKind(feature.Kind);
+            var def = _catalog.For(feature.Kind, feature.Species);
             if (def == null) { o.Status = GatherStatus.NoDefinition; return o; }
 
             Vector3 d = feature.Position - playerPosition;
@@ -66,7 +87,7 @@ namespace FromNothing.Gameplay
             if (horizontal > ReachFor(feature) || Mathf.Abs(d.y) > 4f) { o.Status = GatherStatus.OutOfReach; return o; }
 
             bool hasState = _store.TryGet(nodeId, out var state);
-            if (!hasState) state = new NodeState { Health = def.MaxHealth, Kind = feature.Kind, ChunkX = chunk.X, ChunkZ = chunk.Z };
+            if (!hasState) state = new NodeState { Health = def.MaxHealth, Kind = feature.Kind, Species = feature.Species, ChunkX = chunk.X, ChunkZ = chunk.Z };
             if (state.Depleted) { o.Status = GatherStatus.AlreadyDepleted; o.State = state; return o; }
 
             // Tool resolution (tool must be in the given slot of the gathering player's own inventory).
@@ -103,7 +124,8 @@ namespace FromNothing.Gameplay
             });
             if (!fits) { o.Status = GatherStatus.InventoryFull; o.State = state; o.Yields.Clear(); return o; }
 
-            if (usedTool && def.ToolWearPerHit > 0)
+            if (usedTool && def.ConsumeHeldItem) inventory.TryTakeFromSlot(toolSlot, 1, out _);
+            else if (usedTool && def.ToolWearPerHit > 0)
             {
                 inventory.TryWearTool(toolSlot, def.ToolWearPerHit, out bool broke);
                 o.ToolBroke = broke;
@@ -127,7 +149,7 @@ namespace FromNothing.Gameplay
         {
             var ids = _store.CollectRegrowth(now, st =>
             {
-                var def = _catalog.ForKind(st.Kind);
+                var def = _catalog.For(st.Kind, st.Species);
                 return def != null ? def.RespawnSeconds : 0f;
             });
             foreach (var id in ids) _store.Reset(id);

@@ -37,6 +37,19 @@ namespace FromNothing.Gameplay
             while (_lru.Count > _capacity) { _cache.Remove(_lru.Last.Value); _lru.RemoveLast(); }
         }
 
+        /// <summary>All non-decor features of a chunk (generated on demand, cached).</summary>
+        public IEnumerable<FeatureInstance> InChunk(ChunkCoord chunk)
+        {
+            if (!_gen.IsChunkInWorld(chunk)) return System.Array.Empty<FeatureInstance>();
+            if (!_cache.TryGetValue(chunk, out var map))
+            {
+                map = new Dictionary<ulong, FeatureInstance>();
+                foreach (var f in _gen.GenerateFeatures(chunk)) if (!f.IsDecor) map[f.Id] = f;
+                Insert(chunk, map);
+            }
+            return map.Values;
+        }
+
         public bool TryGetFeature(ulong id, ChunkCoord chunk, out FeatureInstance feature)
         {
             feature = default;

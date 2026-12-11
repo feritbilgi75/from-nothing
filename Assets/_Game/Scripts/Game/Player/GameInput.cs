@@ -13,6 +13,7 @@ namespace FromNothing.Game
 
         public readonly InputActionMap Player;
         public readonly InputAction Move, Look, Jump, Sprint, Crouch, Interact, Primary, Secondary, Inventory, Pause, Scroll;
+        public readonly InputAction Build, Rotate, Deconstruct, Handbook, Overview, QuickSave;
         public readonly InputAction[] Hotbar = new InputAction[8];
 
         public GameInput()
@@ -43,6 +44,16 @@ namespace FromNothing.Game
             Pause = Player.AddAction("Pause", InputActionType.Button, "<Keyboard>/escape");
             Pause.AddBinding("<Gamepad>/start");
             Scroll = Player.AddAction("Scroll", InputActionType.Value, "<Mouse>/scroll/y");
+            Build = Player.AddAction("Build", InputActionType.Button, "<Keyboard>/b");
+            Build.AddBinding("<Gamepad>/dpad/up");
+            Rotate = Player.AddAction("Rotate", InputActionType.Button, "<Keyboard>/r");
+            Rotate.AddBinding("<Gamepad>/rightShoulder");
+            Deconstruct = Player.AddAction("Deconstruct", InputActionType.Button, "<Keyboard>/x");
+            Deconstruct.AddBinding("<Gamepad>/leftShoulder");
+            Handbook = Player.AddAction("Handbook", InputActionType.Button, "<Keyboard>/h");
+            Handbook.AddBinding("<Gamepad>/select");
+            Overview = Player.AddAction("Overview", InputActionType.Button, "<Keyboard>/p");
+            QuickSave = Player.AddAction("QuickSave", InputActionType.Button, "<Keyboard>/f5");
             for (int i = 0; i < Hotbar.Length; i++)
                 Hotbar[i] = Player.AddAction("Hotbar" + (i + 1), InputActionType.Button, "<Keyboard>/" + (i + 1));
             LoadOverrides();

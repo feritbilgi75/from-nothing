@@ -10,7 +10,11 @@ namespace FromNothing.World
     public enum FeatureKind : byte
     {
         Tree = 0, Rock = 1, Bush = 2, BerryBush = 3, FiberPlant = 4, LooseStick = 5, LooseStone = 6, Grass = 7, Flower = 8,
+        OreDeposit = 9, WildAnimal = 10,
     }
+
+    public enum OreSpecies : byte { Copper = 0, Tin = 1, Iron = 2, Coal = 3, Clay = 4, Quartz = 5 }
+    public enum AnimalSpecies : byte { Sheep = 0, Cow = 1, Pig = 2 }
 
     public enum TreeSpecies : byte { Common = 0, Birch = 1, Pine = 2, Palm = 3 }
 
@@ -18,7 +22,7 @@ namespace FromNothing.World
     public struct WorldGenSettings
     {
         /// <summary>Bump when generation output changes. Saves store the version they were created with.</summary>
-        public const int CurrentGeneratorVersion = 1;
+        public const int CurrentGeneratorVersion = 2; // v2: ore deposits + wildlife
 
         public ulong Seed;
         public int WorldSize;
@@ -95,6 +99,7 @@ namespace FromNothing.World
         float SurfaceHeight(float x, float z);
         ChunkData GenerateChunk(ChunkCoord coord);
         FeatureInstance[] GenerateFeatures(ChunkCoord coord);
+        FeatureInstance[] GenerateFeatures(ChunkCoord coord, FeatureKind only);
         bool IsChunkInWorld(ChunkCoord coord);
         bool IsPeninsula(float x, float z);
     }

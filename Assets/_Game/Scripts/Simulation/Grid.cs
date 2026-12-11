@@ -3,7 +3,7 @@ using UnityEngine;
 namespace FromNothing.Simulation
 {
     /// <summary>1 m build grid helpers. Rotation r ∈ {0,1,2,3} = facing +Z, +X, -Z, -X.</summary>
-    public static class Grid
+    public static class BuildGrid
     {
         public static readonly Vector3Int[] Forward = { new Vector3Int(0, 0, 1), new Vector3Int(1, 0, 0), new Vector3Int(0, 0, -1), new Vector3Int(-1, 0, 0) };
         public static readonly Vector3Int[] Horizontal = Forward;

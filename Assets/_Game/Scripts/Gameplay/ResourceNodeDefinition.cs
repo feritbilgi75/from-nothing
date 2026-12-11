@@ -13,6 +13,10 @@ namespace FromNothing.Gameplay
         public string Id;
         public string DisplayName;
         public FeatureKind Kind;
+        [Tooltip("Species / sub-type this rule applies to (-1 = any).")]
+        public int Species = -1;
+        [Tooltip("Consume one of the held item on success (e.g. feed used to tame an animal).")]
+        public bool ConsumeHeldItem;
         public NodeInteraction Interaction = NodeInteraction.Hit;
         [Tooltip("Verb shown in the interaction prompt (Chop, Mine, Pick up, Harvest).")]
         public string Verb = "Gather";
