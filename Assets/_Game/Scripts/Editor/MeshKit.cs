@@ -138,6 +138,21 @@ namespace FromNothing.EditorTools
             Quad(m, a, b, c, d);
         }
 
+        /// <summary>Lean-to roof prism: bottom face at center.y - size.y/2, rising from the -z edge to the +z edge.</summary>
+        public void Slope(Material m, Vector3 center, Vector3 size, Material under = null)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3 a = center + new Vector3(-h.x, -h.y, -h.z), b = center + new Vector3(h.x, -h.y, -h.z);
+            Vector3 c = center + new Vector3(h.x, -h.y, h.z), d = center + new Vector3(-h.x, -h.y, h.z);
+            Vector3 e = center + new Vector3(h.x, h.y, h.z), f = center + new Vector3(-h.x, h.y, h.z);
+            Vector3 inside = center + new Vector3(0f, -h.y * 0.4f, h.z * 0.4f);
+            QuadOut(m, a, b, e, f, inside);            // sloped top
+            QuadOut(under ?? m, d, c, e, f, inside);   // high back face
+            TriOut(under ?? m, a, d, f, inside);       // gable sides
+            TriOut(under ?? m, b, c, e, inside);
+            QuadOut(under ?? m, a, b, c, d, inside);   // underside
+        }
+
         public (Mesh mesh, Material[] mats) Build(string name)
         {
             // Flat shading: duplicate is already per-face; normals assigned per quad/tri.

@@ -107,11 +107,13 @@ namespace FromNothing.Tests
         public void StructuralSupport_FloatingRejected_StackedAllowed_SupportCannotBeRemoved()
         {
             Assert.AreEqual(PlaceResult.NoSupport, _f.TryPlace(_wall, new Vector3Int(20, 3, 20), 0, out _));
-            var f = Place(_foundation, 20, 20);
+            var g = Place(_foundation, 20, 20, 0, -1);   // foundations sit one cell into the ground
+            var f = Place(_foundation, 20, 20, 0, 0);    // a raised platform stacked on it
             var w = Place(_wall, 20, 20, 0, 1);
             Assert.AreEqual(RemoveResult.SupportsOthers, _f.TryRemove(f.Id, new List<ItemStack>()));
             Assert.AreEqual(RemoveResult.Ok, _f.TryRemove(w.Id, new List<ItemStack>()));
             Assert.AreEqual(RemoveResult.Ok, _f.TryRemove(f.Id, new List<ItemStack>()));
+            Assert.AreEqual(RemoveResult.Ok, _f.TryRemove(g.Id, new List<ItemStack>()));
         }
 
         [Test]
@@ -166,7 +168,8 @@ namespace FromNothing.Tests
         {
             Place(_wheel, 0, 0);
             Place(_shaft, 1, 0);
-            Place(_foundation, 2, 0);              // 2x1x2 at y 0
+            Place(_foundation, 2, 0, 0, -1);       // set into the ground ...
+            Place(_foundation, 2, 0, 0, 0);        // ... and a second one stacked on it: top at y 1
             var saw = Place(_sawmill, 2, 0, 0, 1); // sits on the foundation, one level higher than the shaft
             saw.Input.TryAdd(Id(_log), 1);
             Run(2f);

@@ -36,6 +36,6 @@ Material:
     - _GroundColor: {r: 0.72, g: 0.8399999, b: 0.88, a: 1}
     - _HorizonColor: {r: 0.8, g: 0.9, b: 0.95, a: 1}
     - _SunColor: {r: 1, g: 0.93, b: 0.78, a: 1}
-    - _ZenithColor: {r: 0.35999945, g: 0.62, b: 0.86, a: 1}
+    - _ZenithColor: {r: 0.35999918, g: 0.62, b: 0.86, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

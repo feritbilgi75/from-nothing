@@ -85,7 +85,7 @@ namespace FromNothing.EditorTools
             nt.SyncScaleX = false; nt.SyncScaleY = false; nt.SyncScaleZ = false;
             nt.Interpolate = true;
             var cc = p.AddComponent<CharacterController>();
-            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.45f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
+            cc.height = 1.8f; cc.radius = 0.35f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.55f; cc.slopeLimit = 50f; cc.skinWidth = 0.04f;
             var motor = p.AddComponent<PlayerMotor>();
             var vitals = p.AddComponent<PlayerVitals>();
             var inter = p.AddComponent<PlayerInteractor>();

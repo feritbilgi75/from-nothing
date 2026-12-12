@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6195712293673550662}
   - component: {fileID: 7574898221000516088}
   - component: {fileID: 7041295458140925802}
+  - component: {fileID: 4428658015156314076}
   m_Layer: 0
   m_Name: foundation_steel
   m_TagString: Untagged
@@ -92,6 +93,28 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!64 &4428658015156314076
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700275160498569981}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 4300000, guid: cc07eefd3c1214d4fa45acb8017031bc, type: 2}
 --- !u!1 &6462521781294359030
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,7 +124,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4695048805754207592}
-  - component: {fileID: 5511913429414433191}
   - component: {fileID: 1593514712633066933}
   m_Layer: 0
   m_Name: Build_foundation_steel
@@ -126,27 +148,6 @@ Transform:
   - {fileID: 6195712293673550662}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &5511913429414433191
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6462521781294359030}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1.96, y: 0.98, z: 1.96}
-  m_Center: {x: 0, y: 0.49, z: 0}
 --- !u!114 &1593514712633066933
 MonoBehaviour:
   m_ObjectHideFlags: 0

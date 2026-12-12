@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased] – 2026-12-12 (session 3d, house building & ores)
+### Fixed
+- Feature views took the first definition of their kind: every ore deposit was labelled "Copper", every wild animal
+  "Sheep" on the client (the host already used the right one). Now resolved per species.
+- House pieces did not fit: walls sat in the middle of a 1 m cell row, foundations slid on the 1 m grid, two walls could
+  not share a corner, and every piece collided as a solid box (doorways were blocked, stairs were a block).
+### Changed
+- House building on a 2 m grid: foundations, floors, roofs and stairs fill a 2×2 tile; walls, doorways and windows snap
+  to the tile edge nearest the aim point with their panel on that edge; perpendicular walls share the corner cell.
+- Foundations are set one cell into the ground (floor within ~0.5 m of the terrain) and take an adjacent foundation's
+  height on slopes; player step height 0.45→0.55 m. Doorway opening 1.4 × 2.5 m. House pieces use mesh colliders.
+- Roof is a lean-to section (rises 1 m towards local +z); facing rows auto-orient towards each other to form a gable.
+- Ore colours distinct: copper malachite green, iron rust red, clay tan; larger ore veins.
+
 ## [Unreleased] – 2026-12-12 (session 3c, crafting on stations, hunting, ore finder)
 ### Changed
 - Tab crafting panel is now a Crafting Book: one chapter per age (tabs 1–8), five entries per page, Prev/Next or mouse

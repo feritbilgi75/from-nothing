@@ -28,6 +28,34 @@ namespace FromNothing.Simulation
         private readonly IPlacementEnvironment _env;
         private readonly SortedDictionary<ulong, Entity> _entities = new SortedDictionary<ulong, Entity>();
         private readonly Dictionary<Vector3Int, Entity> _occupancy = new Dictionary<Vector3Int, Entity>();
+        /// <summary>Second occupant of a corner cell where two perpendicular walls meet.</summary>
+        private readonly Dictionary<Vector3Int, Entity> _sharedCorner = new Dictionary<Vector3Int, Entity>();
+
+        /// <summary>
+        /// Wall-like structure pieces (walls, doorways, windows): one cell thick, at least two high. Their panel sits
+        /// on the outer edge of the cell row, so two perpendicular walls may share the corner cell.
+        /// </summary>
+        public static bool IsWallPiece(BuildableDefinition d)
+            => d != null && d.Category == BuildCategory.Structure && !d.IsFoundation && d.Size.z == 1 && d.Size.x >= 2 && d.Size.y >= 2;
+
+        private bool CanShare(Vector3Int cell, BuildableDefinition def, int rot)
+        {
+            if (!_occupancy.TryGetValue(cell, out var occ)) return true;
+            return IsWallPiece(def) && IsWallPiece(occ.Def) && (rot & 1) != (occ.Rotation & 1) && !_sharedCorner.ContainsKey(cell);
+        }
+
+        private void Vacate(Entity e)
+        {
+            foreach (var c in e.Cells)
+            {
+                if (_occupancy.TryGetValue(c, out var occ) && occ == e)
+                {
+                    if (_sharedCorner.TryGetValue(c, out var other)) { _occupancy[c] = other; _sharedCorner.Remove(c); }
+                    else _occupancy.Remove(c);
+                }
+                else if (_sharedCorner.TryGetValue(c, out var sh) && sh == e) _sharedCorner.Remove(c);
+            }
+        }
         private bool _topologyDirty = true;
 
         public ulong NextId { get; set; } = 1;
@@ -97,8 +125,14 @@ namespace FromNothing.Simulation
         public int GroundCellY(Vector3Int originXZ, BuildableDefinition def, int rot)
         {
             GroundUnder(originXZ, def, rot, out float avg, out _);
-            return Mathf.FloorToInt(avg + 0.25f);
+            return def.IsFoundation ? FoundationGroundY(avg) : Mathf.FloorToInt(avg + 0.25f);
         }
+
+        /// <summary>
+        /// Foundations are one cell tall with the floor on top; set into the ground so the floor is within half a
+        /// metre of the terrain and can be walked onto (player step is 0.45 m) instead of a 1 m ledge.
+        /// </summary>
+        private static int FoundationGroundY(float avgGround) => Mathf.RoundToInt(avgGround) - 1;
 
         public PlaceResult Validate(BuildableDefinition def, Vector3Int origin, int rot, out bool onGround)
         {
@@ -109,10 +143,10 @@ namespace FromNothing.Simulation
             if (r.xMin < 0 || r.yMin < 0 || r.xMax > MaxWorldCell || r.yMax > MaxWorldCell || origin.y < -40 || origin.y > 400) return PlaceResult.OutOfWorld;
 
             foreach (var c in Footprint(origin, def, rot))
-                if (_occupancy.ContainsKey(c)) return PlaceResult.Occupied;
+                if (!CanShare(c, def, rot)) return PlaceResult.Occupied;
 
             GroundUnder(origin, def, rot, out float avg, out float spread);
-            int groundY = Mathf.FloorToInt(avg + 0.25f);
+            int groundY = def.IsFoundation ? FoundationGroundY(avg) : Mathf.FloorToInt(avg + 0.25f);
 
             // Supported from below by another piece?
             bool supportedBelow = false;
@@ -132,6 +166,18 @@ namespace FromNothing.Simulation
                     var n = At(c + d);
                     if (n != null && n.Def.Category == BuildCategory.Structure) { sideSupported = true; break; }
                 }
+            }
+
+            // Foundations line up with a neighbouring foundation's height (stilts reach the ground) so floors stay level.
+            if (!supportedBelow && def.IsFoundation && origin.y != groundY && origin.y >= groundY - 1 && origin.y <= groundY + 2)
+            {
+                foreach (var c in Footprint(origin, def, rot))
+                foreach (var d in BuildGrid.Horizontal)
+                {
+                    var n = At(c + d);
+                    if (n != null && n.Def.IsFoundation && n.Origin.y == origin.y) { sideSupported = true; break; }
+                }
+                if (sideSupported && _env.IsBlockedByFeature(r)) return PlaceResult.BlockedByNature;
             }
 
             onGround = !supportedBelow && Mathf.Abs(origin.y - groundY) <= 0;
@@ -204,7 +250,12 @@ namespace FromNothing.Simulation
             ulong id = forcedId != 0 ? forcedId : NextId++;
             if (id >= NextId) NextId = id + 1;
             var e = new Entity { Id = id, Def = def, Origin = origin, Rotation = rot };
-            foreach (var c in Footprint(origin, def, rot)) { e.Cells.Add(c); _occupancy[c] = e; }
+            foreach (var c in Footprint(origin, def, rot))
+            {
+                e.Cells.Add(c);
+                if (_occupancy.TryGetValue(c, out var occ) && occ != e && IsWallPiece(def) && IsWallPiece(occ.Def)) _sharedCorner[c] = e;
+                else _occupancy[c] = e;
+            }
             var s = BuildGrid.RotatedSize(def.Size, rot);
             float y = origin.y;
             if (onGround) { GroundUnder(origin, def, rot, out float avg, out _); y = def.IsFoundation ? origin.y : Mathf.Max(avg, origin.y); }
@@ -241,7 +292,7 @@ namespace FromNothing.Simulation
             if (e.Input != null) foreach (var s in e.Input.Snapshot()) if (!s.IsEmpty) returned.Add(s);
             if (e.Output != null) foreach (var s in e.Output.Snapshot()) if (!s.IsEmpty) returned.Add(s);
             foreach (var b in e.Belt) returned.Add(new ItemStack(b.ItemId, 1, b.Durability));
-            foreach (var c in e.Cells) _occupancy.Remove(c);
+            Vacate(e);
             _entities.Remove(id);
             _topologyDirty = true;
             Stats.OnRemoved(e.Def);
@@ -267,7 +318,7 @@ namespace FromNothing.Simulation
         public void ForceRemove(ulong id)
         {
             if (!_entities.TryGetValue(id, out var e)) return;
-            foreach (var c in e.Cells) _occupancy.Remove(c);
+            Vacate(e);
             _entities.Remove(id);
             _topologyDirty = true;
             EntityRemoved?.Invoke(e);

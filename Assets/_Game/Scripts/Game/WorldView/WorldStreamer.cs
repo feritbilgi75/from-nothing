@@ -286,7 +286,7 @@ namespace FromNothing.Game
         {
             var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
             if (entry == null || entry.InstancedDecor || entry.Prefabs.Length == 0) return null;
-            var def = _ctx.Database.Resources.ForKind(f.Kind);
+            var def = _ctx.Database.Resources.For(f.Kind, f.Species);
             bool depleted = _ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted;
             GameObject prefab;
             if (depleted)

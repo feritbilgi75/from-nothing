@@ -35,8 +35,10 @@ namespace FromNothing.EditorTools
             // Warm tint pulls the factory kit's blue/lavender atlas toward the project palette.
             Mat("M_KenneyFactory", "#F2E6D6", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KFAC + "Textures/colormap.png"));
             Mat("M_KenneyIndustrial", "#FFFFFF", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KIND + "Textures/colormap.png"));
-            Mat("M_Ore_Copper", "#D9824A"); Mat("M_Ore_Tin", "#C9D0D6"); Mat("M_Ore_Iron", "#B5523B");
-            Mat("M_Ore_Coal", "#34312F"); Mat("M_Ore_Clay", "#C7774E"); Mat("M_Ore_Quartz", "#F1F4F8");
+            // Ores must read apart at a glance: copper shows green malachite, iron rust red, tin pale grey,
+            // coal black, clay tan, quartz white.
+            Mat("M_Ore_Copper", "#3FAE8E"); Mat("M_Ore_Tin", "#C9D0D6"); Mat("M_Ore_Iron", "#A3361F");
+            Mat("M_Ore_Coal", "#2A2725"); Mat("M_Ore_Clay", "#C2A07A"); Mat("M_Ore_Quartz", "#F1F4F8");
             Mat("M_Copper", "#D98A4E"); Mat("M_Tin", "#D6DCE0"); Mat("M_Bronze", "#C99A52"); Mat("M_Iron", "#8E9497");
             Mat("M_Steel", "#B7C1C6"); Mat("M_Silicon", "#4C5560"); Mat("M_Circuit", "#3F8F5A"); Mat("M_Glass", "#BFE6F0");
             Mat("M_Soil", "#7A5A3E"); Mat("M_Plank", "#C39A68"); Mat("M_Brick", "#B8624A"); Mat("M_Wool", "#F4F1EA");
@@ -118,13 +120,25 @@ namespace FromNothing.EditorTools
             light.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
+        private static readonly HashSet<string> ExactColliders = new HashSet<string>
+            { "foundation_wood", "floor_wood", "wall_wood", "doorway_wood", "window_wood", "roof_wood", "stairs_wood", "foundation_steel" };
+
         private static GameObject Buildable(string id, Vector3Int size, Action<GameObject> build, bool statusLight)
         {
             var root = new GameObject("Build_" + id);
             build(root);
-            var col = root.AddComponent<BoxCollider>();
-            col.size = new Vector3(size.x * 0.98f, Mathf.Max(0.35f, size.y * 0.98f), size.z * 0.98f);
-            col.center = new Vector3(0f, col.size.y * 0.5f, 0f);
+            if (ExactColliders.Contains(id))
+            {
+                // House pieces collide with their real shape: walk through doorways, up stairs, close to thin walls.
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+                    if (mf.sharedMesh != null) mf.gameObject.AddComponent<MeshCollider>().sharedMesh = mf.sharedMesh;
+            }
+            else
+            {
+                var col = root.AddComponent<BoxCollider>();
+                col.size = new Vector3(size.x * 0.98f, Mathf.Max(0.35f, size.y * 0.98f), size.z * 0.98f);
+                col.center = new Vector3(0f, col.size.y * 0.5f, 0f);
+            }
             if (statusLight) AddStatusLight(root, size);
             root.AddComponent<EntityView>();
             return SavePrefab(root, $"{PrefabBuild}/Build_{id}.prefab");
@@ -155,7 +169,7 @@ namespace FromNothing.EditorTools
                     {
                         var vein = (GameObject)PrefabUtility.InstantiatePrefab(Load(QN + $"Rock_{(i + k) % 7 + 1}.fbx"));
                         vein.transform.SetParent(root.transform, false);
-                        vein.transform.localScale *= 1.0f;
+                        vein.transform.localScale *= 1.35f;
                         vein.transform.localPosition = Quaternion.Euler(0, k * 120f + i * 30f, 0) * new Vector3(0.75f, 0.25f, 0f);
                         vein.transform.localRotation = Quaternion.Euler(0, k * 77f, 20f);
                         foreach (var r in vein.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => M("M_Ore_" + ore)).ToArray();
@@ -278,25 +292,30 @@ namespace FromNothing.EditorTools
             var wood = M("M_Bark"); var plank = M("M_Plank"); var dark = M("M_WoodDark"); var steel = M("M_Steel"); var iron = M("M_Iron"); var paint = M("M_Paint");
 
             // ---- Structures
-            Buildable("foundation_wood", new Vector3Int(2, 1, 2), r => Proc("foundation_wood", k => PlankFloor(k, new Vector3(2, 1, 2), 1f, dark), r.transform), false);
+            // Wall panels sit on the outer (+z) edge of their 1 m cell row, i.e. on the 2 m building-grid line.
+            const float WallZ = 0.4f;
+            Buildable("foundation_wood", new Vector3Int(2, 1, 2), r => Proc("foundation_wood", k => PlankFloor(k, new Vector3(2, 1, 2), 1.15f, dark), r.transform), false);
             Buildable("wall_wood", new Vector3Int(2, 3, 1), r => Proc("wall_wood", k =>
             {
-                k.Box(plank, new Vector3(0, 1.5f, 0), new Vector3(2f, 3f, 0.18f));
-                k.Box(wood, new Vector3(-0.95f, 1.5f, 0), new Vector3(0.14f, 3f, 0.24f)); k.Box(wood, new Vector3(0.95f, 1.5f, 0), new Vector3(0.14f, 3f, 0.24f));
-                k.Box(wood, new Vector3(0, 2.93f, 0), new Vector3(2f, 0.14f, 0.24f));
+                k.Box(plank, new Vector3(0, 1.5f, WallZ), new Vector3(2f, 3f, 0.18f));
+                k.Box(wood, new Vector3(-0.95f, 1.5f, WallZ), new Vector3(0.14f, 3f, 0.24f)); k.Box(wood, new Vector3(0.95f, 1.5f, WallZ), new Vector3(0.14f, 3f, 0.24f));
+                k.Box(wood, new Vector3(0, 2.93f, WallZ), new Vector3(2f, 0.14f, 0.24f));
             }, r.transform), false);
             Buildable("doorway_wood", new Vector3Int(2, 3, 1), r => Proc("doorway_wood", k =>
             {
-                k.Box(plank, new Vector3(-0.75f, 1.5f, 0), new Vector3(0.5f, 3f, 0.18f)); k.Box(plank, new Vector3(0.75f, 1.5f, 0), new Vector3(0.5f, 3f, 0.18f));
-                k.Box(plank, new Vector3(0, 2.6f, 0), new Vector3(1f, 0.8f, 0.18f)); k.Box(wood, new Vector3(0, 2.2f, 0), new Vector3(1.1f, 0.12f, 0.24f));
+                // 1.4 m wide, 2.5 m high opening with a flush threshold (the player is 0.7 m wide, 1.8 m tall).
+                k.Box(plank, new Vector3(-0.85f, 1.5f, WallZ), new Vector3(0.3f, 3f, 0.18f)); k.Box(plank, new Vector3(0.85f, 1.5f, WallZ), new Vector3(0.3f, 3f, 0.18f));
+                k.Box(plank, new Vector3(0, 2.75f, WallZ), new Vector3(1.4f, 0.5f, 0.18f)); k.Box(wood, new Vector3(0, 2.5f, WallZ), new Vector3(1.5f, 0.12f, 0.24f));
+                k.Box(wood, new Vector3(-0.72f, 1.25f, WallZ), new Vector3(0.06f, 2.5f, 0.22f)); k.Box(wood, new Vector3(0.72f, 1.25f, WallZ), new Vector3(0.06f, 2.5f, 0.22f));
             }, r.transform), false);
             Buildable("window_wood", new Vector3Int(2, 3, 1), r => Proc("window_wood", k =>
             {
-                k.Box(plank, new Vector3(0, 0.6f, 0), new Vector3(2f, 1.2f, 0.18f)); k.Box(plank, new Vector3(0, 2.65f, 0), new Vector3(2f, 0.7f, 0.18f));
-                k.Box(plank, new Vector3(-0.85f, 1.75f, 0), new Vector3(0.3f, 1.1f, 0.18f)); k.Box(plank, new Vector3(0.85f, 1.75f, 0), new Vector3(0.3f, 1.1f, 0.18f));
-                k.Box(wood, new Vector3(0, 1.75f, 0), new Vector3(1.4f, 0.06f, 0.06f));
+                k.Box(plank, new Vector3(0, 0.6f, WallZ), new Vector3(2f, 1.2f, 0.18f)); k.Box(plank, new Vector3(0, 2.65f, WallZ), new Vector3(2f, 0.7f, 0.18f));
+                k.Box(plank, new Vector3(-0.85f, 1.75f, WallZ), new Vector3(0.3f, 1.1f, 0.18f)); k.Box(plank, new Vector3(0.85f, 1.75f, WallZ), new Vector3(0.3f, 1.1f, 0.18f));
+                k.Box(wood, new Vector3(0, 1.75f, WallZ), new Vector3(1.4f, 0.06f, 0.06f));
             }, r.transform), false);
-            Buildable("roof_wood", new Vector3Int(2, 1, 2), r => Proc("roof_wood", k => { k.Wedge(M("M_Brick"), new Vector3(0, 0.5f, 0), new Vector3(2.1f, 1f, 2.1f)); }, r.transform), false);
+            // Lean-to section rising 1 m towards local +z; two rows facing each other make a gable roof.
+            Buildable("roof_wood", new Vector3Int(2, 1, 2), r => Proc("roof_wood", k => { k.Slope(M("M_Brick"), new Vector3(0, 0.5f, -0.1f), new Vector3(2.04f, 1f, 2.2f), plank); }, r.transform), false);
             Buildable("floor_wood", new Vector3Int(2, 1, 2), r => Proc("floor_wood", k => { k.Box(dark, new Vector3(0, 0.08f, 0), new Vector3(2f, 0.16f, 2f), 0f, plank); }, r.transform), false);
             Buildable("stairs_wood", new Vector3Int(2, 2, 2), r => Proc("stairs_wood", k => { for (int i = 0; i < 4; i++) k.Box(plank, new Vector3(0, (i + 1) * 0.25f, -0.75f + i * 0.5f), new Vector3(2f, (i + 1) * 0.5f, 0.5f)); }, r.transform), false);
             Buildable("fence_wood", new Vector3Int(2, 1, 1), r => FitModel(KS + "fence.fbx", new Vector3(2, 1, 1), null, r.transform), false);

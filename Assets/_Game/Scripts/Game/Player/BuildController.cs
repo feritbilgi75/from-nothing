@@ -104,6 +104,11 @@ namespace FromNothing.Game
                 origin = new Vector3Int(Mathf.FloorToInt(hit.point.x - (size.x - 1) * 0.5f), 0, Mathf.FloorToInt(hit.point.z - (size.z - 1) * 0.5f));
                 origin.y = f.GroundCellY(origin, Selected, Rotation);
             }
+            if (Selected.Category == BuildCategory.Structure && Selected.Size.x == 2 && (Selected.Size.z == 2 || Factory.IsWallPiece(Selected)))
+            {
+                origin = SnapStructure(hit, ev, origin, f);
+                size = BuildGrid.RotatedSize(Selected.Size, Rotation);
+            }
             _origin = origin;
 
             var result = f.Validate(Selected, origin, Rotation, out bool onGround);
@@ -128,6 +133,52 @@ namespace FromNothing.Game
                 }
             }
         }
+
+        /// <summary>
+        /// House pieces snap to a 2 m building grid: foundations, floors, roofs and stairs fill a 2×2 tile; walls,
+        /// doorways and windows go on the tile edge nearest the aim point (their panel sits on that edge, facing out),
+        /// so they meet foundations flush and close corners. A foundation next to another takes its height.
+        /// </summary>
+        private Vector3Int SnapStructure(RaycastHit hit, EntityView ev, Vector3Int origin, Factory f)
+        {
+            Vector3 p = hit.point - hit.normal * 0.05f;
+            int tx = 2 * Mathf.FloorToInt(p.x / 2f), tz = 2 * Mathf.FloorToInt(p.z / 2f);
+            var o = new Vector3Int(tx, origin.y, tz);
+            if (Factory.IsWallPiece(Selected))
+            {
+                float lx = p.x - tx, lz = p.z - tz;
+                float n = 2f - lz, sd = lz, e = 2f - lx, w = lx;
+                float m = Mathf.Min(Mathf.Min(n, sd), Mathf.Min(e, w));
+                if (m == n) { Rotation = 0; o = new Vector3Int(tx, origin.y, tz + 1); }
+                else if (m == sd) { Rotation = 2; o = new Vector3Int(tx, origin.y, tz); }
+                else if (m == e) { Rotation = 1; o = new Vector3Int(tx + 1, origin.y, tz); }
+                else { Rotation = 3; o = new Vector3Int(tx, origin.y, tz); }
+            }
+            if (Selected.Id != null && Selected.Id.StartsWith("roof"))
+            {
+                // Rise towards an adjacent roof tile so two rows meet at a ridge.
+                if (IsRoof(f.At(new Vector3Int(tx, o.y, tz + 2)))) Rotation = 0;
+                else if (IsRoof(f.At(new Vector3Int(tx, o.y, tz - 1)))) Rotation = 2;
+                else if (IsRoof(f.At(new Vector3Int(tx + 2, o.y, tz)))) Rotation = 1;
+                else if (IsRoof(f.At(new Vector3Int(tx - 1, o.y, tz)))) Rotation = 3;
+            }
+            if (ev != null && hit.normal.y > 0.5f) return o;   // on top of a structure: keep that height
+            o.y = f.GroundCellY(o, Selected, Rotation);
+            if (Selected.IsFoundation)
+            {
+                // Match an adjacent foundation so neighbouring tiles form one level floor.
+                var probes = new[] { new Vector3Int(tx - 1, 0, tz), new Vector3Int(tx + 2, 0, tz), new Vector3Int(tx, 0, tz - 1), new Vector3Int(tx, 0, tz + 2) };
+                foreach (var pr in probes)
+                    for (int dy = -1; dy <= 2; dy++)
+                    {
+                        var other = f.At(new Vector3Int(pr.x, o.y - dy, pr.z));
+                        if (other != null && other.Def.IsFoundation && other.Origin.y == o.y - dy) { o.y = other.Origin.y; return o; }
+                    }
+            }
+            return o;
+        }
+
+        private static bool IsRoof(Entity e) => e != null && e.Def.Id != null && e.Def.Id.StartsWith("roof");
 
         public bool CanAfford(PlayerNetwork net)
         {
