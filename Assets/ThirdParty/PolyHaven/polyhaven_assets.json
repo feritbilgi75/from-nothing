@@ -1,0 +1,390 @@
+[
+ {
+  "id": "leafy_grass",
+  "name": "Leafy Grass",
+  "role": "terrain_grass",
+  "resolution": "2k",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/leafy_grass",
+  "files": {
+   "diff": "leafy_grass_diff_2k.jpg",
+   "nor_gl": "leafy_grass_nor_gl_2k.jpg",
+   "arm": "leafy_grass_arm_2k.jpg"
+  }
+ },
+ {
+  "id": "forest_leaves_02",
+  "name": "Forest Leaves 02",
+  "role": "terrain_forest",
+  "resolution": "2k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/forest_leaves_02",
+  "files": {
+   "diff": "forest_leaves_02_diff_2k.jpg",
+   "nor_gl": "forest_leaves_02_nor_gl_2k.jpg",
+   "arm": "forest_leaves_02_arm_2k.jpg"
+  }
+ },
+ {
+  "id": "sand_01",
+  "name": "Sand 01",
+  "role": "terrain_sand",
+  "resolution": "2k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/sand_01",
+  "files": {
+   "diff": "sand_01_diff_2k.jpg",
+   "nor_gl": "sand_01_nor_gl_2k.jpg",
+   "arm": "sand_01_arm_2k.jpg"
+  }
+ },
+ {
+  "id": "damp_beach_sand",
+  "name": "Damp Beach Sand",
+  "role": "terrain_wetsand",
+  "resolution": "2k",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/damp_beach_sand",
+  "files": {
+   "diff": "damp_beach_sand_diff_2k.jpg",
+   "nor_gl": "damp_beach_sand_nor_gl_2k.jpg",
+   "arm": "damp_beach_sand_arm_2k.jpg"
+  }
+ },
+ {
+  "id": "aerial_rocks_02",
+  "name": "Aerial Rocks 02",
+  "role": "terrain_rock",
+  "resolution": "2k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/aerial_rocks_02",
+  "files": {
+   "diff": "aerial_rocks_02_diff_2k.jpg",
+   "nor_gl": "aerial_rocks_02_nor_gl_2k.jpg",
+   "arm": "aerial_rocks_02_arm_2k.jpg"
+  }
+ },
+ {
+  "id": "brown_mud_02",
+  "name": "Brown Mud 02",
+  "role": "terrain_mud",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/brown_mud_02",
+  "files": {
+   "diff": "brown_mud_02_diff_1k.jpg",
+   "nor_gl": "brown_mud_02_nor_gl_1k.jpg",
+   "arm": "brown_mud_02_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "snow_02",
+  "name": "Snow 02",
+  "role": "terrain_snow",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/snow_02",
+  "files": {
+   "diff": "snow_02_diff_1k.jpg",
+   "nor_gl": "snow_02_nor_gl_1k.jpg",
+   "arm": "snow_02_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "coast_sand_05",
+  "name": "Coast Sand 05",
+  "role": "terrain_seafloor",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel",
+   "Dario Barresi"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/coast_sand_05",
+  "files": {
+   "diff": "coast_sand_05_diff_1k.jpg",
+   "nor_gl": "coast_sand_05_nor_gl_1k.jpg",
+   "arm": "coast_sand_05_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "brown_planks_03",
+  "name": "Brown Planks 03",
+  "role": "planks",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/brown_planks_03",
+  "files": {
+   "diff": "brown_planks_03_diff_1k.jpg",
+   "nor_gl": "brown_planks_03_nor_gl_1k.jpg",
+   "arm": "brown_planks_03_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "weathered_planks",
+  "name": "Weathered Planks",
+  "role": "weathered_wood",
+  "resolution": "1k",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/weathered_planks",
+  "files": {
+   "diff": "weathered_planks_diff_1k.jpg",
+   "nor_gl": "weathered_planks_nor_gl_1k.jpg",
+   "arm": "weathered_planks_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "rough_wood",
+  "name": "Rough Wood",
+  "role": "raw_timber",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/rough_wood",
+  "files": {
+   "diff": "rough_wood_diff_1k.jpg",
+   "nor_gl": "rough_wood_nor_gl_1k.jpg",
+   "arm": "rough_wood_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "pine_bark",
+  "name": "Pine Bark",
+  "role": "bark",
+  "resolution": "1k",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/pine_bark",
+  "files": {
+   "diff": "pine_bark_diff_1k.jpg",
+   "nor_gl": "pine_bark_nor_gl_1k.jpg",
+   "arm": "pine_bark_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "thatch_roof_angled",
+  "name": "Thatch Roof Angled",
+  "role": "thatch",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel",
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/thatch_roof_angled",
+  "files": {
+   "diff": "thatch_roof_angled_diff_1k.jpg",
+   "nor_gl": "thatch_roof_angled_nor_gl_1k.jpg",
+   "arm": "thatch_roof_angled_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "rustic_stone_wall",
+  "name": "Rustic Stone Wall",
+  "role": "stone_masonry",
+  "resolution": "1k",
+  "authors": [
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/rustic_stone_wall",
+  "files": {
+   "diff": "rustic_stone_wall_diff_1k.jpg",
+   "nor_gl": "rustic_stone_wall_nor_gl_1k.jpg",
+   "arm": "rustic_stone_wall_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "red_brick_03",
+  "name": "Red Brick 03",
+  "role": "brick",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/red_brick_03",
+  "files": {
+   "diff": "red_brick_03_diff_1k.jpg",
+   "nor_gl": "red_brick_03_nor_gl_1k.jpg",
+   "arm": "red_brick_03_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "brown_leather",
+  "name": "Brown Leather",
+  "role": "leather",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/brown_leather",
+  "files": {
+   "diff": "brown_leather_diff_1k.jpg",
+   "nor_gl": "brown_leather_nor_gl_1k.jpg",
+   "arm": "brown_leather_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "clay_roof_tiles",
+  "name": "Clay Roof Tiles",
+  "role": "clay_tiles",
+  "resolution": "1k",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/clay_roof_tiles",
+  "files": {
+   "diff": "clay_roof_tiles_diff_1k.jpg",
+   "nor_gl": "clay_roof_tiles_nor_gl_1k.jpg",
+   "arm": "clay_roof_tiles_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "metal_plate_02",
+  "name": "Metal Plate 02",
+  "role": "steel_panel",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/metal_plate_02",
+  "files": {
+   "diff": "metal_plate_02_diff_1k.jpg",
+   "nor_gl": "metal_plate_02_nor_gl_1k.jpg",
+   "arm": "metal_plate_02_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "metal_plate",
+  "name": "Metal Plate",
+  "role": "tread_plate",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/metal_plate",
+  "files": {
+   "diff": "metal_plate_diff_1k.jpg",
+   "nor_gl": "metal_plate_nor_gl_1k.jpg",
+   "arm": "metal_plate_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "blue_metal_plate",
+  "name": "Blue Metal Plate",
+  "role": "painted_steel",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/blue_metal_plate",
+  "files": {
+   "diff": "blue_metal_plate_diff_1k.jpg",
+   "nor_gl": "blue_metal_plate_nor_gl_1k.jpg",
+   "arm": "blue_metal_plate_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "corrugated_iron",
+  "name": "Corrugated Iron",
+  "role": "galvanized",
+  "resolution": "1k",
+  "authors": [
+   "Jenelle van Heerden",
+   "Dimitrios Savva"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/corrugated_iron",
+  "files": {
+   "diff": "corrugated_iron_diff_1k.jpg",
+   "nor_gl": "corrugated_iron_nor_gl_1k.jpg",
+   "arm": "corrugated_iron_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "rusty_metal_02",
+  "name": "Rusty Metal 02",
+  "role": "cast_iron",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/rusty_metal_02",
+  "files": {
+   "diff": "rusty_metal_02_diff_1k.jpg",
+   "nor_gl": "rusty_metal_02_nor_gl_1k.jpg",
+   "arm": "rusty_metal_02_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "concrete_floor_02",
+  "name": "Concrete Floor 02",
+  "role": "concrete",
+  "resolution": "1k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/concrete_floor_02",
+  "files": {
+   "diff": "concrete_floor_02_diff_1k.jpg",
+   "nor_gl": "concrete_floor_02_nor_gl_1k.jpg",
+   "arm": "concrete_floor_02_arm_1k.jpg"
+  }
+ },
+ {
+  "id": "rubberized_track",
+  "name": "Rubberized Track",
+  "role": "rubber",
+  "resolution": "1k",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/rubberized_track",
+  "files": {
+   "diff": "rubberized_track_diff_1k.jpg",
+   "nor_gl": "rubberized_track_nor_gl_1k.jpg",
+   "arm": "rubberized_track_arm_1k.jpg"
+  }
+ }
+]

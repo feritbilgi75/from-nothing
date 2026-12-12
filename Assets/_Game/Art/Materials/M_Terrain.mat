@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: M_Terrain
-  m_Shader: {fileID: 4800000, guid: 8d30137b5cc4c428d8a57379bff7c202, type: 3}
+  m_Shader: {fileID: 4800000, guid: 5de91b97fd3fd4d6a9822587cdb957de, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -27,11 +27,112 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _ForestARM:
+        m_Texture: {fileID: 2800000, guid: c0c9c9d98a4fa4ff5ab17b7980079995, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ForestAlbedo:
+        m_Texture: {fileID: 2800000, guid: c30b86a0632c3405b82a37016868f6d7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ForestNormal:
+        m_Texture: {fileID: 2800000, guid: 9434257d29afd42638067245b87b7678, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassARM:
+        m_Texture: {fileID: 2800000, guid: 4a2a2f075dd114d4cb569d7bb1c55389, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassAlbedo:
+        m_Texture: {fileID: 2800000, guid: 4d9dbafec0ee54105a4f73c435c5beba, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNormal:
+        m_Texture: {fileID: 2800000, guid: 8ea22cc66ab6e4faebb544808ea15dce, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MudARM:
+        m_Texture: {fileID: 2800000, guid: 04046919049f94c61831b5ba9c89da57, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MudAlbedo:
+        m_Texture: {fileID: 2800000, guid: a41d07a9d7ce04644a1e53235d78f7a2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MudNormal:
+        m_Texture: {fileID: 2800000, guid: 3caaac89b550d43bfa8affe65ad7ac56, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockARM:
+        m_Texture: {fileID: 2800000, guid: d68cd95248968442db237af6e0213a65, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockAlbedo:
+        m_Texture: {fileID: 2800000, guid: 25dd308ba92764b3ab5aa5c6bd5707b3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: 95cf2fd13835f4b2886b07e0bf77579d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandARM:
+        m_Texture: {fileID: 2800000, guid: d46874030d90046e19a69e221adc6fdb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandAlbedo:
+        m_Texture: {fileID: 2800000, guid: 93d90de9c552d4b8d992cff7e096380c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SandNormal:
+        m_Texture: {fileID: 2800000, guid: 1b991eb43f2214bf0809846d71d49e07, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SeaARM:
+        m_Texture: {fileID: 2800000, guid: 9aa1691503e794211a56050494c0951b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SeaAlbedo:
+        m_Texture: {fileID: 2800000, guid: 41f3f91adbf1f4a86a6831a8f25a85c9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SeaNormal:
+        m_Texture: {fileID: 2800000, guid: ca2bf38ecc149496fae98fb4ae725585, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowARM:
+        m_Texture: {fileID: 2800000, guid: e8d2ac9fd379a467c8efbbefadeba5e3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowAlbedo:
+        m_Texture: {fileID: 2800000, guid: fb5c2cb47fd644c80b55775b6ebadea5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SnowNormal:
+        m_Texture: {fileID: 2800000, guid: 1a56c95a9475a4108a4551e0a568d3d0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WetARM:
+        m_Texture: {fileID: 2800000, guid: 8fa6b5e01bfb347899c922368133c2b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WetAlbedo:
+        m_Texture: {fileID: 2800000, guid: f44c8c420b8c643a39b72f688b8cb6cf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WetNormal:
+        m_Texture: {fileID: 2800000, guid: 2cd01ec24f90841fdb78c9c0801ca6a0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AmbientStrength: 1
+    - _BlendSharpness: 0.3
     - _Cull: 2
     - _HighlightAmount: 0
+    - _MacroScale: 45
+    - _MacroStrength: 0.16
+    - _NormalStrength: 1
+    - _Saturation: 1.05
     - _ShadowStrength: 0.65
     - _VertexColorStrength: 1
     - _WindScale: 1
@@ -40,7 +141,18 @@ Material:
     - _WrapLighting: 0.35
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _DryTint: {r: 1.08, g: 1, b: 0.78, a: 1}
     - _HighlightColor: {r: 1, g: 0.9, b: 0.6, a: 1}
     - _ShadowTint: {r: 0.41999996, g: 0.4699999, b: 0.62, a: 1}
+    - _Tiling0: {r: 3.5, g: 4, b: 4, a: 4}
+    - _Tiling1: {r: 9, g: 3, b: 5, a: 6}
+    - _Tint0: {r: 0.98, g: 1.02, b: 0.86, a: 1}
+    - _Tint1: {r: 0.92, g: 1, b: 0.82, a: 1}
+    - _Tint2: {r: 1.06, g: 1.02, b: 0.94, a: 1}
+    - _Tint3: {r: 1, g: 0.97, b: 0.9, a: 1}
+    - _Tint4: {r: 0.95, g: 0.97, b: 0.97, a: 1}
+    - _Tint5: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint6: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint7: {r: 0.85, g: 0.95, b: 0.92, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

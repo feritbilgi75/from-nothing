@@ -33,7 +33,9 @@ namespace FromNothing.EditorTools
         public static void BuildAgeMaterials()
         {
             // Warm tint pulls the factory kit's blue/lavender atlas toward the project palette.
-            Mat("M_KenneyFactory", "#F2E6D6", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KFAC + "Textures/colormap.png"));
+            // Industrial re-grade of the factory kit atlas (URP Lit, metallic mask): see MaterialLibrary.
+            MaterialLibrary.BuildIndustrialAtlasMaterial("M_KenneyFactory", KFAC + "Textures/colormap.png", "kenney_factory");
+            Mats["M_KenneyFactory"] = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/M_KenneyFactory.mat");
             Mat("M_KenneyIndustrial", "#FFFFFF", tex: AssetDatabase.LoadAssetAtPath<Texture2D>(KIND + "Textures/colormap.png"));
             // Ores must read apart at a glance: copper shows green malachite, iron rust red, tin pale grey,
             // coal black, clay tan, quartz white.
@@ -159,21 +161,12 @@ namespace FromNothing.EditorTools
                 for (int i = 0; i < 3; i++)
                 {
                     var root = new GameObject("Ore_" + ore + "_" + (i + 1));
-                    var baseRock = (GameObject)PrefabUtility.InstantiatePrefab(Load(QN + $"Rock_{i * 2 + 1}.fbx"));
-                    baseRock.name = "Model";
-                    baseRock.transform.SetParent(root.transform, false);
-                    baseRock.transform.localScale *= 2.6f;
-                    foreach (var r in baseRock.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => M("M_Rock")).ToArray();
-                    // Coloured ore veins (smaller rocks pushed into the boulder).
-                    for (int k = 0; k < 3; k++)
-                    {
-                        var vein = (GameObject)PrefabUtility.InstantiatePrefab(Load(QN + $"Rock_{(i + k) % 7 + 1}.fbx"));
-                        vein.transform.SetParent(root.transform, false);
-                        vein.transform.localScale *= 1.35f;
-                        vein.transform.localPosition = Quaternion.Euler(0, k * 120f + i * 30f, 0) * new Vector3(0.75f, 0.25f, 0f);
-                        vein.transform.localRotation = Quaternion.Euler(0, k * 77f, 20f);
-                        foreach (var r in vein.GetComponentsInChildren<Renderer>()) r.sharedMaterials = r.sharedMaterials.Select(m => M("M_Ore_" + ore)).ToArray();
-                    }
+                    // Procedural boulder with the deposit's mineral veins in the rock shader (FromNothing/Rock).
+                    var model = new GameObject("Model");
+                    model.transform.SetParent(root.transform, false);
+                    var oreMesh = RockGenerator.Rock($"Ore_{ore}_{i + 1}", 500 + i * 17 + ore[0] * 7 + ore.Length * 101, new Vector3(2.4f + i * 0.2f, 1.5f + 0.15f * i, 2.1f + 0.15f * i), 2, 0.3f);
+                    model.AddComponent<MeshFilter>().sharedMesh = oreMesh;
+                    model.AddComponent<MeshRenderer>().sharedMaterial = RockGenerator.OreMaterial(ore);
                     foreach (var mf in root.GetComponentsInChildren<MeshFilter>()) { var mc = mf.gameObject.AddComponent<MeshCollider>(); mc.sharedMesh = mf.sharedMesh; mc.convex = true; }
                     root.AddComponent<FeatureView>();
                     list.Add(SavePrefab(root, $"{PrefabRes}/Ore_{ore}_{i + 1}.prefab"));

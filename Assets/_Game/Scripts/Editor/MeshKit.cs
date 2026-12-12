@@ -12,6 +12,7 @@ namespace FromNothing.EditorTools
     {
         private readonly List<Vector3> _v = new List<Vector3>();
         private readonly List<Vector3> _n = new List<Vector3>();
+        private readonly List<Vector2> _uv = new List<Vector2>();
         private readonly Dictionary<Material, List<int>> _sub = new Dictionary<Material, List<int>>();
         private readonly List<Material> _order = new List<Material>();
 
@@ -21,12 +22,23 @@ namespace FromNothing.EditorTools
             return l;
         }
 
+        /// <summary>Box-projected UVs, 1 unit = 1 m, so library materials tile at real-world scale on every face.
+        /// Vertical faces keep V = height so planks and bricks run the right way.</summary>
+        private static Vector2 Uv(Vector3 p, Vector3 n)
+        {
+            float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+            if (ay >= ax && ay >= az) return new Vector2(p.x, p.z);
+            if (ax >= az) return new Vector2(p.z, p.y);
+            return new Vector2(p.x, p.y);
+        }
+
         public void Quad(Material m, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             var n = Vector3.Cross(b - a, c - a).normalized;
             int s = _v.Count;
             _v.Add(a); _v.Add(b); _v.Add(c); _v.Add(d);
             for (int i = 0; i < 4; i++) _n.Add(n);
+            _uv.Add(Uv(a, n)); _uv.Add(Uv(b, n)); _uv.Add(Uv(c, n)); _uv.Add(Uv(d, n));
             var t = Tris(m);
             t.Add(s); t.Add(s + 1); t.Add(s + 2); t.Add(s); t.Add(s + 2); t.Add(s + 3);
         }
@@ -37,6 +49,7 @@ namespace FromNothing.EditorTools
             int s = _v.Count;
             _v.Add(a); _v.Add(b); _v.Add(c);
             for (int i = 0; i < 3; i++) _n.Add(n);
+            _uv.Add(Uv(a, n)); _uv.Add(Uv(b, n)); _uv.Add(Uv(c, n));
             var t = Tris(m);
             t.Add(s); t.Add(s + 1); t.Add(s + 2);
         }
@@ -160,10 +173,14 @@ namespace FromNothing.EditorTools
             if (_v.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.SetVertices(_v);
             mesh.SetNormals(_n);
+            mesh.SetUVs(0, _uv);
             mesh.subMeshCount = _order.Count;
             for (int i = 0; i < _order.Count; i++) mesh.SetTriangles(_sub[_order[i]], i);
             mesh.RecalculateBounds();
-            return (mesh, _order.ToArray());
+            mesh.RecalculateTangents();
+            var mats = new Material[_order.Count];
+            for (int i = 0; i < mats.Length; i++) mats[i] = MaterialLibrary.ForMeshKit(_order[i]);
+            return (mesh, mats);
         }
     }
 }

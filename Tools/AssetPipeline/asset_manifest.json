@@ -1,0 +1,227 @@
+{
+ "_comment": "Poly Haven textures used by From Nothing. All Poly Haven assets are CC0 (https://polyhaven.com/license). role = how the material library uses it.",
+ "polyhaven_textures": [
+  {
+   "id": "leafy_grass",
+   "res": "2k",
+   "role": "terrain_grass"
+  },
+  {
+   "id": "forest_leaves_02",
+   "res": "2k",
+   "role": "terrain_forest"
+  },
+  {
+   "id": "sand_01",
+   "res": "2k",
+   "role": "terrain_sand"
+  },
+  {
+   "id": "damp_beach_sand",
+   "res": "2k",
+   "role": "terrain_wetsand"
+  },
+  {
+   "id": "aerial_rocks_02",
+   "res": "2k",
+   "role": "terrain_rock"
+  },
+  {
+   "id": "brown_mud_02",
+   "res": "1k",
+   "role": "terrain_mud"
+  },
+  {
+   "id": "snow_02",
+   "res": "1k",
+   "role": "terrain_snow"
+  },
+  {
+   "id": "coast_sand_05",
+   "res": "1k",
+   "role": "terrain_seafloor"
+  },
+  {
+   "id": "brown_planks_03",
+   "res": "1k",
+   "role": "planks"
+  },
+  {
+   "id": "weathered_planks",
+   "res": "1k",
+   "role": "weathered_wood"
+  },
+  {
+   "id": "rough_wood",
+   "res": "1k",
+   "role": "raw_timber"
+  },
+  {
+   "id": "pine_bark",
+   "res": "1k",
+   "role": "bark"
+  },
+  {
+   "id": "thatch_roof_angled",
+   "res": "1k",
+   "role": "thatch"
+  },
+  {
+   "id": "rustic_stone_wall",
+   "res": "1k",
+   "role": "stone_masonry"
+  },
+  {
+   "id": "red_brick_03",
+   "res": "1k",
+   "role": "brick"
+  },
+  {
+   "id": "brown_leather",
+   "res": "1k",
+   "role": "leather"
+  },
+  {
+   "id": "clay_roof_tiles",
+   "res": "1k",
+   "role": "clay_tiles"
+  },
+  {
+   "id": "metal_plate_02",
+   "res": "1k",
+   "role": "steel_panel"
+  },
+  {
+   "id": "metal_plate",
+   "res": "1k",
+   "role": "tread_plate"
+  },
+  {
+   "id": "blue_metal_plate",
+   "res": "1k",
+   "role": "painted_steel"
+  },
+  {
+   "id": "corrugated_iron",
+   "res": "1k",
+   "role": "galvanized"
+  },
+  {
+   "id": "rusty_metal_02",
+   "res": "1k",
+   "role": "cast_iron"
+  },
+  {
+   "id": "concrete_floor_02",
+   "res": "1k",
+   "role": "concrete"
+  },
+  {
+   "id": "rubberized_track",
+   "res": "1k",
+   "role": "rubber"
+  }
+ ],
+ "maps": {
+  "Diffuse": "diff",
+  "nor_gl": "nor_gl",
+  "arm": "arm"
+ },
+ "polyhaven_model_textures": [
+  {
+   "id": "pine_tree_01",
+   "res": "1k",
+   "maps": [
+    "twig_diff",
+    "twig_alpha",
+    "twig_nor_gl",
+    "bark_diff",
+    "bark_nor_gl",
+    "bark_arm"
+   ],
+   "role": "pine foliage cards + bark"
+  },
+  {
+   "id": "fir_tree_01",
+   "res": "1k",
+   "maps": [
+    "twig_diff",
+    "twig_alpha",
+    "twig_nor_gl"
+   ],
+   "role": "fir foliage cards"
+  },
+  {
+   "id": "tree_small_02",
+   "res": "1k",
+   "maps": [
+    "leaves_diff",
+    "leaves_alpha",
+    "leaves_nor_gl",
+    "branch_diff",
+    "branch_nor_gl"
+   ],
+   "role": "broadleaf foliage cards"
+  },
+  {
+   "id": "island_tree_02",
+   "res": "1k",
+   "maps": [
+    "leaves_diff",
+    "leaves_alpha",
+    "leaves_nor_gl",
+    "branches_diff",
+    "branches_nor_gl",
+    "branches_arm"
+   ],
+   "role": "coastal broadleaf foliage + bark"
+  },
+  {
+   "id": "jacaranda_tree",
+   "res": "1k",
+   "maps": [
+    "trunk_diff",
+    "trunk_nor_gl",
+    "trunk_arm"
+   ],
+   "role": "smooth bark (birch base)"
+  },
+  {
+   "id": "grass_medium_01",
+   "res": "1k",
+   "maps": [
+    "Diffuse",
+    "Alpha",
+    "dry_diff"
+   ],
+   "role": "grass tuft cards"
+  },
+  {
+   "id": "fern_02",
+   "res": "1k",
+   "maps": [
+    "Diffuse",
+    "Alpha"
+   ],
+   "role": "fern / forest floor plant cards"
+  },
+  {
+   "id": "shrub_02",
+   "res": "1k",
+   "maps": [
+    "Diffuse",
+    "Alpha"
+   ],
+   "role": "bush cards"
+  },
+  {
+   "id": "celandine_01",
+   "res": "1k",
+   "maps": [
+    "Diffuse",
+    "Alpha"
+   ],
+   "role": "flower cards"
+  }
+ ]
+}

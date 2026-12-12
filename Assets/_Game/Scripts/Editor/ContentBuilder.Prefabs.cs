@@ -21,7 +21,8 @@ namespace FromNothing.EditorTools
         /// Wraps a source model in a normalised prefab: palette materials, uniform scale, pivot at ground, collider.
         /// </summary>
         public static GameObject MakePrefab(string path, GameObject model, float scale, Dictionary<string, string> overrides,
-            ColliderKind collider, int layer, bool featureView, Mesh proceduralMesh = null, Material proceduralMat = null, float windForUnknown = 0f)
+            ColliderKind collider, int layer, bool featureView, Mesh proceduralMesh = null, Material proceduralMat = null, float windForUnknown = 0f,
+            Material[] proceduralMats = null)
         {
             var root = new GameObject(System.IO.Path.GetFileNameWithoutExtension(path));
             GameObject child;
@@ -29,7 +30,8 @@ namespace FromNothing.EditorTools
             {
                 child = new GameObject("Model");
                 child.AddComponent<MeshFilter>().sharedMesh = proceduralMesh;
-                child.AddComponent<MeshRenderer>().sharedMaterial = proceduralMat;
+                var pmr = child.AddComponent<MeshRenderer>();
+                if (proceduralMats != null) pmr.sharedMaterials = proceduralMats; else pmr.sharedMaterial = proceduralMat;
             }
             else
             {
@@ -113,6 +115,32 @@ namespace FromNothing.EditorTools
             return ResourcePrefabs[key];
         }
 
+        private static GameObject[] TreeFamily(string key, TreeGenerator.Species species, int count, ColliderKind col, int layer = 0, bool featureView = true)
+        {
+            var list = new List<GameObject>();
+            for (int i = 0; i < count; i++)
+            {
+                var (mesh, mats) = TreeGenerator.Tree(species, i);
+                list.Add(MakePrefab($"{PrefabRes}/{key}_{i + 1}.prefab", null, 1f, null, col, layer, featureView, mesh, null, 0f, mats));
+            }
+            ResourcePrefabs[key] = list.ToArray();
+            return ResourcePrefabs[key];
+        }
+
+        private static GameObject[] RockFamily(string key, int count, Material mat, int seed, Vector3 size, ColliderKind col, int layer, int subdiv = 2)
+        {
+            var list = new List<GameObject>();
+            for (int i = 0; i < count; i++)
+            {
+                float k = 0.8f + 0.12f * (i % 4);
+                var sz = new Vector3(size.x * k, size.y * (0.75f + 0.1f * ((i * 3) % 5)), size.z * (0.85f + 0.08f * (i % 3)));
+                var mesh = RockGenerator.Rock($"{key}_{i + 1}", seed + i * 13, sz, subdiv, 0.28f);
+                list.Add(MakePrefab($"{PrefabRes}/{key}_{i + 1}.prefab", null, 1f, null, col, layer, true, mesh, mat));
+            }
+            ResourcePrefabs[key] = list.ToArray();
+            return ResourcePrefabs[key];
+        }
+
         private static string[] Seq(string dir, string prefix, int count, string ext = ".fbx")
         {
             var a = new string[count];
@@ -122,26 +150,28 @@ namespace FromNothing.EditorTools
 
         public static void BuildResourcePrefabs()
         {
-            Family("Tree_Common", Seq(QN, "CommonTree_", 5), 3.4f, null, ColliderKind.TrunkCapsule, 0, true, 0.06f);
-            Family("Tree_Birch", Seq(QN, "BirchTree_", 5), 3.2f, BirchOverrides, ColliderKind.TrunkCapsule, 0, true, 0.06f);
-            Family("Tree_Pine", Seq(QN, "PineTree_", 5), 3.6f, PineOverrides, ColliderKind.TrunkCapsule, 0, true, 0.06f);
-            Family("Tree_Palm", Seq(QN, "PalmTree_", 4), 2.3f, PalmOverrides, ColliderKind.TrunkCapsule, 0, true, 0.05f);
-            Family("Tree_Stump", new[] { QN + "TreeStump.fbx", QN + "TreeStump_Moss.fbx" }, 1.5f, StumpOverrides, ColliderKind.Box, 0, true);
-            Family("Rock", Seq(QN, "Rock_", 7), 2.3f, RockOverrides, ColliderKind.ConvexMesh, 0, true);
-            Family("Rock_Moss", Seq(QN, "Rock_Moss_", 7), 2.3f, RockOverrides, ColliderKind.ConvexMesh, 0, true);
-            Family("Bush", new[] { QN + "Bush_1.fbx", QN + "Bush_2.fbx", KN + "plant_bushLarge.fbx", KN + "plant_bushDetailed.fbx" }, 1.15f, BushOverrides, ColliderKind.None, 0, false, 0f, 2.5f);
-            Family("BerryBush", new[] { QN + "BushBerries_1.fbx", QN + "BushBerries_2.fbx" }, 1.15f, BushOverrides, ColliderKind.Box, FoliageLayer, true);
-            Family("BerryBush_Picked", new[] { QN + "Bush_1.fbx" }, 1.15f, BushOverrides, ColliderKind.Box, FoliageLayer, true);
-            Family("FiberPlant", Seq(QN, "Plant_", 5), 0.95f, BushOverrides, ColliderKind.Box, FoliageLayer, true);
-            Family("Grass", new[] { QN + "Grass.fbx", QN + "Grass_2.fbx", QN + "Grass_Short.fbx", QN + "Grass_Short.fbx" }, 0.75f, GrassOverrides, ColliderKind.None, 0, false);
-            Family("Flower", new[] { QN + "Flowers.fbx", KN + "flower_yellowA.fbx", KN + "flower_purpleA.fbx", KN + "flower_redA.fbx" }, 0.9f, GrassOverrides, ColliderKind.None, 0, false, 0f, 4f);
+            // Procedural stylized-realism trees (TreeGenerator); same keys, counts and prefab paths as before.
+            TreeFamily("Tree_Common", TreeGenerator.Species.Broadleaf, 5, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Birch", TreeGenerator.Species.Birch, 5, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Pine", TreeGenerator.Species.Pine, 5, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Palm", TreeGenerator.Species.Palm, 4, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Stump", TreeGenerator.Species.Stump, 2, ColliderKind.Box);
+            RockFamily("Rock", 7, RockGenerator.RockMaterial("M_Rock_Natural", 0.12f, Color.white), 101, new Vector3(2.0f, 1.3f, 1.8f), ColliderKind.ConvexMesh, 0);
+            RockFamily("Rock_Moss", 7, RockGenerator.RockMaterial("M_Rock_Mossy", 0.75f, new Color(0.95f, 0.95f, 0.92f)), 202, new Vector3(2.2f, 1.4f, 2.0f), ColliderKind.ConvexMesh, 0);
+            // Procedural CC0-textured plants (same keys / counts / paths as the low-poly packs they replace).
+            TreeFamily("Bush", TreeGenerator.Species.Bush, 4, ColliderKind.None, 0, false);
+            TreeFamily("BerryBush", TreeGenerator.Species.BerryBush, 2, ColliderKind.Box, FoliageLayer);
+            TreeFamily("BerryBush_Picked", TreeGenerator.Species.BerryBushPicked, 1, ColliderKind.Box, FoliageLayer);
+            TreeFamily("FiberPlant", TreeGenerator.Species.Fern, 5, ColliderKind.Box, FoliageLayer);
+            TreeFamily("Grass", TreeGenerator.Species.Grass, 4, ColliderKind.None, 0, false);
+            TreeFamily("Flower", TreeGenerator.Species.Flower, 4, ColliderKind.None, 0, false);
 
             // Loose pickups: procedural stick, Kenney stone.
             var sticks = new List<GameObject>();
             for (int i = 0; i < 2; i++)
                 sticks.Add(MakePrefab($"{PrefabRes}/LooseStick_{i + 1}.prefab", null, 1.1f + i * 0.15f, null, ColliderKind.Box, FoliageLayer, true, StickMesh, M("M_WoodLight")));
             ResourcePrefabs["LooseStick"] = sticks.ToArray();
-            Family("LooseStone", new[] { KS + "resource-stone.fbx", KS + "rock-sand-a.fbx" }, 2.2f, null, ColliderKind.Box, FoliageLayer, true);
+            RockFamily("LooseStone", 2, RockGenerator.RockMaterial("M_Rock_Natural", 0.12f, Color.white), 303, new Vector3(0.42f, 0.24f, 0.36f), ColliderKind.Box, FoliageLayer, subdiv: 1);
         }
 
         public static readonly Dictionary<string, GameObject> ItemPrefabs = new Dictionary<string, GameObject>();

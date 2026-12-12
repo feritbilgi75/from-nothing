@@ -104,8 +104,9 @@ namespace FromNothing.EditorTools
             var survivalAtlas = AssetDatabase.LoadAssetAtPath<Texture2D>(KS + "Textures/colormap.png");
             var foodAtlas = AssetDatabase.LoadAssetAtPath<Texture2D>(KF + "Textures/colormap.png");
 
-            var terrain = Mat("M_Terrain", "#FFFFFF", vertexColor: 1f);
-            terrain.SetFloat("_WrapLighting", 0.35f);
+            // PBR library first: MeshKit maps palette materials onto it, and it owns the terrain material.
+            MaterialLibrary.BuildAll();
+            Mats["M_Terrain"] = AssetDatabase.LoadAssetAtPath<Material>($"{MatDir}/M_Terrain.mat");
             Mat("M_Bark", "#8A6243");
             Mat("M_WoodLight", "#B88B5E");
             Mat("M_WoodDark", "#6F4C33");

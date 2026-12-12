@@ -24,6 +24,21 @@ given voluntarily in-game (Credits, planned) and here. Packs were moved (GUID-pr
 | Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | 1.0 | ThirdParty/Kenney_InterfaceSounds | none |
 | Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | CC0 1.0 | (undated) | ThirdParty/Kenney_MusicJingles | none (not yet used) |
 
+## Poly Haven (CC0 1.0)
+All Poly Haven assets are CC0 (https://polyhaven.com/license). Downloaded automatically through the public API
+by `Tools/AssetPipeline/polyhaven_fetch.py` on 2026-12-12; per-asset authors and source pages are recorded in
+`Assets/ThirdParty/PolyHaven/polyhaven_assets.json` and in ASSET_DOWNLOAD_TRACKER.md. 24 texture sets
+(albedo, OpenGL normal, AO/rough/metal) at 1k–2k. Modifications: ARM maps repacked into URP metallic/smoothness
+maps (`Art/Textures/Packed/*_ms.png`); textures tinted in materials.
+
+| Asset group | Count | Local path | Used by |
+|---|---|---|---|
+| Terrain textures (leafy_grass, forest_leaves_02, sand_01, damp_beach_sand, aerial_rocks_02, brown_mud_02, snow_02, coast_sand_05) | 8 | ThirdParty/PolyHaven/Textures | `M_Terrain` (FromNothing/TerrainPBR) |
+| Construction & industrial textures (planks, weathered planks, rough wood, pine bark, thatch, stone wall, brick, leather, clay tiles, steel plates, painted metal, corrugated iron, rusty metal, concrete, rubber) | 16 | ThirdParty/PolyHaven/Textures | `Art/Materials/PBR/M_PBR_*` |
+
+Kenney Factory Kit `colormap.png` is re-graded (colours only) into `Art/Textures/Packed/kenney_factory_industrial.png`
+(CC0 allows modification).
+
 ## Missing packs (manual download required)
 Download from the URL, verify the bundled licence, extract into the listed folder (Unity imports automatically):
 

@@ -175,7 +175,7 @@ namespace FromNothing.Game
                 view.Job = Task.Run(() =>
                 {
                     var data = gen.GenerateChunk(c);
-                    return (data, ChunkMeshBuilder.Build(data));
+                    return (data, ChunkMeshBuilder.Build(data, 1, gen.SurfaceHeight));
                 });
                 _chunks[c] = view;
                 _runningJobs++;
@@ -215,6 +215,8 @@ namespace FromNothing.Game
             mesh.SetVertices(arrays.Vertices);
             mesh.SetNormals(arrays.Normals);
             mesh.SetColors(arrays.Colors);
+            mesh.SetUVs(0, arrays.Weights0);
+            mesh.SetUVs(1, arrays.Weights1);
             mesh.SetIndices(arrays.Indices, MeshTopology.Triangles, 0);
             mesh.RecalculateBounds();
             v.Mesh = mesh;

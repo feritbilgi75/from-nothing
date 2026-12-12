@@ -3,6 +3,7 @@ using System.Linq;
 using FromNothing.Core;
 using FromNothing.World;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace FromNothing.Tests
 {
@@ -115,13 +116,37 @@ namespace FromNothing.Tests
         {
             var c = Gen(5).GenerateChunk(new ChunkCoord(16, 16));
             var mesh = ChunkMeshBuilder.Build(c);
-            Assert.AreEqual(c.Resolution * c.Resolution * 6, mesh.Vertices.Length);
+            Assert.AreEqual((c.Resolution + 1) * (c.Resolution + 1), mesh.Vertices.Length);
+            Assert.AreEqual(c.Resolution * c.Resolution * 6, mesh.Indices.Length);
             // Centroid of every 37th triangle must lie on the interpolated surface.
-            for (int t = 0; t < mesh.Vertices.Length / 3; t += 37)
+            for (int t = 0; t < mesh.Indices.Length / 3; t += 37)
             {
-                var a = mesh.Vertices[t * 3]; var b = mesh.Vertices[t * 3 + 1]; var d = mesh.Vertices[t * 3 + 2];
+                var a = mesh.Vertices[mesh.Indices[t * 3]]; var b = mesh.Vertices[mesh.Indices[t * 3 + 1]]; var d = mesh.Vertices[mesh.Indices[t * 3 + 2]];
                 var centroid = (a + b + d) / 3f;
                 Assert.AreEqual(centroid.y, WorldGenerator.InterpolateGrid(c, centroid.x, centroid.z), 0.001f);
+            }
+            // Material weights are normalised.
+            for (int v = 0; v < mesh.Vertices.Length; v += 53)
+            {
+                float sum = Vector4.Dot(mesh.Weights0[v], Vector4.one) + Vector4.Dot(mesh.Weights1[v], Vector4.one);
+                Assert.AreEqual(1f, sum, 0.01f);
+            }
+        }
+
+        [Test]
+        public void TerrainNormals_MatchAcrossChunkBorder()
+        {
+            var g = Gen(5);
+            var a = g.GenerateChunk(new ChunkCoord(16, 16));
+            var b = g.GenerateChunk(new ChunkCoord(17, 16));
+            var ma = ChunkMeshBuilder.Build(a, 1, g.SurfaceHeight);
+            var mb = ChunkMeshBuilder.Build(b, 1, g.SurfaceHeight);
+            int side = a.Resolution + 1;
+            for (int j = 0; j < side; j += 7)
+            {
+                var na = ma.Normals[j * side + a.Resolution];
+                var nb = mb.Normals[j * side];
+                Assert.Less(Vector3.Angle(na, nb), 0.5f, $"row {j}");
             }
         }
 

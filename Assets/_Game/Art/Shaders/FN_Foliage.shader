@@ -1,0 +1,208 @@
+// From Nothing - foliage cards: alpha-clipped CC0 leaf textures, wind sway, soft translucency, spherical
+// (crown-shaped) normals baked into the mesh by TreeGenerator so a tree reads as one lit volume, URP PBR lighting.
+Shader "FromNothing/Foliage"
+{
+    Properties
+    {
+        _BaseMap ("Leaves (RGBA, alpha = coverage)", 2D) = "white" {}
+        _BaseColor ("Tint", Color) = (1,1,1,1)
+        _Cutoff ("Alpha Cutoff", Range(0,1)) = 0.45
+        _Smoothness ("Smoothness", Range(0,1)) = 0.25
+        _Translucency ("Translucency", Range(0,2)) = 0.55
+        _TranslucencyColor ("Translucency Color", Color) = (0.75, 0.9, 0.35, 1)
+        _WindStrength ("Wind Strength", Range(0,6)) = 0.06
+        _WindSpeed ("Wind Speed", Range(0,5)) = 1.3
+        _WindScale ("Wind Phase Scale", Range(0,4)) = 1
+        _Flutter ("Leaf Flutter", Range(0,0.2)) = 0.04
+    }
+
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+    CBUFFER_START(UnityPerMaterial)
+        float4 _BaseMap_ST;
+        half4 _BaseColor, _TranslucencyColor;
+        half _Cutoff, _Smoothness, _Translucency, _WindStrength, _WindSpeed, _WindScale, _Flutter;
+    CBUFFER_END
+    float4 _FN_GlobalWind;
+
+    // Trunk-relative sway (grows with height) + per-card flutter keyed on vertex colour.r (card phase).
+    float3 FoliageWind(float3 positionOS, float3 positionWS, float phaseSeed)
+    {
+        float globalMul = (_FN_GlobalWind.w > 0.0) ? _FN_GlobalWind.w : 1.0;
+        float2 dir = (dot(_FN_GlobalWind.xz, _FN_GlobalWind.xz) > 0.0001) ? normalize(_FN_GlobalWind.xz) : float2(0.8, 0.6);
+        float h = max(0.0, positionOS.y);
+        float t = _Time.y * _WindSpeed;
+        float objPhase = dot(UNITY_MATRIX_M._m03_m23, float2(0.13, 0.09)) * _WindScale;
+        float sway = (sin(t + objPhase) * 0.7 + sin(t * 2.1 + objPhase * 1.3) * 0.3) * _WindStrength * globalMul * h * h * 0.02;
+        positionWS.xz += dir * sway;
+        float fl = sin(t * 6.0 + phaseSeed * 40.0 + dot(positionWS, float3(1.7, 2.3, 1.1))) * _Flutter * globalMul;
+        positionWS += float3(fl, fl * 0.6, -fl * 0.8);
+        return positionWS;
+    }
+    ENDHLSL
+
+    SubShader
+    {
+        Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" "RenderPipeline"="UniversalPipeline" }
+        Cull Off
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
+            AlphaToMask On
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #pragma multi_compile_fog
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; float3 normalWS : TEXCOORD1;
+                float2 uv : TEXCOORD2; half4 color : TEXCOORD3; half fogFactor : TEXCOORD4;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
+
+            Varyings Vert(Attributes v)
+            {
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
+                float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r);
+                o.positionWS = ws;
+                o.positionCS = TransformWorldToHClip(ws);
+                o.normalWS = TransformObjectToWorldNormal(v.normalOS);
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                o.color = v.color;
+                o.fogFactor = ComputeFogFactor(o.positionCS.z);
+                return o;
+            }
+
+            half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
+            {
+                UNITY_SETUP_INSTANCE_ID(i);
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
+                clip(tex.a - _Cutoff);
+                // colour.g = inner-crown darkening (self occlusion), colour.b = hue variation
+                half3 albedo = tex.rgb * _BaseColor.rgb * lerp(0.55h, 1.0h, i.color.g);
+                albedo *= lerp(half3(0.92, 1.0, 0.86), half3(1.08, 1.0, 1.05), i.color.b);
+                half3 n = normalize(i.normalWS);
+
+                InputData inputData = (InputData)0;
+                inputData.positionWS = i.positionWS;
+                inputData.positionCS = i.positionCS;
+                inputData.normalWS = n;
+                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
+                inputData.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
+                inputData.fogCoord = i.fogFactor;
+                inputData.bakedGI = SampleSH(n);
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
+                inputData.shadowMask = half4(1, 1, 1, 1);
+
+                SurfaceData s = (SurfaceData)0;
+                s.albedo = albedo;
+                s.smoothness = _Smoothness;
+                s.occlusion = lerp(0.6h, 1.0h, i.color.g);
+                s.alpha = 1;
+                s.normalTS = half3(0, 0, 1);
+                half4 c = UniversalFragmentPBR(inputData, s);
+
+                // Light through the leaves when looking toward the sun.
+                Light main = GetMainLight(inputData.shadowCoord);
+                half back = pow(saturate(dot(inputData.viewDirectionWS, -main.direction)), 4.0h);
+                half wrap = saturate(dot(-n, main.direction) * 0.5h + 0.5h);
+                c.rgb += albedo * _TranslucencyColor.rgb * main.color * main.shadowAttenuation * (back + wrap * 0.25h) * _Translucency;
+
+                c.rgb = MixFog(c.rgb, i.fogFactor);
+                return half4(c.rgb, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On ZTest LEqual ColorMask 0
+
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex SVert
+            #pragma fragment SFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection; float3 _LightPosition;
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            V SVert(A v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                V o;
+                float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r);
+                float3 nws = TransformObjectToWorldNormal(v.normalOS);
+                #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                    float3 lightDir = normalize(_LightPosition - ws);
+                #else
+                    float3 lightDir = _LightDirection;
+                #endif
+                float4 cs = TransformWorldToHClip(ApplyShadowBias(ws, nws, lightDir));
+                #if UNITY_REVERSED_Z
+                    cs.z = min(cs.z, UNITY_NEAR_CLIP_VALUE);
+                #else
+                    cs.z = max(cs.z, UNITY_NEAR_CLIP_VALUE);
+                #endif
+                o.positionCS = cs;
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+            half4 SFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex DVert
+            #pragma fragment DFrag
+            #pragma multi_compile_instancing
+            struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            V DVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
+            half DFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode"="DepthNormals" }
+            ZWrite On
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex NVert
+            #pragma fragment NFrag
+            #pragma multi_compile_instancing
+            struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
+            V NVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
+            half4 NFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return half4(NormalizeNormalPerPixel(i.n), 0); }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}
