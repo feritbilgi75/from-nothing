@@ -92,12 +92,23 @@ namespace FromNothing.Game
                 var b = db.Buildables[i];
                 if (b == null) continue;
                 bool makesThings = !string.IsNullOrEmpty(b.Machine.RecipeCategory);
-                if (b.Category != BuildCategory.Station && b.Category != BuildCategory.Storage && !makesThings) continue;
                 all.Add(new BookEntry
                 {
                     Kind = BookKind.Build, Index = i, Age = AgeOf(b.RequiredTech), Locked = !Unlocked(b.RequiredTech), LockedBy = TechName(b.RequiredTech),
-                    Where = b.Category == BuildCategory.Station ? "Build, place it, then craft on it" : makesThings ? "Build & place · machine" : "Build & place · storage",
+                    Where = BuildWhere(b, makesThings),
                 });
+            }
+
+            string BuildWhere(BuildableDefinition b, bool makesThings)
+            {
+                if (b.Category == BuildCategory.Station) return "Build, place it, then craft on it";
+                string power = b.Mechanical == MechanicalRole.Generator ? $" · makes {b.MechanicalPower:0} kW shaft power"
+                    : b.Mechanical == MechanicalRole.Consumer ? $" · needs {b.MechanicalPower:0} kW shaft power"
+                    : b.Mechanical == MechanicalRole.Shaft || b.Mechanical == MechanicalRole.Gearbox ? " · carries shaft power"
+                    : b.Electrical == ElectricalRole.Generator ? $" · makes {b.ElectricalPower:0} kW electricity"
+                    : b.Electrical == ElectricalRole.Consumer ? $" · needs {b.ElectricalPower:0} kW electricity" : "";
+                string kind = makesThings ? "machine" : b.Category == BuildCategory.Storage ? "storage" : b.Category.ToString().ToLowerInvariant();
+                return $"Build & place · {kind}{power}";
             }
 
             // Inside an age: available first; then hand crafts, things to build, station/machine products.

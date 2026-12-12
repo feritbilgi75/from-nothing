@@ -35,3 +35,6 @@ sysinfo.txt
 # Local saves / test output
 /Saves/
 /TestResults*.xml
+
+# Downloaded source archives (Tools/AssetPipeline)
+/AssetCache/

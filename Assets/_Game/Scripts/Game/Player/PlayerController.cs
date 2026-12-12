@@ -192,6 +192,9 @@ namespace FromNothing.Game
             if (menu) return;
             if (Builder.Active)
             {
+                // Holding X also picks things up while a build piece is selected.
+                Builder.TickDeconstruct(Camera, Net, _input.Deconstruct.IsPressed(), dt);
+                if (Builder.DeconstructTarget != null) return;
                 Builder.Tick(Camera, Net, _input.Primary.WasPressedThisFrame(), _input.Rotate.WasPressedThisFrame());
                 if (_input.Secondary.WasPressedThisFrame()) Builder.Cancel();
                 return;

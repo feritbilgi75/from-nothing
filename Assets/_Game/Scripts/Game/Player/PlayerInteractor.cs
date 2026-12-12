@@ -130,8 +130,14 @@ namespace FromNothing.Game
                 if (ev != null)
                 {
                     EntityTarget = ev;
-                    PromptKey = "E";
-                    Prompt = IsDrinkSource(ev) ? $"Drink from {ev.Entity.Def.DisplayName}" : $"Open {ev.Entity.Def.DisplayName}";
+                    var d = ev.Entity.Def;
+                    bool opens = IsDrinkSource(ev) || d.HasInventory || d.IsController || d.IsMonitor || d.Transport == FromNothing.Items.TransportRole.Filter || d.Transport == FromNothing.Items.TransportRole.Inserter;
+                    if (opens)
+                    {
+                        PromptKey = "E";
+                        Prompt = (IsDrinkSource(ev) ? $"Drink from {d.DisplayName}" : $"Open {d.DisplayName}") + "  ·  hold X to pick up";
+                    }
+                    else { PromptKey = "X"; Prompt = $"Hold to pick up {d.DisplayName}"; }
                     return;
                 }
                 var view = hit.distance <= Reach ? hit.collider.GetComponentInParent<FeatureView>() : null;

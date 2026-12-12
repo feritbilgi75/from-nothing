@@ -232,6 +232,10 @@ namespace FromNothing.Game
 
             if (e.Def.IsController) BuildRuleEditor(e);
 
+            // Pick the piece back up: refunds its cost and returns what is inside.
+            ulong pickId = e.Id;
+            MakeButton(_inspectBody, "Pick up (refund materials) · or hold X while looking at it", () => { _player.Net.RequestRemove(pickId); CloseAllPanels(); });
+
             var toggle = Add(_inspectBody, new Toggle("Enabled") { value = e.Enabled }, "fn-toggle");
             toggle.RegisterValueChangedCallback(ev => _player.Net.RequestSetEnabled(ev.newValue));
             if (automationFrom >= 0)
@@ -439,8 +443,8 @@ namespace FromNothing.Game
             _clock.text = $"Day {(int)(Context.WorldTime / GameContext.DayLengthSeconds) + 1}  ·  {minutes / 60:00}:{minutes % 60:00}  ·  Age {Context.Progression?.CurrentAge ?? 1}";
             var b = _player.Builder;
             string hint = null;
-            if (b.Active) hint = b.Valid ? $"Placing {b.Selected.DisplayName} — LMB place · R rotate · RMB cancel" : $"{b.Selected.DisplayName}: {b.Reason}";
-            else if (b.DeconstructTarget != null) hint = $"Deconstructing {b.DeconstructTarget.Entity.Def.DisplayName}… {b.DeconstructProgress:P0}";
+            if (b.DeconstructTarget != null) hint = $"Picking up {b.DeconstructTarget.Entity.Def.DisplayName}… {b.DeconstructProgress:P0}";
+            else if (b.Active) hint = b.Valid ? $"Placing {b.Selected.DisplayName} — LMB place · R rotate · RMB cancel · hold X to pick up" : $"{b.Selected.DisplayName}: {b.Reason}";
             else if (_player.Interactor.FishingState != null) hint = _player.Interactor.FishingState;
             _hint.text = hint ?? "";
             Toggle(_hint, hint != null);
