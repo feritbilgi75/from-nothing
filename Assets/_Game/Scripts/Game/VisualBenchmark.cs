@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using FromNothing.Core;
 using FromNothing.World;
 using Unity.Profiling;
 using UnityEngine;
@@ -57,6 +58,11 @@ namespace FromNothing.Game
             SetClearWeather(true);
             var views = FindViews(ctx.Generator, ctx.SpawnPoint);
             _log.AppendLine($"# Visual benchmark {_label} seed {_seed} (generator v{ctx.Generator.Settings.GeneratorVersion})");
+            var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            var camData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(PlayerNetwork.Local.Controller.Camera);
+            _log.AppendLine($"Render target {_width}x{_height}, render scale {(urp != null ? urp.renderScale : 1f)}, AA {camData.antialiasing}/{camData.antialiasingQuality}, " +
+                            $"FOV {PlayerNetwork.Local.Controller.Camera.fieldOfView:F0}, preset {GraphicsQuality.Preset}, weather forced clear, editor Play Mode on {SystemInfo.graphicsDeviceName}.");
+            _log.AppendLine();
             _log.AppendLine("| view | position | yaw/pitch | time | avg ms | p95 ms | draw calls | setpass | batches |");
             _log.AppendLine("|---|---|---|---|---|---|---|---|---|");
             var pl = PlayerNetwork.Local.Controller;
@@ -75,6 +81,9 @@ namespace FromNothing.Game
                     pl.Motor.Teleport(v.Position);
                     pl.SetLook(v.Yaw, v.Pitch);
                     yield return new WaitForSecondsRealtime(1.5f);
+                    if (v.Name == "animal") AimAtNearestAnimal(pl, v.Position);
+                    else pl.SetLook(v.Yaw, v.Pitch);
+                    yield return null;
                     var perf = new List<float>();
                     using var dc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
                     using var sp = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
@@ -109,6 +118,21 @@ namespace FromNothing.Game
             // Leave Play Mode as soon as the run is written: scripts must never be edited while Play is running.
             if (StopPlayWhenDone) UnityEditor.EditorApplication.isPlaying = false;
 #endif
+        }
+
+        private static void AimAtNearestAnimal(PlayerController pl, Vector3 from)
+        {
+            FeatureView best = null; float bd = 60f * 60f;
+            foreach (var fv in FindObjectsByType<FeatureView>(FindObjectsInactive.Exclude))
+            {
+                if (fv.Feature.Kind != FeatureKind.WildAnimal) continue;
+                float d = (fv.transform.position - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = fv; }
+            }
+            if (best == null) return;
+            var dir = best.transform.position - pl.Camera.transform.position;
+            float pitch = -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg;
+            pl.SetLook(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, pitch);
         }
 
         /// <summary>Sets the replicated clock so the given time of day is reached (host only).</summary>
@@ -218,6 +242,29 @@ namespace FromNothing.Game
             {
                 var d = spawn - bestP;
                 views.Add(new View { Name = "elevated", Position = Ground(gen, bestP), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 9f });
+            }
+
+            // Animal encounter: nearest generated wild animal, viewed from ~8 m (re-aimed at capture time).
+            {
+                float bestD = float.MaxValue; Vector3 a = Vector3.zero;
+                var cc = ChunkCoord.FromWorld(spawn.x, spawn.z, gen.Settings.ChunkSize);
+                for (int dz = -2; dz <= 2; dz++)
+                for (int dx = -2; dx <= 2; dx++)
+                {
+                    var c = new ChunkCoord(cc.X + dx, cc.Z + dz);
+                    if (!gen.IsChunkInWorld(c)) continue;
+                    foreach (var f in gen.GenerateFeatures(c, FeatureKind.WildAnimal))
+                    {
+                        float d = (f.Position - spawn).sqrMagnitude;
+                        if (d < bestD) { bestD = d; a = f.Position; }
+                    }
+                }
+                if (bestD < float.MaxValue)
+                {
+                    var p = a + new Vector3(6f, 0, 5f);
+                    var d = a - p;
+                    views.Add(new View { Name = "animal", Position = Ground(gen, p), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 6f });
+                }
             }
 
             // Spawn / settlement area.

@@ -25,11 +25,11 @@ namespace FromNothing.EditorTools
 
         // ------------------------------------------------------------------ public entry points
 
-        public static (Mesh mesh, Material[] mats) Tree(Species s, int variant)
+        public static (Mesh mesh, Material[] mats) Tree(Species s, int variant, int lod = 0)
         {
             EnsureAssets();
             var rng = new System.Random(1000 * (int)s + variant * 7919 + 17);
-            var b = new TreeMesh();
+            var b = new TreeMesh { Lod = lod };
             switch (s)
             {
                 case Species.Broadleaf: Broadleaf(b, rng, false); break;
@@ -42,9 +42,10 @@ namespace FromNothing.EditorTools
                 case Species.Bush: case Species.BerryBush: case Species.BerryBushPicked: Bush(b, rng, variant); break;
                 case Species.Flower: FlowerTuft(b, rng, variant); break;
             }
-            var mesh = b.Build($"Tree_{s}_{variant + 1}");
+            string meshName = lod == 0 ? $"Tree_{s}_{variant + 1}" : $"Tree_{s}_{variant + 1}_LOD{lod}";
+            var mesh = b.Build(meshName);
             EnsureDir(OutMesh);
-            string path = $"{OutMesh}/Tree_{s}_{variant + 1}.asset";
+            string path = $"{OutMesh}/{meshName}.asset";
             var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (existing != null) { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); mesh = existing; }
             else AssetDatabase.CreateAsset(mesh, path);
@@ -86,7 +87,7 @@ namespace FromNothing.EditorTools
             Vector3 crown = new Vector3(trunk[segs].x, height * (birch ? 0.66f : 0.68f), trunk[segs].z);
             float crownR = birch ? height * 0.22f : height * 0.36f;
 
-            int limbs = birch ? r.Next(6, 9) : r.Next(4, 7);
+            int limbs = birch ? r.Next(7, 10) : r.Next(5, 8);
             for (int i = 0; i < limbs; i++)
             {
                 float t0 = birch ? R(r, 0.35f, 0.9f) : R(r, 0.65f, 1f);
@@ -106,19 +107,29 @@ namespace FromNothing.EditorTools
                     Vector3 sp = Vector3.Lerp(limb.start, limb.end, st);
                     var sdir = Quaternion.AngleAxis(R(r, -55f, 55f), Vector3.up) * Quaternion.AngleAxis(R(r, -25f, 25f), Vector3.Cross(limb.dir, Vector3.up).normalized) * limb.dir;
                     var sub = Branch(m, r, sp, sdir, len * R(r, 0.45f, 0.65f), rr * 0.5f, 4, birch ? -0.35f : 0.05f);
-                    Clump(m, r, sub.end, crown, crownR, birch ? R(r, 1.6f, 2.1f) : R(r, 2.6f, 3.3f), birch);
-                    Clump(m, r, Vector3.Lerp(sub.start, sub.end, 0.5f), crown, crownR, birch ? R(r, 1.4f, 1.8f) : R(r, 2.2f, 2.9f), birch);
+                    // Third order: short twigs carrying small leaf clusters (natural, broken-up crown edge).
+                    int twigs = birch ? 3 : 4;
+                    for (int q = 0; q < twigs; q++)
+                    {
+                        Vector3 tp = Vector3.Lerp(sub.start, sub.end, R(r, 0.3f, 1f));
+                        var tdir = (Quaternion.AngleAxis(R(r, -70f, 70f), Vector3.up) * sub.dir + Vector3.up * R(r, -0.1f, 0.5f)).normalized;
+                        var tw = Branch(m, r, tp, tdir, len * R(r, 0.18f, 0.3f), rr * 0.22f, 3, birch ? -0.5f : 0.1f, 2);
+                        Clump(m, r, tw.end, crown, crownR, birch ? R(r, 0.7f, 0.95f) : R(r, 0.95f, 1.3f), birch);
+                        Clump(m, r, Vector3.Lerp(tw.start, tw.end, 0.5f), crown, crownR, birch ? R(r, 0.6f, 0.85f) : R(r, 0.85f, 1.15f), birch);
+                    }
+                    Clump(m, r, sub.end, crown, crownR, birch ? R(r, 0.8f, 1.05f) : R(r, 1.1f, 1.45f), birch);
+                    Clump(m, r, Vector3.Lerp(sub.start, sub.end, 0.5f), crown, crownR, birch ? R(r, 0.7f, 0.95f) : R(r, 1.0f, 1.3f), birch);
                 }
-                Clump(m, r, limb.end, crown, crownR, birch ? R(r, 1.7f, 2.3f) : R(r, 2.8f, 3.5f), birch);
-                Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.6f), crown, crownR, birch ? R(r, 1.5f, 1.9f) : R(r, 2.4f, 3.1f), birch);
-                Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.85f) + Vector3.up * 0.6f, crown, crownR, birch ? R(r, 1.4f, 1.8f) : R(r, 2.4f, 3.0f), birch);
+                Clump(m, r, limb.end, crown, crownR, birch ? R(r, 0.85f, 1.1f) : R(r, 1.2f, 1.5f), birch);
+                Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.6f), crown, crownR, birch ? R(r, 0.75f, 1.0f) : R(r, 1.05f, 1.35f), birch);
+                Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.85f) + Vector3.up * 0.4f, crown, crownR, birch ? R(r, 0.75f, 1.0f) : R(r, 1.05f, 1.35f), birch);
             }
-            // fill the crown top / centre
-            int fill = birch ? 8 : 12;
+            // fill the crown top / centre with many small clusters (gaps between them let light and sky through)
+            int fill = birch ? 22 : 34;
             for (int i = 0; i < fill; i++)
             {
-                var p = crown + Vector3.Scale(Random3(r), new Vector3(crownR * 0.6f, crownR * (birch ? 1.2f : 0.55f), crownR * 0.6f)) + Vector3.up * crownR * 0.25f;
-                Clump(m, r, p, crown, crownR, birch ? R(r, 1.6f, 2.0f) : R(r, 2.8f, 3.6f), birch);
+                var p = crown + Vector3.Scale(Random3(r), new Vector3(crownR * 0.75f, crownR * (birch ? 1.25f : 0.62f), crownR * 0.75f)) + Vector3.up * crownR * 0.25f;
+                Clump(m, r, p, crown, crownR, birch ? R(r, 0.75f, 1.0f) : R(r, 1.05f, 1.4f), birch);
             }
         }
 
@@ -192,7 +203,7 @@ namespace FromNothing.EditorTools
                     var start = new Vector3(trunk[0].x, y, trunk[0].z);
                     var br = Branch(m, r, start, dir, len, Mathf.Lerp(0.06f, 0.02f, t), 3, -0.18f, 2);
                     // sprig cards along the branch, pointing outward
-                    int cards = Mathf.Max(1, Mathf.RoundToInt(len / 0.6f));
+                    int cards = Mathf.Max(2, Mathf.RoundToInt(len / 0.4f));
                     for (int c = 0; c < cards; c++)
                     {
                         float ct = (c + 0.6f) / cards;
@@ -200,7 +211,7 @@ namespace FromNothing.EditorTools
                         var outDir = br.dir;
                         var side = Vector3.Cross(Vector3.up, outDir).normalized;
                         var tilt = Quaternion.AngleAxis(R(r, -25f, 25f), outDir);
-                        float s = Mathf.Lerp(2.3f, 1.2f, t) * R(r, 0.85f, 1.15f);
+                        float s = Mathf.Lerp(1.55f, 0.85f, t) * R(r, 0.85f, 1.15f);
                         var rect = FirRects[r.Next(FirRects.Length)];
                         m.Card(pos + outDir * s * 0.15f, tilt * side, outDir, s * 1.2f, s * 1.1f, rect, crown, crownR, (float)r.NextDouble(), (float)r.NextDouble(), bottomAnchored: true);
                         // crossed, steeper second card for volume
@@ -691,8 +702,18 @@ namespace FromNothing.EditorTools
             private readonly List<int> _leaves = new List<int>();
 
             /// <summary>Smooth tapered tube along a polyline. UV: u around (repeats), v along length / vScale metres.</summary>
+            /// <summary>0 = full detail, 1 = far LOD: every other leaf card (1.4x larger), half the tube sides, no twigs.
+            /// The RNG sequence is unchanged, so the LOD keeps the same silhouette.</summary>
+            public int Lod;
+            private int _cardCounter;
+
             public void Tube(List<Vector3> pts, List<float> radii, int sides, float uRepeat, float vScale, bool cap = true)
             {
+                if (Lod == 1)
+                {
+                    if (radii.Count > 0 && radii[0] < 0.035f) return;
+                    sides = Mathf.Max(3, sides / 2 + 1);
+                }
                 int start = _v.Count;
                 float acc = 0f;
                 Vector3 prevSide = Vector3.right;
@@ -753,6 +774,11 @@ namespace FromNothing.EditorTools
             /// colour: r = wind phase, g = exposure (0 inner .. 1 outer), b = hue variation.</summary>
             public void Card(Vector3 centre, Vector3 right, Vector3 up, float w, float h, UvRect uv, Vector3 crown, float crownR, float phase, float hue, bool bottomAnchored = false)
             {
+                if (Lod == 1)
+                {
+                    if ((_cardCounter++ & 1) == 1) return;
+                    w *= 1.4f; h *= 1.4f;
+                }
                 right.Normalize(); up.Normalize();
                 Vector3 origin = bottomAnchored ? centre : centre - up * h * 0.5f;
                 Vector3[] p =

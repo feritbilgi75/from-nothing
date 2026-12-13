@@ -11,7 +11,7 @@ and on every change. Purely visual: gameplay, networking and saves never read th
 | Cascades (splits) | 2 (25 %) | 3 (12 / 38 %) | 4 (6.7 / 20 / 47 %) | 4 (5 / 16 / 42 %) |
 | Soft shadow quality | Low | Medium | High | High |
 | SSAO | off | on | on | on |
-| Near ground-cover spacing / distance | off | 1.7 m / 42 m | 1.15 m / 60 m | 0.85 m / 80 m |
+| Blade ground-cover spacing / distance | off (card tufts) | 1.3 m / 42 m | 0.9 m / 60 m | 0.72 m / 80 m |
 | Generated grass & flowers (features) draw distance | 70 m | 95 m | 110 m | 140 m |
 | Water | simple (no refraction) | full | full | full |
 
@@ -29,7 +29,7 @@ Turning AO off overrides the preset.
 
 ## Not implemented (honest list)
 
-* Volumetric light / sun shafts: not implemented. No Ultra-only volumetric effect exists yet.
+* Sun shafts are screen-space only (High/Ultra); no volumetric fog.
 * Planar or screen-space reflections: not implemented; water reflects the analytic sky only (no terrain or buildings
   in reflections).
 * Render scale / dynamic resolution: unchanged (1.0).

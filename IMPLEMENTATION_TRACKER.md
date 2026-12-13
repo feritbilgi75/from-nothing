@@ -87,3 +87,18 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Graphics presets + pause-menu options | Implemented | compiles; UI not clicked through in Play |
 | EditMode regression | Tested | 62/62 pass |
 | Multiplayer / standalone build after overhaul | Not started | — |
+
+## Update 2026-12-14 — Environmental Fidelity 3.0 (ENVIRONMENTAL_FIDELITY_3.md)
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Baseline captures incl. animal view, render settings recorded | Verified | Docs/Benchmarks/fid_base |
+| Layered blade-grass ground cover (short/medium/tall/reeds, pebbles, twigs) | Verified | fid_after captures (meadow, forest, animal) |
+| Soil exposure linked to grass field | Implemented | visible as soil patches; not isolated in a dedicated capture |
+| Building-footprint masking of decor | Implemented | code path shared with previous pass; not yet checked with a real building in Play |
+| Tree geometry (twigs, smaller leaf clusters) + LOD1 | Verified | captures; prefab triangle counts logged |
+| Far-terrain slope/altitude rock, rock strata | Implemented | subtle in benchmark views |
+| Animal materials (bark-material bug fixed) | Verified | prefab material list; animal capture |
+| Realistic animal replacement | Blocked | ASSET_REPLACEMENT_TRACKER.md |
+| Water glint calibration | Implemented | — |
+| EditMode regression | Tested | 62/62 |
+| Unattended benchmark queue (BenchmarkLauncher) | Verified | used for all EF3 captures |

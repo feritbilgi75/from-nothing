@@ -33,6 +33,10 @@ namespace FromNothing.Game
             public readonly List<Matrix4x4[]> Arrays = new List<Matrix4x4[]>();
             /// <summary>Dense near-field ground cover tile (own bounds, short draw distance, shrink fade).</summary>
             public bool Near;
+            /// <summary>Small ground details (pebbles, twigs): shorter draw distance.</summary>
+            public bool Detail;
+            /// <summary>Cheaper mesh used beyond the near-LOD distance (grass patches).</summary>
+            public Mesh FarMesh;
             public Bounds Bounds;
         }
 
@@ -129,7 +133,21 @@ namespace FromNothing.Game
                 {
                     float hl = h[j * n + Mathf.Max(0, i - 1)], hr = h[j * n + Mathf.Min(n - 1, i + 1)];
                     float hd = h[Mathf.Max(0, j - 1) * n + i], hu = h[Mathf.Min(n - 1, j + 1) * n + i];
-                    nn[j * n + i] = new Vector3(hl - hr, 2f * FarStep, hd - hu).normalized;
+                    var nv = new Vector3(hl - hr, 2f * FarStep, hd - hu).normalized;
+                    nn[j * n + i] = nv;
+                    // Distant mountains: steep faces and high ground expose rock instead of a smooth green skin.
+                    int k2 = j * n + i;
+                    if (w1[k2].w < 0.5f)
+                    {
+                        float rockF = Mathf.Clamp01((0.86f - nv.y) / 0.16f);
+                        rockF = Mathf.Max(rockF, Mathf.Clamp01((h[k2] - 110f) / 90f) * 0.7f);
+                        if (rockF > 0f)
+                        {
+                            var a0 = w0[k2] * (1f - rockF); var a1 = w1[k2] * (1f - rockF);
+                            a1.x += rockF;
+                            w0[k2] = a0; w1[k2] = a1;
+                        }
+                    }
                 }
                 var t = new int[(n - 1) * (n - 1) * 6]; int q = 0;
                 for (int j = 0; j < n - 1; j++)
@@ -549,6 +567,8 @@ namespace FromNothing.Game
             foreach (var f in v.Data.Features)
             {
                 if (!f.IsDecor) continue;
+                // The layered blade grass replaces the old card tufts (decor only: no gameplay or save effect).
+                if (f.Kind == FeatureKind.Grass && GraphicsQuality.Current.GroundCoverSpacing > 0f && GrassMaterial != null) continue;
                 if (blocked != null && blocked.Contains(CellKey(Mathf.FloorToInt(f.Position.x), Mathf.FloorToInt(f.Position.z)))) continue;
                 var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
                 if (entry == null || entry.Prefabs.Length == 0) continue;
@@ -631,16 +651,15 @@ namespace FromNothing.Game
             if (_chunks.TryGetValue(c, out var v) && v.Built && v.Data != null) BuildDecor(v);
         }
 
-        /// <summary>Deterministic jittered-grid grass/flowers driven by the chunk's biome, woodland and moisture
-        /// fields; skips water, steep ground and buildings. No GameObjects or colliders: GPU instancing in 32 m tiles
-        /// drawn only near the camera (distance from GraphicsQuality), shrinking out at the edge.</summary>
+        /// <summary>Layered ground cover (VEGETATION_ARCHITECTURE.md): blade-geometry grass in four height classes
+        /// (short sward incl. 3-8 cm micro blades, medium, tall clusters, reeds), plus pebbles and twigs. Density comes
+        /// from the chunk's biome, woodland, moisture, slope and water fields and from the shared ground-cover field
+        /// (FN_GroundCover.hlsl), so bare soil in the terrain shader and gaps in the grass coincide. Skips water, steep
+        /// ground and building footprints. No GameObjects or colliders: GPU instancing in 32 m tiles with a far LOD.</summary>
         private void BuildGroundCover(ChunkView v, HashSet<long> blocked)
         {
             float spacing = GraphicsQuality.Current.GroundCoverSpacing;
-            if (spacing <= 0f) return;
-            var grassE = _ctx.Database.Visuals.Find(FeatureKind.Grass, -1);
-            var flowerE = _ctx.Database.Visuals.Find(FeatureKind.Flower, -1);
-            if (grassE == null || grassE.Prefabs.Length == 0) return;
+            if (spacing <= 0f || GrassMaterial == null) return;
             var d = v.Data;
             int res = d.Resolution;
             float cell = d.CellSize, size = res * cell;
@@ -648,13 +667,17 @@ namespace FromNothing.Game
             float tileSize = size / tiles;
             int per = Mathf.Max(1, Mathf.FloorToInt(tileSize / spacing));
             float step = tileSize / per;
-            float sea = 0f;
             ulong seed = _gen.Settings.Seed;
-            var groups = new Dictionary<GameObject, List<Matrix4x4>>();
+            var lists = new List<Matrix4x4>[GroundCoverMeshes.KindCount];
+            for (int k = 0; k < lists.Length; k++) lists[k] = new List<Matrix4x4>();
+            var pebbles = new List<Matrix4x4>(); var twigs = new List<Matrix4x4>();
+            var flowerE = _ctx.Database.Visuals.Find(FeatureKind.Flower, -1);
+            var flowers = new Dictionary<GameObject, List<Matrix4x4>>();
             for (int ty = 0; ty < tiles; ty++)
             for (int tx = 0; tx < tiles; tx++)
             {
-                groups.Clear();
+                foreach (var l in lists) l.Clear();
+                pebbles.Clear(); twigs.Clear(); flowers.Clear();
                 float minY = float.MaxValue, maxY = float.MinValue;
                 for (int j = 0; j < per; j++)
                 for (int i = 0; i < per; i++)
@@ -663,66 +686,127 @@ namespace FromNothing.Game
                     float wx0 = d.Origin.x + lx, wz0 = d.Origin.z + lz;
                     ulong h = FromNothing.Core.StableHash.Combine(seed, 0xC0FE12UL, (ulong)(long)Mathf.FloorToInt(wx0 * 4f), (ulong)(long)Mathf.FloorToInt(wz0 * 4f));
                     float u0 = (h & 0xFFFF) / 65535f, u1 = ((h >> 16) & 0xFFFF) / 65535f, u2 = ((h >> 32) & 0xFFFF) / 65535f, u3 = ((h >> 48) & 0xFFFF) / 65535f;
-                    lx = Mathf.Clamp(lx + (u0 - 0.5f) * step * 0.9f, 0f, size - 0.01f);
-                    lz = Mathf.Clamp(lz + (u1 - 0.5f) * step * 0.9f, 0f, size - 0.01f);
+                    lx = Mathf.Clamp(lx + (u0 - 0.5f) * step * 0.95f, 0f, size - 0.01f);
+                    lz = Mathf.Clamp(lz + (u1 - 0.5f) * step * 0.95f, 0f, size - 0.01f);
                     float fx = lx / cell, fz = lz / cell;
                     int ix = Mathf.Min(res - 1, (int)fx), iz = Mathf.Min(res - 1, (int)fz);
                     float ax = fx - ix, az = fz - iz;
                     int i00 = d.VertexIndex(ix, iz), i10 = d.VertexIndex(ix + 1, iz), i01 = d.VertexIndex(ix, iz + 1), i11 = d.VertexIndex(ix + 1, iz + 1);
                     float h00 = d.Heights[i00], h10 = d.Heights[i10], h01 = d.Heights[i01], h11 = d.Heights[i11];
-                    // Same triangulation as the mesh would need exact height; bilinear is within a few cm on 2 m cells.
-                    float y = Mathf.Lerp(Mathf.Lerp(h00, h10, ax), Mathf.Lerp(h01, h11, ax), az);
+                    // Exact height on the mesh triangle (diagonal 00-11 as in ChunkMeshBuilder) so roots never float.
+                    float y = ax >= az ? h00 + (h10 - h00) * ax + (h11 - h10) * az : h00 + (h01 - h00) * az + (h11 - h01) * ax;
                     float slope = Mathf.Max(Mathf.Abs(h10 - h00), Mathf.Abs(h01 - h00), Mathf.Abs(h11 - h10)) / cell;
-                    if (slope > 0.75f || y < sea + 0.35f) continue;
+                    if (slope > 0.8f || y < 0.3f) continue;
+                    float waterAbove = float.NaN;
                     if (d.Water != null)
                     {
                         float wl = d.Water[i00];
-                        if (!float.IsNaN(wl) && y < wl + 0.25f) continue;
+                        if (!float.IsNaN(wl)) { if (y < wl + 0.15f) continue; waterAbove = y - wl; }
                     }
-                    int near = (ax < 0.5f ? (az < 0.5f ? i00 : i01) : (az < 0.5f ? i10 : i11));
+                    int near = ax < 0.5f ? (az < 0.5f ? i00 : i01) : (az < 0.5f ? i10 : i11);
                     var biome = d.Biomes[near];
                     float forest = d.Forest != null ? d.Forest[near] : 0f;
                     float moist = d.Moisture != null ? d.Moisture[near] : 0.5f;
-                    float dens;
+                    float wx = d.Origin.x + lx, wz = d.Origin.z + lz;
+                    if (blocked != null && blocked.Contains(CellKey(Mathf.FloorToInt(wx), Mathf.FloorToInt(wz)))) continue;
+                    float cover = GroundCoverField.Cover(wx, wz);
+                    float steep = Mathf.Clamp01(1.2f - slope * 1.4f);
+                    // Probabilities per class.
+                    float pShort = 0, pMed = 0, pTall = 0, pReed = 0, pPebble = 0, pTwig = 0;
+                    float tallPatch = GroundCoverField.Noise(wx / 13f + 71.3f, wz / 13f + 9.2f);
                     switch (biome)
                     {
-                        case Biome.Grassland: dens = 0.9f; break;
-                        case Biome.Riverbank: case Biome.Wetland: dens = 0.8f; break;
-                        case Biome.Forest: dens = 0.6f - forest * 0.45f; break;
-                        case Biome.Highland: dens = 0.4f; break;
-                        default: dens = 0f; break;
+                        case Biome.Grassland:
+                            pShort = 0.72f + 0.28f * cover; pMed = 0.12f + 0.4f * cover * moist;
+                            pTall = tallPatch > 0.62f ? (tallPatch - 0.62f) * 2.6f * (0.4f + moist) : 0f;
+                            pPebble = 0.02f; break;
+                        case Biome.Riverbank: case Biome.Wetland:
+                            pShort = 0.5f; pMed = 0.6f; pTall = 0.25f;
+                            pReed = !float.IsNaN(waterAbove) && waterAbove < 1.3f ? 0.75f : (biome == Biome.Wetland ? 0.2f : 0f);
+                            pPebble = 0.04f; break;
+                        case Biome.Forest:
+                            float open = 1f - forest;
+                            pShort = 0.18f + 0.5f * open * cover; pMed = 0.08f + 0.3f * open * cover; pTall = open > 0.5f && tallPatch > 0.7f ? 0.3f : 0f;
+                            pTwig = 0.05f + forest * 0.07f; pPebble = 0.015f; break;
+                        case Biome.Highland:
+                            pShort = 0.35f + 0.35f * cover; pMed = 0.12f; pTall = tallPatch > 0.75f ? 0.25f : 0f; pPebble = 0.08f; break;
+                        case Biome.Beach:
+                            pTall = d.Heights[near] > 2.5f && tallPatch > 0.55f ? 0.18f : 0f; pPebble = 0.02f; break;
+                        case Biome.RockyShore: case Biome.Mountain:
+                            pShort = biome == Biome.Mountain && y < 150f ? 0.15f * cover : 0f; pPebble = 0.12f; break;
                     }
-                    if (dens <= 0f) continue;
-                    float wx = d.Origin.x + lx, wz = d.Origin.z + lz;
-                    // Natural clustering: meadow patches and bare spots; drier ground is sparser.
-                    float patch = Mathf.PerlinNoise(wx / 19f + 31.7f, wz / 19f + 11.3f);
-                    dens *= Mathf.Lerp(0.25f, 1.3f, patch) * Mathf.Lerp(0.7f, 1.1f, moist);
-                    if (u2 > dens) continue;
-                    if (blocked != null && blocked.Contains(CellKey(Mathf.FloorToInt(wx), Mathf.FloorToInt(wz)))) continue;
-                    GameObject prefab;
-                    bool flower = flowerE != null && flowerE.Prefabs.Length > 0 && biome == Biome.Grassland
-                                  && Mathf.PerlinNoise(wx / 37f + 5.1f, wz / 37f + 2.9f) > 0.62f && u3 < 0.18f;
-                    if (flower) prefab = flowerE.Prefabs[(int)(h >> 40) % flowerE.Prefabs.Length];
-                    else prefab = grassE.Prefabs[(int)(h >> 40) % grassE.Prefabs.Length];
-                    if (!groups.TryGetValue(prefab, out var list)) groups[prefab] = list = new List<Matrix4x4>();
-                    var (_, _, local) = DecorMesh(prefab);
-                    float scale = Mathf.Lerp(0.65f, 1.15f, u3) * (flower ? 0.9f : 1f) * (biome == Biome.Forest ? 0.85f : 1f);
-                    list.Add(Matrix4x4.TRS(new Vector3(wx, y - 0.02f, wz), Quaternion.Euler(0, u0 * 360f, 0), Vector3.one * scale) * local);
+                    pShort *= steep; pMed *= steep; pTall *= steep;
+                    var rot = Quaternion.Euler(0, u0 * 360f, 0);
+                    var pos = new Vector3(wx, y - 0.01f, wz);
+                    float roll = u2;
+                    if (pReed > 0 && roll < pReed) { lists[(int)GroundCoverMeshes.Kind.Reed].Add(Matrix4x4.TRS(pos, rot, Vector3.one * Mathf.Lerp(0.8f, 1.2f, u3))); }
+                    else if (pTall > 0 && roll < pTall) { lists[(int)GroundCoverMeshes.Kind.Tall].Add(Matrix4x4.TRS(pos, rot, Vector3.one * Mathf.Lerp(0.75f, 1.25f, u3))); }
+                    else if (roll < pTall + pMed) { lists[(int)GroundCoverMeshes.Kind.Medium].Add(Matrix4x4.TRS(pos, rot, new Vector3(1, Mathf.Lerp(0.7f, 1.3f, u3), 1))); }
+                    else if (roll < pTall + pMed + pShort) { lists[(int)GroundCoverMeshes.Kind.Short].Add(Matrix4x4.TRS(pos, rot, new Vector3(1, Mathf.Lerp(0.6f, 1.25f, u3) * (0.6f + 0.4f * moist), 1))); }
+                    else continue;
                     minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                    // Sparse extras on top of the grass instance (independent rolls from the same hash).
+                    float e = ((h >> 8) & 0xFFFF) / 65535f;
+                    if (e < pPebble) pebbles.Add(Matrix4x4.TRS(pos + new Vector3(0.2f, 0f, -0.1f), Quaternion.Euler(0, u3 * 360f, (u1 - 0.5f) * 20f), Vector3.one * Mathf.Lerp(0.6f, 1.8f, u0)));
+                    else if (e < pPebble + pTwig) twigs.Add(Matrix4x4.TRS(pos + new Vector3(-0.15f, 0f, 0.2f), Quaternion.Euler(0, u1 * 360f, 0), Vector3.one * Mathf.Lerp(0.6f, 1.4f, u2)));
+                    if (flowerE != null && flowerE.Prefabs.Length > 0 && biome == Biome.Grassland && cover > 0.6f
+                        && GroundCoverField.Noise(wx / 37f + 5.1f, wz / 37f + 2.9f) > 0.6f && e > 0.93f)
+                    {
+                        var fp = flowerE.Prefabs[(int)(h >> 40) % flowerE.Prefabs.Length];
+                        if (!flowers.TryGetValue(fp, out var fl)) flowers[fp] = fl = new List<Matrix4x4>();
+                        var (_, _, local) = DecorMesh(fp);
+                        fl.Add(Matrix4x4.TRS(pos, rot, Vector3.one * Mathf.Lerp(0.7f, 1.0f, u3)) * local);
+                    }
                 }
-                if (groups.Count == 0) continue;
+                if (minY > maxY) continue;
                 var tb = new Bounds(new Vector3(d.Origin.x + (tx + 0.5f) * tileSize, (minY + maxY) * 0.5f + 0.5f, d.Origin.z + (ty + 0.5f) * tileSize),
-                                    new Vector3(tileSize + 2f, maxY - minY + 2f, tileSize + 2f));
-                foreach (var kv in groups)
+                                    new Vector3(tileSize + 2f, maxY - minY + 3f, tileSize + 2f));
+                for (int k = 0; k < lists.Length; k++)
+                {
+                    if (lists[k].Count == 0) continue;
+                    var batch = new DecorBatch { Mesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, false), FarMesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, true),
+                                                 Materials = new[] { GrassMaterial }, Near = true, Bounds = tb };
+                    AddArrays(batch, lists[k]);
+                    v.Decor.Add(batch);
+                }
+                AddExtra(v, tb, pebbles, GroundCoverMeshes.Pebble, PebbleMaterial);
+                AddExtra(v, tb, twigs, GroundCoverMeshes.Twig, TwigMaterial);
+                foreach (var kv in flowers)
                 {
                     var (mesh, mats, _) = DecorMesh(kv.Key);
                     if (mesh == null || mats == null) continue;
                     var batch = new DecorBatch { Mesh = mesh, Materials = mats, Near = true, Bounds = tb };
-                    for (int k = 0; k < kv.Value.Count; k += 1023)
-                        batch.Arrays.Add(kv.Value.GetRange(k, Math.Min(1023, kv.Value.Count - k)).ToArray());
+                    AddArrays(batch, kv.Value);
                     v.Decor.Add(batch);
                 }
             }
+        }
+
+        private static void AddArrays(DecorBatch batch, List<Matrix4x4> list)
+        {
+            for (int k = 0; k < list.Count; k += 1023)
+                batch.Arrays.Add(list.GetRange(k, Math.Min(1023, list.Count - k)).ToArray());
+        }
+
+        private void AddExtra(ChunkView v, Bounds tb, List<Matrix4x4> list, Mesh mesh, Material mat)
+        {
+            if (list.Count == 0 || mat == null) return;
+            var batch = new DecorBatch { Mesh = mesh, Materials = new[] { mat }, Near = true, Detail = true, Bounds = tb };
+            AddArrays(batch, list);
+            v.Decor.Add(batch);
+        }
+
+        private Material _grassMat, _pebbleMat, _twigMat;
+        private Material GrassMaterial => _grassMat != null ? _grassMat : (_grassMat = Resources.Load<Material>("FN/M_GrassBlades"));
+        private Material PebbleMaterial => _pebbleMat != null ? _pebbleMat : (_pebbleMat = FirstMaterial(FeatureKind.LooseStone));
+        private Material TwigMaterial => _twigMat != null ? _twigMat : (_twigMat = FirstMaterial(FeatureKind.LooseStick));
+
+        private Material FirstMaterial(FeatureKind kind)
+        {
+            var e = _ctx.Database.Visuals.Find(kind, -1);
+            if (e == null || e.Prefabs.Length == 0) return null;
+            var (_, mats, _) = DecorMesh(e.Prefabs[0]);
+            return mats != null && mats.Length > 0 ? mats[0] : null;
         }
 
         public int NearCoverInstanceCount
@@ -754,6 +838,8 @@ namespace FromNothing.Game
             _coverProps ??= new MaterialPropertyBlock();
             _coverProps.SetFloat("_CoverFade", coverDist);
             float tileReach = coverDist + CoverTile * 0.75f;
+            float lodDist = Mathf.Min(26f, coverDist * 0.45f) + CoverTile * 0.5f;
+            float detailReach = Mathf.Min(coverDist, 38f) + CoverTile * 0.6f;
             foreach (var v in _chunks.Values)
             {
                 if (!v.Built || v.Decor.Count == 0) continue;
@@ -761,12 +847,16 @@ namespace FromNothing.Game
                 if ((c - observer).sqrMagnitude > maxDist * maxDist) continue;
                 foreach (var b in v.Decor)
                 {
+                    var mesh = b.Mesh;
                     if (b.Near)
                     {
                         Vector3 tc = b.Bounds.center; tc.y = observer.y;
-                        if ((tc - observer).sqrMagnitude > tileReach * tileReach) continue;
+                        float sq = (tc - observer).sqrMagnitude;
+                        float reach = b.Detail ? detailReach : tileReach;
+                        if (sq > reach * reach) continue;
+                        if (b.FarMesh != null && sq > lodDist * lodDist) mesh = b.FarMesh;
                     }
-                    for (int sub = 0; sub < b.Mesh.subMeshCount && sub < b.Materials.Length; sub++)
+                    for (int sub = 0; sub < mesh.subMeshCount && sub < b.Materials.Length; sub++)
                     {
                         if (b.Materials[sub] == null) continue;
                         var rp = new RenderParams(b.Materials[sub])
@@ -777,7 +867,7 @@ namespace FromNothing.Game
                             layer = gameObject.layer,
                             matProps = b.Near ? _coverProps : null,
                         };
-                        foreach (var arr in b.Arrays) Graphics.RenderMeshInstanced(rp, b.Mesh, sub, arr);
+                        foreach (var arr in b.Arrays) Graphics.RenderMeshInstanced(rp, mesh, sub, arr);
                     }
                 }
             }

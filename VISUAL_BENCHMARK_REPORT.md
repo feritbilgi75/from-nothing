@@ -80,3 +80,39 @@ ground-cover materials, water refraction, sun-shaft and reflection passes). Thes
 the editor UI, no standalone build): they show relative cost, not final frame rate. The 60 FPS (16.7 ms) target at
 1080p was not verified in a standalone build. The draw-call and batch profiler counters reported 0 in the editor and
 are therefore omitted.
+
+## Environmental Fidelity 3.0 (2026-12-14)
+
+Before = commit 474b6b44 (`Docs/Benchmarks/fid_base`), after = this pass (`Docs/Benchmarks/fid_after`). Same seeds, viewpoints (new: *animal* view aimed at the nearest wild animal), 1600×900, render scale 1, SMAA High, FOV 75, High preset, clear weather, editor Play Mode, Apple M2 Pro.
+
+| seed | view | time | before avg ms | after avg ms | before p95 | after p95 | before SetPass | after SetPass |
+|---|---|---|---|---|---|---|---|---|
+| 12345 | coast | 0.500 | 2.69 | 2.60 | 3.44 | 3.63 | 91 | 65 |
+| 12345 | coast | 0.745 | 6.60 | 5.21 | 21.83 | 6.70 | 98 | 70 |
+| 12345 | forest | 0.500 | 8.66 | 8.33 | 9.72 | 9.18 | 145 | 103 |
+| 12345 | forest | 0.745 | 12.95 | 11.53 | 20.94 | 20.38 | 145 | 103 |
+| 12345 | meadow | 0.500 | 5.40 | 5.27 | 6.34 | 6.32 | 132 | 109 |
+| 12345 | meadow | 0.745 | 5.82 | 5.64 | 6.57 | 6.75 | 143 | 118 |
+| 12345 | elevated | 0.500 | 8.89 | 8.10 | 9.66 | 8.92 | 165 | 91 |
+| 12345 | elevated | 0.745 | 9.92 | 8.90 | 10.72 | 9.59 | 170 | 100 |
+| 12345 | animal | 0.500 | 9.77 | 9.20 | 10.49 | 9.90 | 132 | 104 |
+| 12345 | animal | 0.745 | 12.30 | 11.31 | 12.99 | 12.15 | 151 | 121 |
+| 12345 | spawn | 0.500 | 10.67 | 9.57 | 11.37 | 10.20 | 147 | 107 |
+| 12345 | spawn | 0.745 | 12.96 | 12.13 | 14.08 | 12.82 | 166 | 126 |
+| 777 | coast | 0.500 | 3.63 | 2.50 | 6.04 | 3.34 | 94 | 61 |
+| 777 | forest | 0.500 | 11.86 | 11.26 | 12.62 | 12.03 | 172 | 114 |
+| 777 | meadow | 0.500 | 8.30 | 7.47 | 9.62 | 8.40 | 148 | 123 |
+| 777 | elevated | 0.500 | 12.40 | 12.13 | 13.14 | 12.79 | 192 | 137 |
+| 777 | animal | 0.500 | 14.10 | 14.27 | 14.91 | 15.06 | 140 | 114 |
+| 777 | spawn | 0.500 | 7.45 | 7.39 | 8.25 | 8.17 | 153 | 94 |
+| 4242 | coast | 0.500 | 6.53 | 6.38 | 7.35 | 7.53 | 112 | 82 |
+| 4242 | forest | 0.500 | 5.37 | 5.46 | 6.36 | 6.84 | 113 | 92 |
+| 4242 | meadow | 0.500 | 4.30 | 4.61 | 5.10 | 6.00 | 126 | 98 |
+| 4242 | elevated | 0.500 | 8.98 | 8.67 | 10.01 | 9.61 | 142 | 112 |
+| 4242 | animal | 0.500 | 4.40 | 4.87 | 5.40 | 5.80 | 146 | 92 |
+| 4242 | spawn | 0.500 | 4.82 | 5.65 | 6.52 | 6.59 | 159 | 106 |
+| **mean (24 pairs)** | | | **8.28** | **7.85** | | | **141** | **102** |
+
+Mean frame time went **down** from 8.28 to 7.85 ms and SetPass calls from 141 to 102 although far more grass is drawn: tree LODs, and the old per-feature card tufts (many materials/instances) replaced by one opaque instanced grass material. Editor numbers, not a standalone build.
+
+Visual judgement (my own, from the images): meadows are now a continuous sward instead of isolated tufts; forest crowns are finer and less blobby; animals no longer wear bark textures. Remaining: near blades look like flat saturated ribbons; distant mountains change only subtly in these views; animals are still low-poly.

@@ -177,12 +177,45 @@ namespace FromNothing.EditorTools
             {
                 var root = new GameObject(key + "_1");
                 var m = FitModel(QANI + model + ".fbx", new Vector3(5f, height, 5f), null, root.transform, 1f, 0f, true);
+                ApplyAnimalMaterials(root, model);
                 var b = RendererBounds(root);
                 var box = root.AddComponent<BoxCollider>();
                 box.center = root.transform.InverseTransformPoint(b.center);
                 box.size = b.size;
                 root.AddComponent<FeatureView>();
                 ResourcePrefabs[key] = new[] { SavePrefab(root, $"{PrefabRes}/{key}_1.prefab") };
+            }
+        }
+
+        /// <summary>Dedicated, muted natural animal materials. The palette remap had matched the source colour names
+        /// to tree-bark materials (sheep wool used M_BarkBirch with its bark texture) and kept a cartoon pink.</summary>
+        private static void ApplyAnimalMaterials(GameObject root, string model)
+        {
+            Material Mat(string name, Color c, float smooth)
+            {
+                string path = $"{MatDir}/Animals/M_Animal_{name}.mat";
+                if (!AssetDatabase.IsValidFolder($"{MatDir}/Animals")) AssetDatabase.CreateFolder(MatDir, "Animals");
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                var sh = Shader.Find("Universal Render Pipeline/Lit");
+                if (mat == null) { mat = new Material(sh); AssetDatabase.CreateAsset(mat, path); }
+                mat.shader = sh;
+                mat.SetColor("_BaseColor", c); mat.SetFloat("_Smoothness", smooth); mat.SetFloat("_Metallic", 0f);
+                mat.enableInstancing = true;
+                EditorUtility.SetDirty(mat);
+                return mat;
+            }
+            // Slots in source order (Quaternius farm animals): light coat first, dark parts / skin after.
+            Material[] slots = model switch
+            {
+                "Sheep" => new[] { Mat("Wool", new Color(0.78f, 0.75f, 0.68f), 0.04f), Mat("SheepFace", new Color(0.16f, 0.14f, 0.13f), 0.12f) },
+                "Cow" => new[] { Mat("CowWhite", new Color(0.82f, 0.80f, 0.75f), 0.08f), Mat("CowDark", new Color(0.13f, 0.11f, 0.10f), 0.1f), Mat("CowMuzzle", new Color(0.62f, 0.47f, 0.44f), 0.25f) },
+                _ => new[] { Mat("PigSkin", new Color(0.74f, 0.58f, 0.54f), 0.18f), Mat("PigDark", new Color(0.36f, 0.27f, 0.23f), 0.15f) },
+            };
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = slots[Mathf.Min(i, slots.Length - 1)];
+                r.sharedMaterials = mats;
             }
         }
 

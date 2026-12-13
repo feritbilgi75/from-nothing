@@ -154,6 +154,27 @@ namespace FromNothing.EditorTools
             sky.shader = ssh;
             EditorUtility.SetDirty(sky);
             Mats["M_Sky"] = sky;
+            EnsureGrassBladeMaterial();
+        }
+
+        /// <summary>Instanced blade-grass material, loaded at runtime from Resources by the world streamer.</summary>
+        public static Material EnsureGrassBladeMaterial()
+        {
+            const string dir = "Assets/_Game/Prefabs/Resources/FN";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Game/Prefabs/Resources", "FN");
+            string path = dir + "/M_GrassBlades.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var sh = Shader.Find("FromNothing/Grass");
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh;
+            m.enableInstancing = true;
+            m.SetColor("_RootColor", new Color(0.15f, 0.2f, 0.055f));
+            m.SetColor("_TipColor", new Color(0.30f, 0.42f, 0.11f));
+            m.SetColor("_DryColor", new Color(0.52f, 0.47f, 0.24f));
+            m.SetFloat("_NormalUp", 0.75f);
+            m.SetFloat("_Dryness", 0.15f);
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         /// <summary>Source material name → palette material. Context overrides apply per prefab family.</summary>

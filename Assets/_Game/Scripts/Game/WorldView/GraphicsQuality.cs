@@ -40,13 +40,13 @@ namespace FromNothing.Game
                           Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false },
             // Medium
             new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
-                          Ssao = true, GroundCoverSpacing = 1.7f, GroundCoverDistance = 42f, SimpleWater = false, DecorDistance = 95f, SunShafts = false },
+                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, SimpleWater = false, DecorDistance = 95f, SunShafts = false },
             // High
             new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 1.15f, GroundCoverDistance = 60f, SimpleWater = false, DecorDistance = 110f, SunShafts = true },
+                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, SimpleWater = false, DecorDistance = 110f, SunShafts = true },
             // Ultra
             new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.85f, GroundCoverDistance = 80f, SimpleWater = false, DecorDistance = 140f, SunShafts = true },
+                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, SimpleWater = false, DecorDistance = 140f, SunShafts = true },
         };
 
         public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;

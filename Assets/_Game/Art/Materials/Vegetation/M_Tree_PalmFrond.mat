@@ -29,8 +29,10 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CoverFade: 0
     - _Cutoff: 0.4
     - _Flutter: 0.06
+    - _NormalUp: 0
     - _Smoothness: 0.25
     - _Translucency: 0.55
     - _WindScale: 1

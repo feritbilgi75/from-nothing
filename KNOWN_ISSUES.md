@@ -25,3 +25,8 @@
 | 21 | Rendering | URP/Lit materials use Unity exp² fog matched to the haze colour, not the full height-fog model; slight mismatch at distance. | Port those materials to a custom lit shader or a fog renderer feature. |
 | 22 | Benchmark | On seed 4242 the coast capture faced a different direction than the baseline although the logged transform matched. | Re-apply look after streaming settles; verify per capture. |
 | 23 | Rendering | Ground cover is per-chunk CPU-generated (one chunk per frame on settings changes); exact chunk build cost not profiled. | Profile; move to a job if needed. |
+| 24 | Vegetation | Close-range blade grass looks like flat, saturated ribbons (no blade texture/thickness, single colour ramp). | Textured blade atlas or curved normals; colour calibration against the terrain. |
+| 25 | Art | No free, commercially reusable, realistic rigged animals found; animals stay Quaternius low-poly (materials fixed). | Re-check OpenGameArt CC0 items individually; consider commissioning. |
+| 26 | Rendering | TAA not usable yet: custom shaders lack a MotionVectors pass (wind animation would ghost). SMAA High used. | Add motion-vector passes to Foliage/Grass shaders, then evaluate TAA. |
+| 27 | Settings | No separate tree-distance, terrain-texture-quality, AA or render-scale options in the menu yet. | Extend GraphicsQuality + pause menu. |
+| 28 | Vegetation | Ground cover is generated on the main thread per chunk (one per frame on rebuilds); cost per chunk not profiled. | Profile; move to a job. |

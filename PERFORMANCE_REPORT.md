@@ -26,6 +26,11 @@ water refraction (opaque texture), quarter-res sun shafts, a 64 px sky-only refl
 Per-effect GPU timings were not isolated (no GPU profiler capture in this pass); Low/Medium presets remove SSAO, shafts and
 the dense grass and shrink shadows.
 
+## Environmental Fidelity 3.0 (2026-12-14, editor, 1600×900, 24 viewpoint/time pairs on 3 seeds)
+Mean 8.28 → 7.85 ms, SetPass 141 → 102 (tree LOD1 + one instanced opaque grass material replacing card tufts). Worst
+view after: 14.3 ms avg / 20.4 ms p95 (forest/spawn at sunset). Tree triangles: broadleaf LOD0 3.1k / LOD1 1.3k, birch
+2.7k / 0.8k, pine 3.0k / 1.8k. Grass patch LOD0: 110 blades × 5 tris (Short); LOD1 ≈ 18 % of that.
+
 ## Not yet measured
 Frame rate in a standalone release build at 1080p, GPU cost, GC allocations per frame, network bandwidth with many
 clients (state batches currently go to every client for every entity — see KNOWN_ISSUES #13).

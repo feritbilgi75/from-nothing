@@ -121,10 +121,46 @@ namespace FromNothing.EditorTools
             for (int i = 0; i < count; i++)
             {
                 var (mesh, mats) = TreeGenerator.Tree(species, i);
-                list.Add(MakePrefab($"{PrefabRes}/{key}_{i + 1}.prefab", null, 1f, null, col, layer, featureView, mesh, null, 0f, mats));
+                string path = $"{PrefabRes}/{key}_{i + 1}.prefab";
+                var prefab = MakePrefab(path, null, 1f, null, col, layer, featureView, mesh, null, 0f, mats);
+                if (!TreeGenerator.IsPlant(species) && species != TreeGenerator.Species.Stump) prefab = AddTreeLod(path, species, i);
+                list.Add(prefab);
             }
             ResourcePrefabs[key] = list.ToArray();
             return ResourcePrefabs[key];
+        }
+
+        /// <summary>Adds a far LOD (same silhouette, half the leaf cards, simpler branches) and a LODGroup. Root,
+        /// colliders and FeatureView are untouched, so gameplay, IDs and saves are unaffected.</summary>
+        private static GameObject AddTreeLod(string path, TreeGenerator.Species species, int variant)
+        {
+            var (lodMesh, mats) = TreeGenerator.Tree(species, variant, 1);
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var model = root.transform.Find("Model");
+                var old = root.transform.Find("ModelLOD1");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var lod1 = new GameObject("ModelLOD1");
+                lod1.transform.SetParent(root.transform, false);
+                lod1.transform.localPosition = model.localPosition; lod1.transform.localRotation = model.localRotation; lod1.transform.localScale = model.localScale;
+                lod1.layer = model.gameObject.layer;
+                lod1.AddComponent<MeshFilter>().sharedMesh = lodMesh;
+                var mr = lod1.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = mats;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                if (!root.TryGetComponent<LODGroup>(out var group)) group = root.AddComponent<LODGroup>();
+                group.fadeMode = LODFadeMode.None;
+                group.SetLODs(new[]
+                {
+                    new LOD(0.12f, model.GetComponentsInChildren<Renderer>()),
+                    new LOD(0.006f, new Renderer[] { mr }),
+                });
+                group.RecalculateBounds();
+                PrefabUtility.SaveAsPrefabAsset(root, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
         private static GameObject[] RockFamily(string key, int count, Material mat, int seed, Vector3 size, ColliderKind col, int layer, int subdiv = 2)

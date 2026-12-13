@@ -71,6 +71,7 @@ Shader "FromNothing/TerrainPBR"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "FN_Atmosphere.hlsl"
+            #include "FN_GroundCover.hlsl"
 
             TEXTURE2D(_GrassAlbedo); TEXTURE2D(_GrassNormal); TEXTURE2D(_GrassARM);
             TEXTURE2D(_ForestAlbedo); TEXTURE2D(_ForestNormal); TEXTURE2D(_ForestARM);
@@ -161,6 +162,17 @@ Shader "FromNothing/TerrainPBR"
                     L[0].albedo = lerp(L[0].albedo, g2.albedo, m);
                     L[0].arm = lerp(L[0].arm, g2.arm, m);
                     L[0].nxy = lerp(L[0].nxy, g2.nxy, m * 0.5);
+                    // Bare soil / litter where the instanced sward thins out (same field as the grass placement),
+                    // so the ground reads as soil between tufts instead of a uniform green carpet.
+                    half cover = FN_GrassCover(xz);
+                    [branch] if (cover < 0.98)
+                    {
+                        Layer soil = LAYER(Forest, xz / (_Tiling0.y * 0.8));
+                        half k = (1.0 - cover) * 0.8;
+                        L[0].albedo = lerp(L[0].albedo, soil.albedo * half3(1.05, 0.98, 0.9), k);
+                        L[0].arm = lerp(L[0].arm, soil.arm, k);
+                        L[0].nxy = lerp(L[0].nxy, soil.nxy, k);
+                    }
                 }
                 [branch] if (w[1] > 0.004) L[1] = LAYER(Forest, xz / _Tiling0.y);
                 [branch] if (w[2] > 0.004) L[2] = LAYER(Sand, xz / _Tiling0.z);
@@ -185,6 +197,13 @@ Shader "FromNothing/TerrainPBR"
                     half3 nz = half3(tz.x, tz.y, 0) * sign(nGeo.z);
                     rockNormalWS = normalize(nGeo + (nx * bw.x + ny * bw.y + nz * bw.z) * _NormalStrength);
                     L[4].nxy = 0;
+                    // Geology: tilted sedimentary banding + large-scale hue provinces so mountain faces are not
+                    // one flat grey (world space, no visible repetition across ranges).
+                    float strata = ws.y / 6.5 + (VNoise(xz / 90.0) - 0.5) * 6.0 + dot(xz, float2(0.004, -0.003));
+                    half band = 0.5 + 0.5 * sin(strata * 6.2831) * (0.6 + 0.4 * VNoise(xz / 23.0));
+                    half prov = VNoise(xz / 260.0 + 13.1);
+                    half3 geoTint = lerp(half3(1.06, 0.98, 0.88), half3(0.9, 0.95, 1.02), prov);
+                    L[4].albedo *= geoTint * lerp(0.82h, 1.12h, band);
                 }
 
                 // Height-aware blend: AO (≈ cavity/height) lets grains, stones and grass tufts poke through.

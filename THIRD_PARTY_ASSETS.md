@@ -56,3 +56,6 @@ Shaders (`FN_StylizedLit`, `FN_StylizedWater`, `FN_StylizedSky`), procedural mes
 
 ## Rendering overhaul (2026-12-14)
 No new third-party assets. Sky, water, atmosphere, sun shafts and weather are original code/shaders written for this project.
+
+## Environmental Fidelity 3.0 (2026-12-14)
+No new third-party assets. Blade grass, pebbles and twigs are generated in code; trees remain procedural with the existing CC0 Poly Haven textures. No realistic animal replacement with a compatible licence was found (ASSET_REPLACEMENT_TRACKER.md).

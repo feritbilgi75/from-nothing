@@ -202,8 +202,11 @@ Shader "FromNothing/StylizedWater"
                 // Sun glint (GGX), only when the light is the sun (not the moon at night: dimmer anyway).
                 float3 H = normalize(mainLight.direction + V);
                 float nh = saturate(dot(n, H));
-                float spec = FN_WaterGGX(nh, _Roughness + (1.0 - detailFade) * 0.05) * F * 4.0;
-                col += mainLight.color * min(spec, 60.0) * mainLight.shadowAttenuation * saturate(mainLight.direction.y * 8.0) * (1.0 - _FN_Weather.y);
+                // Roughness grows with distance (sub-pixel waves): distant glitter spreads into a soft sheen
+                // instead of repeating sparkles. Energy capped so the glint never dominates the frame.
+                float distRough = saturate(viewDist / 400.0) * 0.14 + (1.0 - detailFade) * 0.04;
+                float spec = FN_WaterGGX(nh, _Roughness + distRough) * F * 2.2;
+                col += mainLight.color * min(spec, 18.0) * mainLight.shadowAttenuation * saturate(mainLight.direction.y * 8.0) * (1.0 - _FN_Weather.y);
 
                 // Shoreline foam: broken bands that move toward the shore, plus crest foam on bigger waves.
                 float foamZone = saturate(1.0 - thickness / _FoamDistance);
