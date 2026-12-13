@@ -622,16 +622,28 @@ namespace FromNothing.Game
             AddSlider(card, "Effects volume", 0f, 1f, s.EffectsVolume, v => s.EffectsVolume = v);
             var invert = Add(card, new Toggle("Invert mouse Y") { value = s.InvertY }, "fn-toggle");
             invert.RegisterValueChangedCallback(e => { s.InvertY = e.newValue; GameSettings.NotifyChanged(); });
-            var presets = new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Ultra" };
-            var gfx = Add(card, new DropdownField("Graphics quality", presets, Mathf.Clamp(s.GraphicsPreset, 0, 3)), "fn-slider");
+            var presets = new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Ultra", "Ultra+ (experimental)" };
+            var gfx = Add(card, new DropdownField("Graphics quality", presets, Mathf.Clamp(s.GraphicsPreset, 0, 4)), "fn-slider");
             gfx.RegisterValueChangedCallback(e => { s.GraphicsPreset = presets.IndexOf(e.newValue); GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
             var ao = Add(card, new Toggle("Ambient occlusion") { value = s.AmbientOcclusion }, "fn-toggle");
             ao.RegisterValueChangedCallback(e => { s.AmbientOcclusion = e.newValue; GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
             var grass = Add(card, new Slider("Grass density", 0f, 1.5f) { value = s.GroundCoverDensity }, "fn-slider");
             grass.RegisterValueChangedCallback(e => { s.GroundCoverDensity = e.newValue; GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
+            var aaModes = new System.Collections.Generic.List<string> { "Off", "FXAA", "SMAA", "TAA" };
+            var aa = Add(card, new DropdownField("Anti-aliasing", aaModes, Mathf.Clamp(s.AntiAliasing, 0, 3)), "fn-slider");
+            aa.RegisterValueChangedCallback(e => { s.AntiAliasing = aaModes.IndexOf(e.newValue); GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
+            AddGfxSlider(card, "Grass distance", 0.5f, 1.5f, s.GrassDistance, v => s.GrassDistance = v);
+            AddGfxSlider(card, "Tree detail distance", 0.5f, 2f, s.TreeDetailDistance, v => s.TreeDetailDistance = v);
+            AddGfxSlider(card, "Render scale", 0.5f, 1f, s.RenderScale, v => s.RenderScale = v);
             MakeButton(card, "Resume", () => SetPause(false)).style.marginTop = 10;
             MakeButton(card, "Save World", () => { if (Session.Server != null) Session.Server.Save(out _); else ShowToast("Only the host can save.", ToastKind.Warning); });
             MakeButton(card, "Leave World", () => { SetPause(false); Session.Leave(); }, "fn-button-secondary");
+        }
+
+        private void AddGfxSlider(VisualElement parent, string label, float min, float max, float value, System.Action<float> set)
+        {
+            var sl = Add(parent, new Slider(label, min, max) { value = value }, "fn-slider");
+            sl.RegisterValueChangedCallback(e => { set(e.newValue); GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
         }
 
         private void AddSlider(VisualElement parent, string label, float min, float max, float value, System.Action<float> set)

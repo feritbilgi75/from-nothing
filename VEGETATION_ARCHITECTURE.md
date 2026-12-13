@@ -47,3 +47,12 @@ in 32 m tiles, drawn with `Graphics.RenderMeshInstanced` (GPU instancing, ≤ 10
 
 `GraphicsQuality` profiles: spacing Low off / Medium 1.3 m / High 0.9 m / Ultra 0.72 m; distance 0 / 42 / 60 / 80 m;
 grass density slider divides spacing by √density. See GRAPHICS_SETTINGS.md.
+
+## Maximum Fidelity 4.0 changes
+
+* Blades: 4–10 mm wide, curved (arching), twisted along the length, widest at 20–45 % then tapering to a point,
+  3 segments; per class: Short 150 blades (4–20 cm), Medium 95 (14–36 cm), Tall 60 (30–70 cm), Reeds 26.
+  LOD1: 45 % of the blades, 2.8× wider, one segment; LOD0 within 8/14/22/32 m (Medium/High/Ultra/Ultra+).
+* Tiles are now 16 m; each grass tile has a property block with its biome-weighted moisture (`_TileMoist`).
+* Grass and foliage write motion vectors (wind at current and previous frame time).
+* Foliage wind is hierarchical (trunk, branch by radial distance, leaf flutter).

@@ -111,6 +111,100 @@ namespace FromNothing.EditorTools
             }
         }
 
+        /// <summary>Wild berry sprig at real scale (~9 cm): a bent stem with short pedicels, 11 glossy 7-10 mm
+        /// berries (submesh 1) and three small leaves (submesh 2), replacing the oversized low-poly cherry model.</summary>
+        public static (Mesh mesh, Material[] mats) BerrySprig()
+        {
+            var b = new Builder();
+            var rng = new System.Random(77);
+            float R(float a, float c) => a + (float)rng.NextDouble() * (c - a);
+            var stem = new List<Vector3>(); var sr = new List<float>();
+            for (int i = 0; i <= 6; i++) { float t = i / 6f; stem.Add(new Vector3(Mathf.Sin(t * 2.2f) * 0.012f, t * 0.085f, t * t * 0.01f)); sr.Add(Mathf.Lerp(0.0016f, 0.0009f, t)); }
+            b.Tube(stem, sr, 5, 0, 1f, 0.05f);
+            for (int k = 0; k < 11; k++)
+            {
+                float t = R(0.35f, 1f);
+                var at = Vector3.Lerp(stem[Mathf.FloorToInt(t * 5.99f)], stem[Mathf.Min(6, Mathf.FloorToInt(t * 5.99f) + 1)], 0.5f);
+                var dir = Quaternion.Euler(R(-60f, 60f), R(0f, 360f), 0f) * Vector3.forward;
+                dir.y -= 0.35f; dir.Normalize();
+                var end = at + dir * R(0.008f, 0.016f);
+                b.Tube(new List<Vector3> { at, end }, new List<float> { 0.0007f, 0.0006f }, 4, 0, 1f, 0.05f);
+                float br = R(0.0035f, 0.005f);
+                Sphere(b, end + dir * br * 0.8f, br, 1);
+            }
+            for (int l = 0; l < 3; l++)
+            {
+                var at = stem[2 + l];
+                var dir = Quaternion.Euler(0f, l * 130f + 20f, 0f) * new Vector3(1f, 0.25f, 0f);
+                Leaf(b, at, dir.normalized, R(0.022f, 0.03f), R(0.009f, 0.012f), 2);
+            }
+            var mesh = b.Build("Item_BerrySprig");
+            if (!AssetDatabase.IsValidFolder(OutMesh)) AssetDatabase.CreateFolder("Assets/_Game/Art/Generated", "Tools");
+            string path = $"{OutMesh}/Item_BerrySprig.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null) AssetDatabase.CreateAsset(mesh, path);
+            else { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; EditorUtility.SetDirty(existing); }
+            return (mesh, new[] { LitMat("M_BerryStem", new Color(0.22f, 0.2f, 0.1f), 0.2f), LitMat("M_Berry", new Color(0.16f, 0.02f, 0.06f), 0.78f), LitMat("M_BerryLeaf", new Color(0.1f, 0.2f, 0.05f), 0.35f) });
+        }
+
+        private static Material LitMat(string name, Color c, float smooth)
+        {
+            string dir = "Assets/_Game/Art/Materials/Items";
+            if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/_Game/Art/Materials", "Items");
+            string path = $"{dir}/{name}.mat";
+            var sh = Shader.Find("Universal Render Pipeline/Lit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh; m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        private static void Sphere(Builder b, Vector3 c, float r, int sub)
+        {
+            const int lat = 6, lon = 8;
+            int start = b.V.Count;
+            for (int i = 0; i <= lat; i++)
+            for (int j = 0; j <= lon; j++)
+            {
+                float th = i / (float)lat * Mathf.PI, ph = j / (float)lon * Mathf.PI * 2f;
+                var n = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                b.V.Add(c + n * r * (1f + 0.06f * Mathf.Sin(ph * 3f) * Mathf.Sin(th))); b.N.Add(n); b.UV.Add(new Vector2(j / (float)lon, i / (float)lat));
+            }
+            for (int i = 0; i < lat; i++)
+            for (int j = 0; j < lon; j++)
+            {
+                int a = start + i * (lon + 1) + j, d = a + lon + 1;
+                b.Sub[sub].AddRange(new[] { a, a + 1, d, a + 1, d + 1, d });
+            }
+        }
+
+        /// <summary>Small double-sided leaf: elliptic, folded along the midrib.</summary>
+        private static void Leaf(Builder b, Vector3 at, Vector3 dir, float len, float width, int sub)
+        {
+            var side = Vector3.Cross(dir, Vector3.up).normalized;
+            var up = Vector3.Cross(side, dir).normalized;
+            const int seg = 5;
+            int start = b.V.Count;
+            for (int i = 0; i <= seg; i++)
+            {
+                float t = i / (float)seg;
+                float w = Mathf.Sin(t * Mathf.PI) * width * 0.5f;
+                var p = at + dir * (t * len) - up * (t * t * len * 0.25f);
+                foreach (float sgn in new[] { -1f, 0f, 1f })
+                {
+                    b.V.Add(p + side * (w * sgn) + up * (Mathf.Abs(sgn) * w * 0.35f));
+                    b.N.Add((up - side * sgn * 0.3f).normalized); b.UV.Add(new Vector2(sgn * 0.5f + 0.5f, t));
+                }
+            }
+            for (int i = 0; i < seg; i++)
+            for (int k = 0; k < 2; k++)
+            {
+                int a = start + i * 3 + k, d = a + 3;
+                b.Sub[sub].AddRange(new[] { a, d, a + 1, a + 1, d, d + 1, a, a + 1, d, a + 1, d + 1, d }); // both faces
+            }
+        }
+
         public static (Mesh mesh, Material[] mats) StoneAxe() => Tool("Tool_StoneAxe", true);
         public static (Mesh mesh, Material[] mats) StonePickaxe() => Tool("Tool_StonePickaxe", false);
 

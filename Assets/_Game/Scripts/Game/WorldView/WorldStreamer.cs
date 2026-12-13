@@ -37,6 +37,8 @@ namespace FromNothing.Game
             public bool Detail;
             /// <summary>Cheaper mesh used beyond the near-LOD distance (grass patches).</summary>
             public Mesh FarMesh;
+            /// <summary>Per-draw properties (tile moisture for the grass palette); null = shared cover props.</summary>
+            public MaterialPropertyBlock Props;
             public Bounds Bounds;
         }
 
@@ -591,7 +593,7 @@ namespace FromNothing.Game
 
         // ------------------------------------------------------------------ dense near-field ground cover (cosmetic)
 
-        private const float CoverTile = 32f;
+        private const float CoverTile = 16f;
         private readonly HashSet<ChunkCoord> _decorDirty = new HashSet<ChunkCoord>();
         private readonly List<ChunkCoord> _dirtyScratch = new List<ChunkCoord>();
         private MaterialPropertyBlock _coverProps;
@@ -678,6 +680,7 @@ namespace FromNothing.Game
             {
                 foreach (var l in lists) l.Clear();
                 pebbles.Clear(); twigs.Clear(); flowers.Clear();
+                float moistSum = 0f; int moistN = 0;
                 float minY = float.MaxValue, maxY = float.MinValue;
                 for (int j = 0; j < per; j++)
                 for (int i = 0; i < per; i++)
@@ -707,6 +710,7 @@ namespace FromNothing.Game
                     var biome = d.Biomes[near];
                     float forest = d.Forest != null ? d.Forest[near] : 0f;
                     float moist = d.Moisture != null ? d.Moisture[near] : 0.5f;
+                    moistSum += moist * (biome == Biome.Riverbank || biome == Biome.Wetland ? 1.3f : biome == Biome.Highland ? 0.7f : 1f) * (0.85f + forest * 0.3f); moistN++;
                     float wx = d.Origin.x + lx, wz = d.Origin.z + lz;
                     if (blocked != null && blocked.Contains(CellKey(Mathf.FloorToInt(wx), Mathf.FloorToInt(wz)))) continue;
                     float cover = GroundCoverField.Cover(wx, wz);
@@ -761,11 +765,14 @@ namespace FromNothing.Game
                 if (minY > maxY) continue;
                 var tb = new Bounds(new Vector3(d.Origin.x + (tx + 0.5f) * tileSize, (minY + maxY) * 0.5f + 0.5f, d.Origin.z + (ty + 0.5f) * tileSize),
                                     new Vector3(tileSize + 2f, maxY - minY + 3f, tileSize + 2f));
+                var props = new MaterialPropertyBlock();
+                props.SetFloat("_TileMoist", moistN > 0 ? Mathf.Clamp01(moistSum / moistN) : 0.5f);
+                props.SetFloat("_CoverFade", GraphicsQuality.Current.GroundCoverDistance);
                 for (int k = 0; k < lists.Length; k++)
                 {
                     if (lists[k].Count == 0) continue;
                     var batch = new DecorBatch { Mesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, false), FarMesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, true),
-                                                 Materials = new[] { GrassMaterial }, Near = true, Bounds = tb };
+                                                 Materials = new[] { GrassMaterial }, Near = true, Bounds = tb, Props = props };
                     AddArrays(batch, lists[k]);
                     v.Decor.Add(batch);
                 }
@@ -809,6 +816,50 @@ namespace FromNothing.Game
             return mats != null && mats.Length > 0 ? mats[0] : null;
         }
 
+        /// <summary>Test hook: grass instances whose root lies inside any built entity's footprint.</summary>
+        public int CountCoverInsideEntities(out int entities)
+        {
+            entities = 0; int n = 0;
+            var f = _ctx?.Factory;
+            if (f == null) return 0;
+            var cells = new HashSet<long>();
+            foreach (var e in f.Entities.Values)
+            {
+                if (e.Def == null) continue;
+                entities++;
+                var size = FromNothing.Simulation.BuildGrid.RotatedSize(e.Def.Size, e.Rotation);
+                for (int z = 0; z < Mathf.Max(1, size.z); z++)
+                for (int x = 0; x < Mathf.Max(1, size.x); x++) cells.Add(CellKey(e.Origin.x + x, e.Origin.z + z));
+            }
+            foreach (var v in _chunks.Values)
+            foreach (var b in v.Decor)
+            {
+                if (!b.Near) continue;
+                foreach (var arr in b.Arrays)
+                foreach (var m in arr)
+                    if (cells.Contains(CellKey(Mathf.FloorToInt(m.m03), Mathf.FloorToInt(m.m23)))) n++;
+            }
+            return n;
+        }
+
+        /// <summary>Test hook: grass-blade instances within a radius (xz) of a point.</summary>
+        public int CountCoverNear(Vector3 p, float radius)
+        {
+            int n = 0; float r2 = radius * radius;
+            foreach (var v in _chunks.Values)
+            foreach (var b in v.Decor)
+            {
+                if (b.Props == null) continue;
+                foreach (var arr in b.Arrays)
+                foreach (var m in arr)
+                {
+                    float dx = m.m03 - p.x, dz = m.m23 - p.z;
+                    if (dx * dx + dz * dz <= r2) n++;
+                }
+            }
+            return n;
+        }
+
         public int NearCoverInstanceCount
         {
             get
@@ -838,7 +889,7 @@ namespace FromNothing.Game
             _coverProps ??= new MaterialPropertyBlock();
             _coverProps.SetFloat("_CoverFade", coverDist);
             float tileReach = coverDist + CoverTile * 0.75f;
-            float lodDist = Mathf.Min(26f, coverDist * 0.45f) + CoverTile * 0.5f;
+            float lodDist = GraphicsQuality.Current.GrassLod0Distance + CoverTile * 0.5f;
             float detailReach = Mathf.Min(coverDist, 38f) + CoverTile * 0.6f;
             foreach (var v in _chunks.Values)
             {
@@ -865,7 +916,8 @@ namespace FromNothing.Game
                             receiveShadows = true,
                             worldBounds = b.Near ? b.Bounds : v.Bounds,
                             layer = gameObject.layer,
-                            matProps = b.Near ? _coverProps : null,
+                            matProps = b.Props ?? (b.Near ? _coverProps : null),
+                            motionVectorMode = b.Props != null ? MotionVectorGenerationMode.Object : MotionVectorGenerationMode.Camera,
                         };
                         foreach (var arr in b.Arrays) Graphics.RenderMeshInstanced(rp, mesh, sub, arr);
                     }

@@ -91,7 +91,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &4462665606549266666
+--- !u!1 &3354868930832627382
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -99,9 +99,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 4699979815895585953}
-  - component: {fileID: 8702189767068578622}
-  - component: {fileID: 2767862745779500976}
+  - component: {fileID: 5423536561639220689}
+  - component: {fileID: 6850577898366536031}
+  - component: {fileID: 1388386001507750370}
   m_Layer: 0
   m_Name: ModelLOD1
   m_TagString: Untagged
@@ -109,13 +109,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &4699979815895585953
+--- !u!4 &5423536561639220689
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4462665606549266666}
+  m_GameObject: {fileID: 3354868930832627382}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -124,21 +124,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3393422162712613738}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &8702189767068578622
+--- !u!33 &6850577898366536031
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4462665606549266666}
+  m_GameObject: {fileID: 3354868930832627382}
   m_Mesh: {fileID: 4300000, guid: 454219a2392aa484d96ca3ef12f72e88, type: 2}
---- !u!23 &2767862745779500976
+--- !u!23 &1388386001507750370
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4462665606549266666}
+  m_GameObject: {fileID: 3354868930832627382}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -193,7 +193,7 @@ GameObject:
   - component: {fileID: 3393422162712613738}
   - component: {fileID: 3402656983021269447}
   - component: {fileID: 7791782719786127604}
-  - component: {fileID: 2512658302388956518}
+  - component: {fileID: 6112126143397648644}
   m_Layer: 0
   m_Name: Tree_Birch_5
   m_TagString: Untagged
@@ -215,7 +215,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 293845667244808180}
-  - {fileID: 4699979815895585953}
+  - {fileID: 5423536561639220689}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &3402656983021269447
@@ -253,7 +253,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d48e8e5af2c61448cb05614629dfdf92, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.FeatureView
---- !u!205 &2512658302388956518
+--- !u!205 &6112126143397648644
 LODGroup:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -274,6 +274,6 @@ LODGroup:
   - screenRelativeHeight: 0.006
     fadeTransitionWidth: 0
     renderers:
-    - renderer: {fileID: 2767862745779500976}
+    - renderer: {fileID: 1388386001507750370}
   m_Enabled: 1
   m_GlobalIlluminationLOD: 0

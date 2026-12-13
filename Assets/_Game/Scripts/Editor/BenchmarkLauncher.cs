@@ -45,6 +45,8 @@ namespace FromNothing.EditorTools
             SessionState.SetString(Key, nl < 0 ? "" : q.Substring(nl + 1));
             var parts = job.Split('|');
             var times = System.Array.ConvertAll(parts[3].Split(','), s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture));
+            VisualBenchmark.Motion = parts.Length > 4 && parts[4].Contains("motion");
+            VisualBenchmark.Extended = !(parts.Length > 4 && parts[4].Contains("basic"));
             SessionState.SetBool(RunningKey, true);
             VisualBenchmark.Run(ulong.Parse(parts[0]), parts[2], parts[1], times);
         }

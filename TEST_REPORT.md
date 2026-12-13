@@ -22,3 +22,15 @@
 | Cheat-free manual playthrough of all ages | Not yet (static soundness test passes) |
 | Two-instance multiplayer (editor host + built client) | Pass: join, late-join snapshot (7 entities), live replication, remote avatar (see NETWORKING.md) |
 | Day/night cycle, power cables, held-item size | Pass (screenshots) |
+
+## Maximum Fidelity 4.0 regression (2026-12-14)
+
+| Test | Result | How |
+|---|---|---|
+| EditMode suite | 62/62 pass | `TestRunnerBridge.RunEditModeSync` |
+| Shader compilation | Grass, Foliage, TerrainPBR: 0 messages | `ShaderUtil.GetShaderMessages` after import; standalone build succeeded |
+| Grass suppression with real structures (editor + standalone) | 0 grass instances inside 13 footprints; workbench removal → grass returns (2–4 instances within 1 m) | `VisualBenchmark` settlement step (host-authoritative `Server.Place` / `Server.Remove`) |
+| Multiplayer host/client (two standalone instances, 127.0.0.1) | Identical seed 777, generator v3, terrain hash `99C6748734A3CBE7`, spawn-chunk feature-id hash `573C701482E075BF` (959 ids), 5 structures with identical ids/positions, identical weather; world time 28.3 s vs 27.2 s (reports written ~1 s apart); client grass-in-footprint 0 | `DevAutomation -fnHost / -fnJoin` reports |
+| Existing saves | `20261211-013922-12345` (v2, 10 structures) and `20261212-104821-777` (v2, 48 structures) load OK with all structures and their generator version | `DevAutomation -fnLoad`; save folder backed up and restored byte-identical (`diff -rq`) |
+| Graphics preset persistence | Not tested automatically (settings stored via existing `GameSettings` JSON in PlayerPrefs) | — |
+| LOD transitions / animal behaviour / day-night / weather | Not re-tested specifically in this pass beyond the benchmark captures (noon and sunset) | — |

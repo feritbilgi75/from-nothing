@@ -1,7 +1,8 @@
 # Graphics settings
 
-Pause menu → **Graphics quality** (Low / Medium / High / Ultra), **Ambient occlusion** (on/off) and **Grass density**
-(0–1.5×). Saved in PlayerPrefs (`GameSettings`). Applied by `GraphicsQuality.ApplyFromSettings()` at the first frame
+Pause menu → **Graphics quality** (Low / Medium / High / Ultra / Ultra+ experimental), **Ambient occlusion**,
+**Grass density** (0–1.5×), **Anti-aliasing** (Off/FXAA/SMAA/TAA, default SMAA), **Grass distance** (0.5–1.5×),
+**Tree detail distance** (0.5–2×, scales `QualitySettings.lodBias`) and **Render scale** (0.5–1). Saved in PlayerPrefs (`GameSettings`). Applied by `GraphicsQuality.ApplyFromSettings()` at the first frame
 and on every change. Purely visual: gameplay, networking and saves never read these values.
 
 | Setting | Low | Medium | High (default) | Ultra |
@@ -14,6 +15,11 @@ and on every change. Purely visual: gameplay, networking and saves never read th
 | Blade ground-cover spacing / distance | off (card tufts) | 1.3 m / 42 m | 0.9 m / 60 m | 0.72 m / 80 m |
 | Generated grass & flowers (features) draw distance | 70 m | 95 m | 110 m | 140 m |
 | Water | simple (no refraction) | full | full | full |
+| Full-detail grass blades within | — | 8 m | 14 m | 22 m |
+| LOD bias (tree detail distance) | 0.6 | 0.9 | 1.2 | 1.6 |
+
+Ultra+ (experimental): shadows 300 m, grass spacing 0.6 m to 100 m, full-detail blades to 32 m, LOD bias 2.2. Not
+benchmarked yet.
 
 The grass density slider divides the spacing by √density (1.5× → ~18 % closer spacing); 0 disables the dense layer.
 Turning AO off overrides the preset.
@@ -32,4 +38,4 @@ Turning AO off overrides the preset.
 * Sun shafts are screen-space only (High/Ultra); no volumetric fog.
 * Planar or screen-space reflections: not implemented; water reflects the analytic sky only (no terrain or buildings
   in reflections).
-* Render scale / dynamic resolution: unchanged (1.0).
+* Dynamic resolution: not implemented (render scale is a fixed setting).

@@ -26,15 +26,19 @@ namespace FromNothing.Game
         public static Mesh Pebble { get { if (_pebble == null) _pebble = BuildPebble(); return _pebble; } }
         public static Mesh Twig { get { if (_twig == null) _twig = BuildTwig(); return _twig; } }
 
-        private struct Spec { public int Blades; public float Radius, HMin, HMax, WMin, WMax, Curl, Dry; }
+        private struct Spec { public int Blades; public float Radius, HMin, HMax, WMin, WMax, Curl, Dry, Twist; }
 
+        // Grass 4.0: natural blade widths (4-10 mm), more blades, curved, twisted, tapered, species-like proportions.
         private static Spec SpecFor(Kind k) => k switch
         {
-            // Short sward incl. micro blades (3-8 cm) that hide the terrain texture between taller blades.
-            Kind.Short => new Spec { Blades = 110, Radius = 0.7f, HMin = 0.05f, HMax = 0.22f, WMin = 0.016f, WMax = 0.028f, Curl = 0.3f, Dry = 0.45f },
-            Kind.Medium => new Spec { Blades = 70, Radius = 0.6f, HMin = 0.14f, HMax = 0.38f, WMin = 0.018f, WMax = 0.032f, Curl = 0.38f, Dry = 0.5f },
-            Kind.Tall => new Spec { Blades = 44, Radius = 0.5f, HMin = 0.32f, HMax = 0.72f, WMin = 0.02f, WMax = 0.035f, Curl = 0.45f, Dry = 0.62f },
-            _ => new Spec { Blades = 22, Radius = 0.3f, HMin = 0.7f, HMax = 1.3f, WMin = 0.02f, WMax = 0.03f, Curl = 0.12f, Dry = 0.3f },
+            // Short sward: fine meadow grass incl. 3-8 cm micro blades.
+            Kind.Short => new Spec { Blades = 150, Radius = 0.62f, HMin = 0.04f, HMax = 0.2f, WMin = 0.004f, WMax = 0.008f, Curl = 0.35f, Dry = 0.45f, Twist = 0.6f },
+            // Medium: broader leaves (like cocksfoot / ryegrass).
+            Kind.Medium => new Spec { Blades = 95, Radius = 0.55f, HMin = 0.14f, HMax = 0.36f, WMin = 0.005f, WMax = 0.01f, Curl = 0.45f, Dry = 0.5f, Twist = 0.8f },
+            // Tall: long arching leaves.
+            Kind.Tall => new Spec { Blades = 60, Radius = 0.45f, HMin = 0.3f, HMax = 0.7f, WMin = 0.006f, WMax = 0.011f, Curl = 0.55f, Dry = 0.62f, Twist = 1.0f },
+            // Reeds: straight, stiff, wider.
+            _ => new Spec { Blades = 26, Radius = 0.3f, HMin = 0.7f, HMax = 1.3f, WMin = 0.009f, WMax = 0.015f, Curl = 0.12f, Dry = 0.3f, Twist = 0.3f },
         };
 
         private static void Build()
@@ -43,9 +47,10 @@ namespace FromNothing.Game
             for (int k = 0; k < KindCount; k++)
             {
                 var s = SpecFor((Kind)k);
-                _lod0[k] = BuildPatch(s, 1f, 1f, 2, 7919 + k * 31, $"Grass_{(Kind)k}_LOD0");
-                // Far LOD: 30 % of the blades, 1.8x wider, single segment: similar coverage, ~18 % of the triangles.
-                _lod1[k] = BuildPatch(s, 0.3f, 1.8f, 1, 7919 + k * 31, $"Grass_{(Kind)k}_LOD1");
+                _lod0[k] = BuildPatch(s, 1f, 1f, 3, 7919 + k * 31, $"Grass_{(Kind)k}_LOD0");
+                // Mid/far LOD: 45 % of the blades, 2.8x wider, one segment (sub-pixel blades would only shimmer;
+                // wider blades keep the sward's coverage at distance).
+                _lod1[k] = BuildPatch(s, 0.45f, 2.8f, 1, 7919 + k * 31, $"Grass_{(Kind)k}_LOD1");
             }
         }
 
@@ -54,35 +59,50 @@ namespace FromNothing.Game
             var r = new System.Random(seed);
             float R(float a, float b) => a + (float)r.NextDouble() * (b - a);
             var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
+            var uv = new List<Vector2>(); var tg = new List<Vector4>();
             int blades = Mathf.Max(4, Mathf.RoundToInt(s.Blades * bladeFraction));
             for (int b = 0; b < blades; b++)
             {
-                // Denser toward the centre, a few outliers: patches merge into a continuous sward when instanced.
+                // Uniform-in-area roots: overlapping patches form a continuous sward.
                 float rad = s.Radius * Mathf.Sqrt((float)r.NextDouble());
                 float ang = R(0, Mathf.PI * 2f);
                 var root = new Vector3(Mathf.Cos(ang) * rad, 0, Mathf.Sin(ang) * rad);
-                float h = Mathf.Lerp(s.HMin, s.HMax, Mathf.Pow((float)r.NextDouble(), 0.8f));
+                float h = Mathf.Lerp(s.HMin, s.HMax, Mathf.Pow((float)r.NextDouble(), 0.9f));
                 float w = R(s.WMin, s.WMax) * widthMul;
                 float facing = R(0, Mathf.PI * 2f);
-                var side = new Vector3(Mathf.Cos(facing), 0, Mathf.Sin(facing));
-                var bendDir = Vector3.Cross(side, Vector3.up).normalized * (r.NextDouble() < 0.5 ? -1 : 1);
-                bendDir = (bendDir + root.normalized * 0.6f).normalized; // lean outward
-                float curl = s.Curl * R(0.5f, 1.3f);
+                // Lean: mostly outward from the tuft centre, random strength; tall blades arch more.
+                var outward = rad > 0.01f ? root / rad : new Vector3(Mathf.Cos(facing), 0, Mathf.Sin(facing));
+                var leanDir = (outward * 0.7f + new Vector3(Mathf.Cos(facing), 0, Mathf.Sin(facing)) * 0.5f).normalized;
+                float curl = s.Curl * R(0.4f, 1.4f);
+                float twist = s.Twist * R(-1f, 1f);
                 float rnd = (float)r.NextDouble(), dryBias = Mathf.Clamp01(s.Dry + R(-0.3f, 0.3f)), stiff = R(0.3f, 1f);
+                float bulge = R(0.2f, 0.45f);
                 int baseIdx = v.Count;
                 for (int i = 0; i <= segments; i++)
                 {
                     float f = i / (float)segments;
-                    var p = root + Vector3.up * (h * f) + bendDir * (curl * h * f * f);
-                    float width = w * (1f - f * 0.85f);
-                    var nrm = Vector3.Cross(side, (bendDir * curl * 2f * f + Vector3.up).normalized).normalized;
+                    // Arching centre line: rises, then bends over (quadratic lean grows with height).
+                    var p = root + Vector3.up * (h * (f - curl * 0.35f * f * f)) + leanDir * (curl * h * f * f);
+                    var tangentUp = (Vector3.up * (1f - curl * 0.7f * f) + leanDir * (2f * curl * f)).normalized;
+                    float yaw = facing + twist * f;
+                    var side = new Vector3(Mathf.Cos(yaw), 0, Mathf.Sin(yaw));
+                    side = (side - tangentUp * Vector3.Dot(side, tangentUp)).normalized;
+                    // Irregular width: widest around 20-45 % of the length, tapering to a fine tip.
+                    float profile = Mathf.Sin(Mathf.Clamp01(f / (bulge * 2f)) * Mathf.PI * 0.5f) * (1f - Mathf.Pow(f, 1.6f) * 0.85f);
+                    float width = w * Mathf.Max(0.25f, profile);
+                    var nrm = Vector3.Cross(side, tangentUp).normalized;
                     var col = new Color(f, rnd, dryBias, stiff);
-                    v.Add(p - side * width); n.Add(nrm); c.Add(col);
-                    v.Add(p + side * width); n.Add(nrm); c.Add(col);
+                    v.Add(p - side * width); n.Add(nrm); c.Add(col); uv.Add(new Vector2(0, f)); tg.Add(new Vector4(side.x, side.y, side.z, 1));
+                    v.Add(p + side * width); n.Add(nrm); c.Add(col); uv.Add(new Vector2(1, f)); tg.Add(new Vector4(side.x, side.y, side.z, 1));
                 }
-                // tip
-                var tip = root + Vector3.up * (h * 1.08f) + bendDir * (curl * h * 1.15f);
-                v.Add(tip); n.Add(Vector3.Cross(side, (bendDir * curl * 2f + Vector3.up).normalized).normalized); c.Add(new Color(1f, rnd, dryBias, stiff));
+                // Pointed tip.
+                {
+                    float f = 1.06f;
+                    var tip = root + Vector3.up * (h * (f - curl * 0.35f * f * f)) + leanDir * (curl * h * f * f);
+                    var tu = (Vector3.up * (1f - curl * 0.7f) + leanDir * (2f * curl)).normalized;
+                    var side = new Vector3(Mathf.Cos(facing + twist), 0, Mathf.Sin(facing + twist));
+                    v.Add(tip); n.Add(Vector3.Cross(side, tu).normalized); c.Add(new Color(1f, rnd, dryBias, stiff)); uv.Add(new Vector2(0.5f, 1f)); tg.Add(new Vector4(side.x, side.y, side.z, 1));
+                }
                 for (int i = 0; i < segments; i++)
                 {
                     int a = baseIdx + i * 2;
@@ -93,7 +113,7 @@ namespace FromNothing.Game
                 t.Add(last); t.Add(v.Count - 1); t.Add(last + 1);
             }
             var m = new Mesh { name = name, indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0);
+            m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetUVs(0, uv); m.SetTangents(tg); m.SetTriangles(t, 0);
             m.RecalculateBounds();
             var bb = m.bounds; bb.Expand(new Vector3(0.6f, 0.2f, 0.6f)); m.bounds = bb; // wind displacement
             return m;

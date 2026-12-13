@@ -102,3 +102,19 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Water glint calibration | Implemented | — |
 | EditMode regression | Tested | 62/62 |
 | Unattended benchmark queue (BenchmarkLauncher) | Verified | used for all EF3 captures |
+
+## Update 2026-12-14 — Maximum Fidelity 4.0 (MAXIMUM_FIDELITY_4.md, branch feature/max-fidelity-4)
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Grass 4.0 geometry + shading | Verified | mf4_after captures |
+| Motion vectors (Grass, Foliage) | Implemented | MOTION_VECTOR_REPORT.md (MV buffer not visualised) |
+| TAA evaluation | Verified | TEMPORAL_RENDERING_REPORT.md; SMAA default |
+| Hierarchical tree wind | Implemented | — |
+| Terrain detail normal + micro-shadowing | Implemented | captures |
+| Berry sprig model | Verified | held_food capture |
+| Grass suppression with real buildings | Verified | settlement test, editor + standalone + client |
+| Graphics settings (Ultra+, AA, render scale, grass/tree distance) | Implemented | menu not clicked through in Play |
+| Standalone build benchmark 1080p / 1440p | Verified | PERFORMANCE_REPORT.md |
+| Multiplayer host/client regression | Verified | TEST_REPORT.md |
+| Old save loading | Verified | TEST_REPORT.md |
+| SSGI / SSR / volumetrics / HDRP | Not started | EXPERIMENTAL_RENDERING_REPORT.md |

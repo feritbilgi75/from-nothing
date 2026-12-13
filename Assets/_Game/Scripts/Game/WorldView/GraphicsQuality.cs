@@ -7,7 +7,10 @@ using UnityEngine.Rendering.Universal;
 
 namespace FromNothing.Game
 {
-    public enum GraphicsPreset { Low = 0, Medium = 1, High = 2, Ultra = 3 }
+    public enum GraphicsPreset { Low = 0, Medium = 1, High = 2, Ultra = 3, UltraPlus = 4 }
+
+    /// <summary>Camera anti-aliasing choice (persisted as int in GameSettings).</summary>
+    public enum AaMode { Off = 0, Fxaa = 1, Smaa = 2, Taa = 3 }
 
     /// <summary>
     /// Scalable rendering presets (shadows, SSAO, ground-cover density/distance, water quality). Purely visual:
@@ -27,26 +30,34 @@ namespace FromNothing.Game
             /// <summary>Metres between near-field ground-cover candidates (0 disables the dense layer).</summary>
             public float GroundCoverSpacing;
             public float GroundCoverDistance;
+            /// <summary>Full-detail grass blades within this distance; simplified blades beyond.</summary>
+            public float GrassLod0Distance;
             public bool SimpleWater;
             public float DecorDistance;
             /// <summary>Screen-space sun shafts (SunShaftsFeature).</summary>
             public bool SunShafts;
+            /// <summary>QualitySettings.lodBias: how far trees keep their full-detail LOD (and are drawn at all).</summary>
+            public float LodBias;
         }
 
         public static readonly Profile[] Profiles =
         {
             // Low
             new Profile { ShadowResolution = 1024, ShadowDistance = 70f, Cascades = 2, CascadeSplit = new Vector3(0.25f, 0.5f, 0.75f), SoftShadows = SoftShadowQuality.Low,
-                          Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false },
+                          Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false, LodBias = 0.6f },
             // Medium
             new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
-                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, SimpleWater = false, DecorDistance = 95f, SunShafts = false },
+                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f },
             // High
             new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, SimpleWater = false, DecorDistance = 110f, SunShafts = true },
+                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f },
             // Ultra
             new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, SimpleWater = false, DecorDistance = 140f, SunShafts = true },
+                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f },
+            // Ultra+ (experimental, quality over frame rate): longer shadows, denser and farther grass, full-detail
+            // blades to 32 m, trees keep full detail twice as far.
+            new Profile { ShadowResolution = 4096, ShadowDistance = 300f, Cascades = 4, CascadeSplit = new Vector3(0.04f, 0.13f, 0.38f), SoftShadows = SoftShadowQuality.High,
+                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f },
         };
 
         public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;
@@ -56,7 +67,7 @@ namespace FromNothing.Game
 
         private static bool _captured;
         private static int _origRes, _origCascades;
-        private static float _origDist;
+        private static float _origDist, _origScale = 1f;
         private static Vector3 _origSplit;
         private static readonly List<(ScriptableRendererFeature f, bool active)> _origFeatures = new List<(ScriptableRendererFeature, bool)>();
 
@@ -69,11 +80,53 @@ namespace FromNothing.Game
             float density = Mathf.Clamp(s.GroundCoverDensity, 0f, 1.5f);
             if (density <= 0.01f || p.GroundCoverSpacing <= 0f) p.GroundCoverSpacing = 0f;
             else p.GroundCoverSpacing /= Mathf.Sqrt(density);
-            Apply((GraphicsPreset)Mathf.Clamp(s.GraphicsPreset, 0, 3), p);
+            if (p.GroundCoverDistance > 0f) p.GroundCoverDistance *= Mathf.Clamp(s.GrassDistance, 0.5f, 1.5f);
+            p.LodBias *= Mathf.Clamp(s.TreeDetailDistance, 0.5f, 2f);
+            Apply((GraphicsPreset)Mathf.Clamp(s.GraphicsPreset, 0, Profiles.Length - 1), p);
+            RenderScale = Mathf.Clamp(s.RenderScale, 0.5f, 1f);
+            Aa = (AaMode)Mathf.Clamp(s.AntiAliasing, 0, 3);
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp != null) urp.renderScale = RenderScale;
+            ApplyCamera(Camera.main);
+        }
+
+        public static AaMode Aa { get; private set; } = AaMode.Smaa;
+        public static float RenderScale { get; private set; } = 1f;
+        private static Camera _aaCamera;
+        private static AaMode _aaApplied = (AaMode)(-1);
+
+        /// <summary>Applies the anti-aliasing choice to a camera (call when the active camera changes).</summary>
+        public static void ApplyCamera(Camera cam)
+        {
+            if (cam == null) return;
+            if (cam == _aaCamera && _aaApplied == Aa) return;
+            _aaCamera = cam; _aaApplied = Aa;
+            var data = cam.GetUniversalAdditionalCameraData();
+            switch (Aa)
+            {
+                case AaMode.Off: data.antialiasing = AntialiasingMode.None; break;
+                case AaMode.Fxaa: data.antialiasing = AntialiasingMode.FastApproximateAntialiasing; break;
+                case AaMode.Smaa: data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; data.antialiasingQuality = AntialiasingQuality.High; break;
+                case AaMode.Taa:
+                    data.antialiasing = AntialiasingMode.TemporalAntiAliasing;
+                    data.taaSettings = TemporalAA.Settings.Create();
+                    var t = data.taaSettings; t.quality = TemporalAAQuality.High; t.baseBlendFactor = 0.88f; t.varianceClampScale = 0.9f; t.contrastAdaptiveSharpening = 0.25f;
+                    data.taaSettings = t;
+                    break;
+            }
+        }
+
+        /// <summary>Clears TAA history (teleports, respawn, camera cuts) so the previous view never ghosts in.</summary>
+        public static void ResetTemporalHistory(Camera cam)
+        {
+            if (cam == null) return;
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data.antialiasing == AntialiasingMode.TemporalAntiAliasing) data.resetHistory = true;
         }
 
         public static void Apply(GraphicsPreset preset, Profile p)
         {
+            QualitySettings.lodBias = p.LodBias > 0f ? p.LodBias : 1f;
             Preset = preset;
             Current = p;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
@@ -112,6 +165,7 @@ namespace FromNothing.Game
             _origDist = urp.shadowDistance;
             _origCascades = urp.shadowCascadeCount;
             _origSplit = urp.cascade4Split;
+            _origScale = urp.renderScale;
             foreach (var f in RendererFeatures(urp)) if (f != null) _origFeatures.Add((f, f.isActive));
             Application.quitting += Restore;
         }
@@ -126,6 +180,7 @@ namespace FromNothing.Game
                 urp.shadowDistance = _origDist;
                 urp.shadowCascadeCount = _origCascades;
                 urp.cascade4Split = _origSplit;
+                urp.renderScale = _origScale;
             }
             foreach (var (f, active) in _origFeatures) if (f != null) f.SetActive(active);
             _origFeatures.Clear();

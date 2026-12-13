@@ -56,6 +56,7 @@ namespace FromNothing.Game
             _velocity = Vector3.zero;
             _lastY = position.y; _stepSmooth = 0f;
             _cc.enabled = true;
+            GraphicsQuality.ResetTemporalHistory(Camera.main); // no TAA ghost of the previous location
         }
 
         /// <param name="move">Input in [-1,1]² relative to facing.</param>

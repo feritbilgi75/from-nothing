@@ -116,3 +116,39 @@ Before = commit 474b6b44 (`Docs/Benchmarks/fid_base`), after = this pass (`Docs/
 Mean frame time went **down** from 8.28 to 7.85 ms and SetPass calls from 141 to 102 although far more grass is drawn: tree LODs, and the old per-feature card tufts (many materials/instances) replaced by one opaque instanced grass material. Editor numbers, not a standalone build.
 
 Visual judgement (my own, from the images): meadows are now a continuous sward instead of isolated tufts; forest crowns are finer and less blobby; animals no longer wear bark textures. Remaining: near blades look like flat saturated ribbons; distant mountains change only subtly in these views; animals are still low-poly.
+
+## Maximum Fidelity 4.0 (2026-12-14)
+
+Before = EF3.0 (`fid_after`, commit f2b5bcd6), after = MF4 (`mf4_after`). Same seeds, views, 1600×900, render scale 1, SMAA High, FOV 75, High, clear weather, editor Play Mode, Apple M2 Pro. New views without a before image: grass_close, held_tool, held_food, settlement.
+
+| seed | view | time | EF3 avg ms | MF4 avg ms | EF3 p95 | MF4 p95 | EF3 SetPass | MF4 SetPass |
+|---|---|---|---|---|---|---|---|---|
+| 12345 | coast | 0.500 | 2.60 | 2.98 | 3.63 | 3.65 | 65 | 119 |
+| 12345 | coast | 0.745 | 5.21 | 5.29 | 6.70 | 7.10 | 70 | 132 |
+| 12345 | forest | 0.500 | 8.33 | 9.39 | 9.18 | 10.23 | 103 | 269 |
+| 12345 | forest | 0.745 | 11.53 | 11.89 | 20.38 | 13.12 | 103 | 273 |
+| 12345 | meadow | 0.500 | 5.27 | 11.41 | 6.32 | 8.43 | 109 | 236 |
+| 12345 | meadow | 0.745 | 5.64 | 6.06 | 6.75 | 7.08 | 118 | 251 |
+| 12345 | elevated | 0.500 | 8.10 | 5.39 | 8.92 | 8.25 | 91 | 124 |
+| 12345 | elevated | 0.745 | 8.90 | 9.40 | 9.59 | 10.00 | 100 | 156 |
+| 12345 | animal | 0.500 | 9.20 | 9.91 | 9.90 | 10.53 | 104 | 231 |
+| 12345 | animal | 0.745 | 11.31 | 12.12 | 12.15 | 12.75 | 121 | 245 |
+| 12345 | spawn | 0.500 | 9.57 | 10.27 | 10.20 | 10.97 | 107 | 189 |
+| 12345 | spawn | 0.745 | 12.13 | 12.57 | 12.82 | 13.15 | 126 | 209 |
+| 777 | coast | 0.500 | 2.50 | 2.29 | 3.34 | 2.60 | 61 | 65 |
+| 777 | forest | 0.500 | 11.26 | 11.70 | 12.03 | 12.25 | 114 | 216 |
+| 777 | meadow | 0.500 | 7.47 | 7.72 | 8.40 | 8.47 | 123 | 245 |
+| 777 | elevated | 0.500 | 12.13 | 12.11 | 12.79 | 12.67 | 137 | 259 |
+| 777 | animal | 0.500 | 14.27 | 14.16 | 15.06 | 14.86 | 114 | 236 |
+| 777 | spawn | 0.500 | 7.39 | 7.28 | 8.17 | 7.86 | 94 | 188 |
+| 4242 | coast | 0.500 | 6.38 | 6.31 | 7.53 | 8.09 | 82 | 127 |
+| 4242 | forest | 0.500 | 5.46 | 5.35 | 6.84 | 6.26 | 92 | 179 |
+| 4242 | meadow | 0.500 | 4.61 | 4.56 | 6.00 | 5.08 | 98 | 206 |
+| 4242 | elevated | 0.500 | 8.67 | 8.90 | 9.61 | 9.82 | 112 | 214 |
+| 4242 | animal | 0.500 | 4.87 | 4.38 | 5.80 | 4.86 | 92 | 201 |
+| 4242 | spawn | 0.500 | 5.65 | 4.91 | 6.59 | 5.44 | 106 | 219 |
+| **mean (24 pairs)** | | | **7.85** | **8.18** | | | **102** | **200** |
+
+Mean 7.85 → 8.18 ms, but the MF4 mean includes one 458 ms editor stall in the seed-12345 meadow capture (avg 11.41 ms, median 5.36 ms); other pairs are within about ±1 ms. SetPass doubled (102 → 200) because grass tiles now carry their own property block (tile moisture); the standalone build shows no frame-time problem from it.
+
+Visual judgement (my own): the thick triangular strips are gone; close grass reads as fine, curved, varied meadow grass with natural colour variation; at mid distance coverage is thinner than EF3 so more soil texture shows; berries are realistic in scale; settlement on the meadow shows no grass through floors.

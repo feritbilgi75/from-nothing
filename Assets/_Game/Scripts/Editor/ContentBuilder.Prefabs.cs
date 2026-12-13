@@ -230,7 +230,9 @@ namespace FromNothing.EditorTools
             Item("stone", Load(KS + "resource-stone.fbx"), 1.8f, Vector3.zero);
             Item("log", Load(KS + "tree-log.fbx"), 0.9f, new Vector3(0, 30, 0));
             Item("plant_fiber", Load(QN + "Wheat.fbx"), 0.4f, new Vector3(0, 0, 25));
-            Item("berries", Load(KF + "cherries.fbx"), 1.6f, Vector3.zero, null, null, new Dictionary<string, string> { { "colormap", "M_KenneyFood" } });
+            // Real-scale procedural berry sprig (was an oversized low-poly cherry model).
+            var berry = ToolGenerator.BerrySprig();
+            Item("berries", null, 1f, new Vector3(0, 0, 15), berry.mesh, null, null, berry.mats);
             Item("cordage", null, 1.6f, Vector3.zero, CoilMesh, M("M_Fiber"));
             // Knapped stone heads on wooden hafts with fibre lashing (ToolGenerator); 2.3 × 0.256 m Kenney height ≈ 0.6 m.
             var axe = ToolGenerator.StoneAxe();

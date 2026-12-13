@@ -25,6 +25,14 @@ namespace FromNothing.Game
         public bool AmbientOcclusion = true;
         [Tooltip("Multiplier for near-field grass density (0 disables the dense layer).")]
         public float GroundCoverDensity = 1f;
+        [Tooltip("Multiplier on the preset's grass draw distance (0.5-1.5).")]
+        public float GrassDistance = 1f;
+        [Tooltip("Multiplier on the preset's tree LOD distance (QualitySettings.lodBias), 0.5-2.")]
+        public float TreeDetailDistance = 1f;
+        [Tooltip("0 Off, 1 FXAA, 2 SMAA, 3 TAA (GraphicsQuality.AaMode).")]
+        public int AntiAliasing = 2;
+        [Tooltip("URP render scale 0.5-1.")]
+        public float RenderScale = 1f;
 
         public static GameSettings Load()
         {

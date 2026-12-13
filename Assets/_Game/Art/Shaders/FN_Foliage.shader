@@ -37,20 +37,27 @@ Shader "FromNothing/Foliage"
         return positionOS * saturate((_CoverFade - d) / (_CoverFade * 0.25));
     }
 
-    // Trunk-relative sway (grows with height) + per-card flutter keyed on vertex colour.r (card phase).
-    float3 FoliageWind(float3 positionOS, float3 positionWS, float phaseSeed)
+    // Hierarchical wind at time t: slow trunk sway (grows with height²), medium branch motion (grows with distance
+    // from the trunk axis, phase varies around the crown), fast per-card leaf flutter (vertex colour.r = card phase).
+    float3 FoliageWindAt(float3 positionOS, float3 positionWS, float phaseSeed, float time)
     {
         float globalMul = (_FN_GlobalWind.w > 0.0) ? _FN_GlobalWind.w : 1.0;
         float2 dir = (dot(_FN_GlobalWind.xz, _FN_GlobalWind.xz) > 0.0001) ? normalize(_FN_GlobalWind.xz) : float2(0.8, 0.6);
         float h = max(0.0, positionOS.y);
-        float t = _Time.y * _WindSpeed;
+        float t = time * _WindSpeed;
         float objPhase = dot(UNITY_MATRIX_M._m03_m23, float2(0.13, 0.09)) * _WindScale;
         float sway = (sin(t + objPhase) * 0.7 + sin(t * 2.1 + objPhase * 1.3) * 0.3) * _WindStrength * globalMul * h * h * 0.02;
         positionWS.xz += dir * sway;
+        float radial = length(positionOS.xz);
+        float bPhase = atan2(positionOS.z, positionOS.x) * 2.0 + objPhase * 3.0;
+        float branch = sin(t * 1.9 + bPhase + h * 0.3) * 0.6 + sin(t * 3.3 + bPhase * 1.7) * 0.4;
+        float bAmp = radial * 0.012 * _WindStrength / max(_WindStrength, 0.02) * globalMul * saturate(h * 0.5);
+        positionWS += float3(dir.x, 0.35, dir.y) * branch * bAmp;
         float fl = sin(t * 6.0 + phaseSeed * 40.0 + dot(positionWS, float3(1.7, 2.3, 1.1))) * _Flutter * globalMul;
         positionWS += float3(fl, fl * 0.6, -fl * 0.8);
         return positionWS;
     }
+    float3 FoliageWind(float3 positionOS, float3 positionWS, float phaseSeed) { return FoliageWindAt(positionOS, positionWS, phaseSeed, _Time.y); }
     ENDHLSL
 
     SubShader
@@ -217,6 +224,45 @@ Shader "FromNothing/Foliage"
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
             V NVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
             half4 NFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return half4(NormalizeNormalPerPixel(i.n), 0); }
+            ENDHLSL
+        }
+
+        // Motion vectors: wind deformation evaluated at the current and previous frame time; same alpha clip as the
+        // other passes. Instanced decor uses the current matrix for both frames (static), GameObjects their previous M.
+        Pass
+        {
+            Name "MotionVectors"
+            Tags { "LightMode"="MotionVectors" }
+            ZWrite On ColorMask RG
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex MVert
+            #pragma fragment MFrag
+            #pragma multi_compile_instancing
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
+            struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float4 curCS : TEXCOORD1; float4 prevCS : TEXCOORD2; };
+            V MVert(A v)
+            {
+                UNITY_SETUP_INSTANCE_ID(v);
+                V o;
+                float3 os = CoverShrink(v.positionOS.xyz);
+                float3 cur = FoliageWindAt(os, TransformObjectToWorld(os), v.color.r, _Time.y);
+                float3 prevBase = mul(UNITY_PREV_MATRIX_M, float4(os, 1)).xyz;
+                // Instanced draws have no valid previous matrix: fall back to the current one.
+                if (any(abs(prevBase - TransformObjectToWorld(os)) > 50.0)) prevBase = TransformObjectToWorld(os);
+                float3 prev = FoliageWindAt(os, prevBase, v.color.r, _LastTimeParameters.x);
+                o.positionCS = TransformWorldToHClip(cur);
+                o.curCS = mul(_NonJitteredViewProjMatrix, float4(cur, 1));
+                o.prevCS = mul(_PrevViewProjMatrix, float4(prev, 1));
+                o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
+                return o;
+            }
+            float4 MFrag(V i) : SV_Target
+            {
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff);
+                return float4(CalcNdcMotionVectorFromCsPositions(i.curCS, i.prevCS), 0, 0);
+            }
             ENDHLSL
         }
     }

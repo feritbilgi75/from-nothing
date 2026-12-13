@@ -78,6 +78,7 @@ namespace FromNothing.Game
         {
             if (!Application.isPlaying) return;
             if (!_qualityApplied) { _qualityApplied = true; GraphicsQuality.ApplyFromSettings(); }
+            GraphicsQuality.ApplyCamera(Camera.main);
             var ctx = GameContext.Current;
             float tod = TimeOfDayOverride ?? (ctx != null && ctx.WorldReady ? ctx.TimeOfDay : 0.42f);
             WeatherState w;

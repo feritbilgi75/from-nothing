@@ -25,6 +25,101 @@ namespace FromNothing.Game
         public static VisualBenchmark Active { get; private set; }
         public static string LastReport { get; private set; } = "";
         public bool Done { get; private set; }
+        /// <summary>Adds close-range grass, held tool/food and a built settlement (with suppression test).</summary>
+        public static bool Extended = true;
+        /// <summary>Records SMAA vs TAA frame sequences of a strafing camera at the forest view.</summary>
+        public static bool Motion = false;
+
+        private static void SelectHeld(PlayerController pl, string itemId)
+        {
+            DevTools.Give(itemId, 1);
+            var ctx = GameContext.Current;
+            for (int slot = 0; slot < SessionServer.HotbarSlots; slot++)
+            {
+                pl.SelectSlot(slot);
+                if (pl.HeldItem != null && pl.HeldItem.Id == itemId) return;
+            }
+        }
+
+        private static string PlaceFree(GameContext ctx, string buildId, int x, int z, int rot)
+        {
+            var def = ctx.Database.Items.GetBuildable(buildId);
+            if (def == null) return buildId + ": unknown";
+            foreach (var c in def.Cost) if (c.Item != null) DevTools.Give(c.Item.Id, c.Count);
+            return DevTools.Place(buildId, x, z, rot);
+        }
+
+        private IEnumerator BuildSettlement(GameContext ctx, PlayerController pl, View meadow, List<View> views)
+        {
+            DevTools.UnlockAll();
+            var fwd = Quaternion.Euler(0, meadow.Yaw, 0) * Vector3.forward;
+            var c = meadow.Position + fwd * 12f;
+            int cx = Mathf.RoundToInt(c.x / 2f) * 2, cz = Mathf.RoundToInt(c.z / 2f) * 2;
+            pl.Motor.Teleport(new Vector3(cx - 3, ctx.Generator.SurfaceHeight(cx - 3, cz - 3) + 0.2f, cz - 3));
+            yield return new WaitForSecondsRealtime(1f);
+            for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 3; j++)
+                _log.AppendLine("place: " + PlaceFree(ctx, "foundation_wood", cx + i * 2, cz + j * 2, 0));
+            _log.AppendLine("place: " + PlaceFree(ctx, "wall_wood", cx, cz + 4, 0));
+            _log.AppendLine("place: " + PlaceFree(ctx, "campfire", cx + 8, cz + 1, 0));
+            _log.AppendLine("place: " + PlaceFree(ctx, "workbench", cx + 8, cz + 4, 0));
+            _log.AppendLine("place: " + PlaceFree(ctx, "windmill", cx - 6, cz + 2, 0));
+            yield return new WaitForSecondsRealtime(3f); // decor rebuild (one chunk per frame)
+            var f = ctx.Factory;
+            int inside = ctx.Streamer.CountCoverInsideEntities(out int checkedEntities);
+            _log.AppendLine($"Grass suppression with real structures: {checkedEntities} entities, {inside} grass instances inside footprints (expected 0).");
+            // Removal: grass must come back where a building was removed.
+            ulong removeId = 0; Vector3Int ro = default;
+            foreach (var e in f.Entities.Values) if (e.Def.Id == "workbench") { removeId = e.Id; ro = e.Origin; }
+            if (removeId != 0)
+            {
+                var server = NetworkSession.Instance.Server;
+                var rec = server.ForClient(NetworkSession.Instance.Net.LocalClientId);
+                var rr = server.Remove(rec, removeId, new Vector3(ro.x, ro.y, ro.z));
+                yield return new WaitForSecondsRealtime(3f);
+                int back = ctx.Streamer.CountCoverNear(new Vector3(ro.x + 0.5f, 0, ro.z + 0.5f), 1.0f);
+                _log.AppendLine($"Removed workbench ({rr}); grass instances within 1 m of its former footprint now: {back} (expected > 0 on grassland).");
+            }
+            _log.AppendLine();
+            var target = new Vector3(cx + 2, 0, cz + 2);
+            var eye = target - fwd * 11f + Quaternion.Euler(0, 90, 0) * fwd * 4f;
+            var d = target - eye;
+            views.Add(new View { Name = "settlement", Position = Ground(ctx.Generator, eye), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 10f });
+        }
+
+        /// <summary>Strafes the player 3 m sideways over 45 frames for SMAA and TAA and saves frames 15/30/45 of the
+        /// actual screen output (with history), for ghosting / shimmer inspection.</summary>
+        private IEnumerator MotionTest(GameContext ctx, PlayerController pl, View v)
+        {
+            var settings = GameSettings.Current;
+            int oldAa = settings.AntiAliasing;
+            foreach (var mode in new[] { AaMode.Smaa, AaMode.Taa })
+            {
+                settings.AntiAliasing = (int)mode;
+                GraphicsQuality.ApplyFromSettings();
+                pl.Motor.Teleport(v.Position);
+                pl.SetLook(v.Yaw, v.Pitch);
+                yield return new WaitForSecondsRealtime(1f);
+                var right = Quaternion.Euler(0, v.Yaw + 90f, 0) * Vector3.forward;
+                var start = v.Position;
+                for (int fIdx = 1; fIdx <= 45; fIdx++)
+                {
+                    var p = start + right * (3f * fIdx / 45f);
+                    pl.transform.position = new Vector3(p.x, ctx.Generator.SurfaceHeight(p.x, p.z) + 0.15f, p.z);
+                    yield return new WaitForEndOfFrame();
+                    if (fIdx % 15 == 0)
+                    {
+                        var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                        File.WriteAllBytes(Path.Combine(_outDir, $"{_label}_s{_seed}_motion_{mode}_f{fIdx:00}.jpg"), tex.EncodeToJPG(90));
+                        Destroy(tex);
+                    }
+                }
+                _log.AppendLine($"Motion test {mode}: strafe 3 m / 45 frames at {v.Name}, screen {Screen.width}x{Screen.height}.");
+            }
+            settings.AntiAliasing = oldAa;
+            GraphicsQuality.ApplyFromSettings();
+        }
+
         /// <summary>Editor: exit Play Mode when the run is written (default).</summary>
         public static bool StopPlayWhenDone = true;
 
@@ -61,14 +156,30 @@ namespace FromNothing.Game
             var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             var camData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(PlayerNetwork.Local.Controller.Camera);
             _log.AppendLine($"Render target {_width}x{_height}, render scale {(urp != null ? urp.renderScale : 1f)}, AA {camData.antialiasing}/{camData.antialiasingQuality}, " +
-                            $"FOV {PlayerNetwork.Local.Controller.Camera.fieldOfView:F0}, preset {GraphicsQuality.Preset}, weather forced clear, editor Play Mode on {SystemInfo.graphicsDeviceName}.");
+                            $"FOV {PlayerNetwork.Local.Controller.Camera.fieldOfView:F0}, preset {GraphicsQuality.Preset}, weather forced clear, {(Application.isEditor ? "editor Play Mode" : "standalone development build")} on {SystemInfo.graphicsDeviceName}.");
             _log.AppendLine();
-            _log.AppendLine("| view | position | yaw/pitch | time | avg ms | p95 ms | draw calls | setpass | batches |");
-            _log.AppendLine("|---|---|---|---|---|---|---|---|---|");
+            _log.AppendLine("| view | position | yaw/pitch | time | avg ms | p95 ms | draw calls | setpass | batches | median ms | p99 ms | 1% low fps | cpu ms | gpu ms |");
+            _log.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
             var pl = PlayerNetwork.Local.Controller;
             if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(false);
+            if (Extended)
+            {
+                var meadow = views.Find(x => x.Name == "meadow");
+                if (meadow.Name != null)
+                {
+                    // Close-range views at the meadow.
+                    views.Add(new View { Name = "grass_close", Position = meadow.Position, Yaw = meadow.Yaw + 40f, Pitch = 32f });
+                    views.Add(new View { Name = "held_tool", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    views.Add(new View { Name = "held_food", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    // A real player-built settlement (host-authoritative placement) + grass suppression check.
+                    yield return BuildSettlement(ctx, pl, meadow, views);
+                }
+            }
             foreach (var v in views)
             {
+                bool held = v.Name == "held_tool" || v.Name == "held_food";
+                if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(held);
+                if (held) SelectHeld(pl, v.Name == "held_tool" ? "stone_axe" : "berries");
                 pl.Motor.Teleport(v.Position);
                 pl.SetLook(v.Yaw, v.Pitch);
                 float w0 = Time.realtimeSinceStartup;
@@ -89,21 +200,39 @@ namespace FromNothing.Game
                     using var sp = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
                     using var bc = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
                     long dcs = 0, sps = 0, bcs = 0; int n = 0;
-                    for (int f = 0; f < 90; f++)
+                    double cpuSum = 0, gpuSum = 0; int timingN = 0;
+                    var timings = new FrameTiming[1];
+                    int frames = Application.isEditor ? 90 : 300;
+                    for (int f = 0; f < frames; f++)
                     {
                         yield return null;
                         perf.Add(Time.unscaledDeltaTime * 1000f);
                         dcs += dc.LastValue; sps += sp.LastValue; bcs += bc.LastValue; n++;
+                        FrameTimingManager.CaptureFrameTimings();
+                        if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0)
+                        { cpuSum += timings[0].cpuMainThreadFrameTime; gpuSum += timings[0].gpuFrameTime; timingN++; }
                     }
                     perf.Sort();
                     float avg = 0; foreach (var p in perf) avg += p; avg /= perf.Count;
                     float p95 = perf[Mathf.Min(perf.Count - 1, (int)(perf.Count * 0.95f))];
+                    float med = perf[perf.Count / 2];
+                    float p99 = perf[Mathf.Min(perf.Count - 1, (int)(perf.Count * 0.99f))];
+                    int worst = Mathf.Max(1, perf.Count / 100); float worstAvg = 0;
+                    for (int k = perf.Count - worst; k < perf.Count; k++) worstAvg += perf[k];
+                    float low1 = 1000f / (worstAvg / worst);
+                    string cpuMs = timingN > 0 ? (cpuSum / timingN).ToString("F2") : "n/a", gpuMs = timingN > 0 ? (gpuSum / timingN).ToString("F2") : "n/a";
                     string file = $"{_label}_s{_seed}_{v.Name}_t{Mathf.RoundToInt(tod * 1000):000}.jpg";
                     Capture(pl.Camera, Path.Combine(_outDir, file));
-                    _log.AppendLine($"| {v.Name} | {v.Position.x:F0},{v.Position.y:F1},{v.Position.z:F0} | {v.Yaw:F0}/{v.Pitch:F0} | {tod:F3} | {avg:F2} | {p95:F2} | {dcs / Mathf.Max(1, n)} | {sps / Mathf.Max(1, n)} | {bcs / Mathf.Max(1, n)} |");
+                    _log.AppendLine($"| {v.Name} | {v.Position.x:F0},{v.Position.y:F1},{v.Position.z:F0} | {v.Yaw:F0}/{v.Pitch:F0} | {tod:F3} | {avg:F2} | {p95:F2} | {dcs / Mathf.Max(1, n)} | {sps / Mathf.Max(1, n)} | {bcs / Mathf.Max(1, n)} | {med:F2} | {p99:F2} | {low1:F0} | {cpuMs} | {gpuMs} |");
                 }
             }
             if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(true);
+            if (Motion)
+            {
+                var meadow = views.Find(x => x.Name == "forest");
+                if (meadow.Name == null) meadow = views[0];
+                yield return MotionTest(ctx, pl, meadow);
+            }
             SetClearWeather(false);
             Finish(null);
         }

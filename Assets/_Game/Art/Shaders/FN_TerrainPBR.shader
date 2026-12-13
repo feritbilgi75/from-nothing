@@ -243,6 +243,16 @@ Shader "FromNothing/TerrainPBR"
                 albedo = max(0, lerp(lum.xxx, albedo, _Saturation));
 
                 // Planar layers: tangent = +X, bitangent = +Z on the top projection.
+                // Close-range detail normal (MF4): a second, ~4x finer sample of the soil normal map, rotated to avoid
+                // alignment with the base layer, faded out by 18 m (no cost-free shimmer at distance).
+                float camDist = length(ws - _WorldSpaceCameraPos.xyz);
+                half detailFade = saturate(1.0 - camDist / 18.0) * (1.0 - rockF);
+                [branch] if (detailFade > 0.01)
+                {
+                    float2 duv = float2(xz.x * 0.866 + xz.y * 0.5, -xz.x * 0.5 + xz.y * 0.866) / 0.95;
+                    half3 dn = UnpackNormal(SAMPLE_TEXTURE2D(_ForestNormal, sampler_GrassAlbedo, duv));
+                    nxy += dn.xy * 0.45 * detailFade;
+                }
                 half3 nTop = normalize(nGeo + half3(nxy.x, 0, nxy.y) * _NormalStrength);
                 half3 n = normalize(lerp(nTop, rockNormalWS, rockF));
 
@@ -258,7 +268,9 @@ Shader "FromNothing/TerrainPBR"
                 inputData.shadowMask = half4(1, 1, 1, 1);
 
                 SurfaceData s = (SurfaceData)0;
-                s.albedo = albedo;
+                // Micro-shadowing: cavities (AO map) also occlude direct light a little, so soil, pebbles and grass
+                // roots keep their depth under the sun (UniversalFragmentPBR applies occlusion to indirect only).
+                s.albedo = albedo * lerp(1.0h, arm.r, 0.35h);
                 s.metallic = 0;
                 s.specular = 0;
                 s.smoothness = saturate(1 - arm.g);

@@ -25,8 +25,12 @@
 | 21 | Rendering | URP/Lit materials use Unity exp² fog matched to the haze colour, not the full height-fog model; slight mismatch at distance. | Port those materials to a custom lit shader or a fog renderer feature. |
 | 22 | Benchmark | On seed 4242 the coast capture faced a different direction than the baseline although the logged transform matched. | Re-apply look after streaming settles; verify per capture. |
 | 23 | Rendering | Ground cover is per-chunk CPU-generated (one chunk per frame on settings changes); exact chunk build cost not profiled. | Profile; move to a job if needed. |
-| 24 | Vegetation | Close-range blade grass looks like flat, saturated ribbons (no blade texture/thickness, single colour ramp). | Textured blade atlas or curved normals; colour calibration against the terrain. |
+| 24 | Vegetation | (MF4) Ribbon grass replaced by narrow curved blades; now mid-distance coverage is thinner and soil texture shows more than in EF3. | Denser LOD1 / terrain-integrated grass colour at mid range. |
 | 25 | Art | No free, commercially reusable, realistic rigged animals found; animals stay Quaternius low-poly (materials fixed). | Re-check OpenGameArt CC0 items individually; consider commissioning. |
-| 26 | Rendering | TAA not usable yet: custom shaders lack a MotionVectors pass (wind animation would ghost). SMAA High used. | Add motion-vector passes to Foliage/Grass shaders, then evaluate TAA. |
-| 27 | Settings | No separate tree-distance, terrain-texture-quality, AA or render-scale options in the menu yet. | Extend GraphicsQuality + pause menu. |
+| 26 | Rendering | (MF4) Motion vectors added; TAA works but blurs thin grass, so SMAA stays default. StylizedLit wind props have no MV pass. | TAA tuning / higher resolution; MV pass for StylizedLit. |
+| 27 | Settings | (MF4) AA, render scale, grass distance, tree detail distance, Ultra+ added. Still missing: separate shadow, texture-quality, water and cloud options; output resolution selection. | Extend GraphicsQuality + menu. |
 | 28 | Vegetation | Ground cover is generated on the main thread per chunk (one per frame on rebuilds); cost per chunk not profiled. | Profile; move to a job. |
+| 29 | Rendering | SetPass calls doubled with per-tile grass property blocks (no frame-time cost measured in standalone). | Pack moisture into instance data instead of per-draw blocks. |
+| 30 | Benchmark | FrameTimingManager GPU time on Metal exceeds frame time in standalone runs; treated as unreliable. | Use Xcode/Metal GPU capture for GPU costs. |
+| 31 | Rendering | SSGI, SSR, volumetric lighting/clouds, GTAO, POM, impostors, photogrammetry props not implemented; HDRP experiment not run. | EXPERIMENTAL_RENDERING_REPORT.md, HDRP_FEASIBILITY_REPORT.md |
+| 32 | Benchmark | One 458 ms stall in an editor capture (meadow, seed 12345, MF4); not seen in standalone. | Watch for shader-compile/GC hitches in development builds. |

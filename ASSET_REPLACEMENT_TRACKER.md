@@ -12,7 +12,8 @@ Classification: **Keep** · **Material improvement** · **Geometry improvement**
 | Ferns, bushes, berry bushes, flowers | procedural cards | Keep | — | — |
 | Sheep / cow / pig | Quaternius Farm Animals (CC0) | Material improvement → Replace (blocked) | Fixed a real bug: palette remap had given the animals tree-bark materials (sheep wool = `M_BarkBirch` with bark texture); now dedicated muted URP/Lit materials. Geometry is still low-poly stylised. | Material done; replacement **blocked** |
 | Rocks / ores | procedural `RockGenerator` | Keep | — | — |
-| First-person tools | procedural `ToolGenerator` | Keep (not re-evaluated this pass) | — | — |
+| First-person tools | procedural `ToolGenerator` | Keep | Re-checked in the held_tool capture (stone axe: knapped head, haft, lashing) | Kept |
+| Berries (held / item) | Kenney low-poly cherries | Replace | Procedural 9 cm sprig: 11 glossy berries, pedicels, 3 leaves, URP/Lit materials | Done (MF4) |
 | Player character | Kenney / existing | Not evaluated this pass | — | Open |
 
 ## Animal replacement blocker
