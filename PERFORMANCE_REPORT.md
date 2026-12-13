@@ -18,6 +18,14 @@ Network rebuilds (topology changes) are O(n²) only for electrical pole range ch
 Radius 3 (49 chunks, 8 192 terrain triangles each) + feature radius 2 (~1.2–2.8k interactable objects) loads within a few
 seconds on the reference machine; chunk generation runs on worker threads.
 
+## Rendering overhaul (2026-12-14, editor Play Mode, 1600×900 render target)
+Measured with `VisualBenchmark` on seeds 12345 / 777 / 4242, 40 identical viewpoint/time pairs (VISUAL_BENCHMARK_REPORT.md):
+mean frame time 7.26 ms → 8.15 ms (+0.89 ms), SetPass calls 88 → 144, worst view (forest at sunset, seed 777) 12.2 → 18.9 ms avg
+in the editor. Costs added: 4096 / 4-cascade shadows to 180 m, SSAO 0.45 m, dense ground cover (High: 1.15 m spacing within 60 m),
+water refraction (opaque texture), quarter-res sun shafts, a 64 px sky-only reflection probe re-rendered at most every 6 s.
+Per-effect GPU timings were not isolated (no GPU profiler capture in this pass); Low/Medium presets remove SSAO, shafts and
+the dense grass and shrink shadows.
+
 ## Not yet measured
 Frame rate in a standalone release build at 1080p, GPU cost, GC allocations per frame, network bandwidth with many
 clients (state batches currently go to every client for every entity — see KNOWN_ISSUES #13).

@@ -313,14 +313,17 @@ namespace FromNothing.EditorTools
                 m.SetTexture($"_{slots[i]}ARM", Tex(TerrainIds[i], "arm", res[i]));
             }
             // Gentle grade toward the art-direction palette (meadow #83975B, forest #526C38, sand #D4C3A2, stone #8C918F).
-            m.SetColor("_Tint0", new Color(0.98f, 1.02f, 0.86f));
-            m.SetColor("_Tint1", new Color(0.92f, 1.0f, 0.82f));
-            m.SetColor("_Tint2", new Color(1.06f, 1.02f, 0.94f));
+            m.SetColor("_Tint0", new Color(0.86f, 1.0f, 0.8f));
+            m.SetColor("_Tint1", new Color(0.88f, 0.98f, 0.8f));
+            m.SetColor("_Tint2", new Color(0.96f, 0.93f, 0.87f));
             m.SetColor("_Tint3", new Color(1.0f, 0.97f, 0.9f));
             m.SetColor("_Tint4", new Color(0.95f, 0.97f, 0.97f));
             m.SetColor("_Tint5", Color.white);
             m.SetColor("_Tint6", Color.white);
             m.SetColor("_Tint7", new Color(0.85f, 0.95f, 0.92f));
+            // Rendering overhaul: less straw-yellow on dry meadows, neutral saturation (lighting supplies contrast).
+            m.SetColor("_DryTint", new Color(1.03f, 1.0f, 0.9f));
+            m.SetFloat("_Saturation", 0.95f);
             EditorUtility.SetDirty(m);
         }
     }

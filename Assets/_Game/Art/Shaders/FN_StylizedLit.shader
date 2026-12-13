@@ -46,6 +46,7 @@ Shader "FromNothing/StylizedLit"
 
             #include "FN_StylizedCommon.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FN_Atmosphere.hlsl"
 
             struct Attributes
             {
@@ -135,7 +136,7 @@ Shader "FromNothing/StylizedLit"
 
                 half3 color = albedo.rgb * lighting;
                 color = lerp(color, color + _HighlightColor.rgb * 0.35h, _HighlightAmount);
-                color = MixFog(color, i.fogFactor);
+                color = FN_ApplyAtmosphere(color, i.positionWS);
                 return half4(color, 1);
             }
             ENDHLSL

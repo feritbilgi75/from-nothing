@@ -622,6 +622,13 @@ namespace FromNothing.Game
             AddSlider(card, "Effects volume", 0f, 1f, s.EffectsVolume, v => s.EffectsVolume = v);
             var invert = Add(card, new Toggle("Invert mouse Y") { value = s.InvertY }, "fn-toggle");
             invert.RegisterValueChangedCallback(e => { s.InvertY = e.newValue; GameSettings.NotifyChanged(); });
+            var presets = new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Ultra" };
+            var gfx = Add(card, new DropdownField("Graphics quality", presets, Mathf.Clamp(s.GraphicsPreset, 0, 3)), "fn-slider");
+            gfx.RegisterValueChangedCallback(e => { s.GraphicsPreset = presets.IndexOf(e.newValue); GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
+            var ao = Add(card, new Toggle("Ambient occlusion") { value = s.AmbientOcclusion }, "fn-toggle");
+            ao.RegisterValueChangedCallback(e => { s.AmbientOcclusion = e.newValue; GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
+            var grass = Add(card, new Slider("Grass density", 0f, 1.5f) { value = s.GroundCoverDensity }, "fn-slider");
+            grass.RegisterValueChangedCallback(e => { s.GroundCoverDensity = e.newValue; GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
             MakeButton(card, "Resume", () => SetPause(false)).style.marginTop = 10;
             MakeButton(card, "Save World", () => { if (Session.Server != null) Session.Server.Save(out _); else ShowToast("Only the host can save.", ToastKind.Warning); });
             MakeButton(card, "Leave World", () => { SetPause(false); Session.Leave(); }, "fn-button-secondary");

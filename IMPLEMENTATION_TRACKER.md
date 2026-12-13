@@ -68,3 +68,22 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 3. Held-item size fix + handbook text wrap applied (needs visual re-check).
 4. Visual polish: factory-kit atlas tint, thin icons for tall buildables, status-light placement, power cables between poles.
 5. Weather/rain, ambience & music (assets missing), Relay join codes (needs Unity Cloud link), stress tests (100/500/1000 machines).
+
+## Update 2026-12-14 — rendering and lighting overhaul (RENDERING_OVERHAUL.md)
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Rendering audit (causes of washed-out look) | Verified | RENDERING_OVERHAUL.md, Phase A table |
+| Baseline + after captures, 3 seeds, fixed viewpoints | Verified | Docs/Benchmarks/, VISUAL_BENCHMARK_REPORT.md |
+| Solar model, extinction sun colour, sky-derived ambient, moon | Verified | benchmark images (sunrise/noon/sunset/night) |
+| Shadows 4096 / 4 cascades / 180 m, SSAO retune | Verified | forest/meadow captures |
+| Procedural sky (sun disc, clouds, stars, moon) | Verified | captures |
+| Aerial perspective + height fog (shared atmosphere include) | Verified | elevated/coast captures |
+| Water rewrite (Gerstner, refraction, Fresnel, foam) | Verified | coast captures; close-up detail still to tune |
+| Terrain anti-tiling, hue variation, wetness | Implemented | anti-tiling/hue visible in captures; wetness (rain) not visually captured yet |
+| Dense near-field ground cover, building-footprint exclusion | Implemented | density visible in meadow captures; footprint exclusion not yet checked in Play |
+| Foliage transmission, `_NormalUp` ground cover | Verified | captures |
+| Deterministic weather + rain particles | Implemented | not visually captured (benchmark forces clear weather) |
+| Sun shafts renderer feature (High/Ultra) | Verified | visible in sunset/noon captures; intensity tuned afterwards |
+| Graphics presets + pause-menu options | Implemented | compiles; UI not clicked through in Play |
+| EditMode regression | Tested | 62/62 pass |
+| Multiplayer / standalone build after overhaul | Not started | — |

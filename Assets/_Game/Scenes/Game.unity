@@ -15,14 +15,14 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.8, g: 0.89, b: 0.94, a: 1}
-  m_FogMode: 1
-  m_FogDensity: 0.01
+  m_FogColor: {r: 0.64100003, g: 0.78550005, b: 0.98875, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.00036666667
   m_LinearFogStart: 110
   m_LinearFogEnd: 420
-  m_AmbientSkyColor: {r: 0.62, g: 0.8, b: 0.93, a: 1}
-  m_AmbientEquatorColor: {r: 0.86, g: 0.9, b: 0.88, a: 1}
-  m_AmbientGroundColor: {r: 0.55, g: 0.55, b: 0.47, a: 1}
+  m_AmbientSkyColor: {r: 0.358, g: 0.69900006, b: 1.51, a: 1.75}
+  m_AmbientEquatorColor: {r: 0.9248001, g: 1.1152, b: 1.36, a: 1.36}
+  m_AmbientGroundColor: {r: 0.19580561, g: 0.19353843, b: 0.17427042, a: 0.41668004}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -831,19 +831,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.EnvironmentController
   Sun: {fileID: 1930111431}
-  SkyColor: {r: 0.62, g: 0.8, b: 0.93, a: 1}
-  EquatorColor: {r: 0.86, g: 0.9, b: 0.88, a: 1}
-  GroundColor: {r: 0.55, g: 0.55, b: 0.47, a: 1}
-  FogColor: {r: 0.8, g: 0.89, b: 0.94, a: 1}
-  FogStart: 110
-  FogEnd: 420
+  Water: {fileID: 2100000, guid: f6593f88f3ca840dca193630329869ca, type: 2}
+  Latitude: 40
+  Declination: 10
+  SunIntensity: 3.2
+  MoonIntensity: 0.7
+  ZenithDay: {r: 0.16, g: 0.36, b: 0.85, a: 1}
+  HorizonDay: {r: 0.68, g: 0.82, b: 1, a: 1}
+  HorizonSunset: {r: 1.05, g: 0.55, b: 0.28, a: 1}
+  ZenithNight: {r: 0.018, g: 0.028, b: 0.065, a: 1}
+  HorizonNight: {r: 0.04, g: 0.055, b: 0.095, a: 1}
+  OvercastSky: {r: 0.52, g: 0.56, b: 0.6, a: 1}
+  AmbientSkyScale: 1.6
+  GroundBounce: 0.16
+  HazeDensity: 0.00033333333
+  SeaLevel: 0
   WindDirection: {x: 0.8, y: 0.6}
   WindStrength: 1
-  NightSky: {r: 0.16, g: 0.22, b: 0.36, a: 1}
-  NightFog: {r: 0.18, g: 0.24, b: 0.36, a: 1}
-  SunsetLight: {r: 1, g: 0.68, b: 0.45, a: 1}
-  MoonLight: {r: 0.55, g: 0.65, b: 0.95, a: 1}
-  Water: {fileID: 2100000, guid: f6593f88f3ca840dca193630329869ca, type: 2}
 --- !u!4 &1805288542
 Transform:
   m_ObjectHideFlags: 0

@@ -15,7 +15,13 @@
 | 11 | Balance | Costs, timings and milestone amounts are first-pass values; only reachability is verified automatically. | Hand playtest + tuning. |
 | 12 | Art | Factory-kit atlas warm-tinted and power cables added (resolved); tall buildables still give thin icons. | Icon framing per aspect ratio. |
 | 13 | Networking | Factory state batches are sent to every client for all entities (no interest management yet). | Chunk-based interest for large factories. |
-| 14 | Weather | Day/night cycle verified (sun/moon, sky, clouds, fog, foam). No rain yet. | Rain particles + wind gusts. |
+| 14 | Weather | Deterministic weather (clear/partly cloudy/overcast/rain) + rain particles + wetness implemented; no rain/wind audio, no puddles or snow. | Ambience audio once CC0 sounds are available. |
 | 15 | Animals | Wild animals wander (deterministic paths, procedural walk bob); no skeletal walk animation, no fleeing. | Animated rigs, flee from players. |
 | 16 | Avatar | Remote players use one character model (Worker) with a fixed skin tone; no customisation. | Character selection / colours. |
 | 17 | Build size | The AI Inference (Sentis) package from the AI Assistant is included in builds (~shader warnings, size). | Exclude/remove before release if unused. |
+| 18 | Rendering | No per-effect GPU timings and no standalone-build frame rate yet; only editor measurements (VISUAL_BENCHMARK_REPORT.md). | Profile a development build at 1080p on the reference machine. |
+| 19 | Rendering | Water reflects only the analytic sky (no terrain/buildings in reflections); close-up detail normals can look blotchy. | Optional planar/SSR reflections after profiling; tune detail layers. |
+| 20 | Rendering | Local lights (campfire, furnace, lamps) unchanged: no light prioritisation/pooling, emission not tied to machine state everywhere. | Light manager with distance-based activation. |
+| 21 | Rendering | URP/Lit materials use Unity exp² fog matched to the haze colour, not the full height-fog model; slight mismatch at distance. | Port those materials to a custom lit shader or a fog renderer feature. |
+| 22 | Benchmark | On seed 4242 the coast capture faced a different direction than the baseline although the logged transform matched. | Re-apply look after streaming settles; verify per capture. |
+| 23 | Rendering | Ground cover is per-chunk CPU-generated (one chunk per frame on settings changes); exact chunk build cost not profiled. | Profile; move to a job if needed. |

@@ -128,11 +128,12 @@ Material:
     - _AmbientStrength: 1
     - _BlendSharpness: 0.3
     - _Cull: 2
+    - _FarClipRadius: 0
     - _HighlightAmount: 0
     - _MacroScale: 45
     - _MacroStrength: 0.16
     - _NormalStrength: 1
-    - _Saturation: 1.05
+    - _Saturation: 0.95
     - _ShadowStrength: 0.65
     - _VertexColorStrength: 1
     - _WindScale: 1
@@ -141,14 +142,14 @@ Material:
     - _WrapLighting: 0.35
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _DryTint: {r: 1.08, g: 1, b: 0.78, a: 1}
+    - _DryTint: {r: 1.03, g: 1, b: 0.9, a: 1}
     - _HighlightColor: {r: 1, g: 0.9, b: 0.6, a: 1}
     - _ShadowTint: {r: 0.41999996, g: 0.4699999, b: 0.62, a: 1}
     - _Tiling0: {r: 3.5, g: 4, b: 4, a: 4}
     - _Tiling1: {r: 9, g: 3, b: 5, a: 6}
-    - _Tint0: {r: 0.98, g: 1.02, b: 0.86, a: 1}
-    - _Tint1: {r: 0.92, g: 1, b: 0.82, a: 1}
-    - _Tint2: {r: 1.06, g: 1.02, b: 0.94, a: 1}
+    - _Tint0: {r: 0.86, g: 1, b: 0.8, a: 1}
+    - _Tint1: {r: 0.88, g: 0.98, b: 0.8, a: 1}
+    - _Tint2: {r: 0.96, g: 0.93, b: 0.87, a: 1}
     - _Tint3: {r: 1, g: 0.97, b: 0.9, a: 1}
     - _Tint4: {r: 0.95, g: 0.97, b: 0.97, a: 1}
     - _Tint5: {r: 1, g: 1, b: 1, a: 1}

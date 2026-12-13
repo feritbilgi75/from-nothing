@@ -1,19 +1,18 @@
-// From Nothing - stylized gradient sky with soft sun glow and drifting cartoon clouds.
+// From Nothing - procedural sky: analytic atmosphere (shared with fog and water reflections, FN_Atmosphere.hlsl),
+// a sun disc of believable angular size with a Mie aureole, two cloud layers (domain-warped cumulus with
+// self-shadowing toward the real sun + thin cirrus), stars and a moon at night. Weather drives cloud cover.
 Shader "FromNothing/StylizedSky"
 {
     Properties
     {
-        _ZenithColor ("Zenith", Color) = (0.36, 0.62, 0.86, 1)
-        _HorizonColor ("Horizon", Color) = (0.80, 0.90, 0.95, 1)
-        _GroundColor ("Below Horizon", Color) = (0.72, 0.84, 0.88, 1)
-        _SunColor ("Sun Glow", Color) = (1, 0.93, 0.78, 1)
-        _SunSize ("Sun Size", Range(0.001, 0.2)) = 0.035
-        _SunGlow ("Sun Glow", Range(0, 2)) = 0.6
-        _CloudColor ("Cloud Color", Color) = (1, 1, 1, 1)
-        _CloudShadow ("Cloud Shadow", Color) = (0.78, 0.84, 0.92, 1)
-        _CloudCoverage ("Cloud Coverage", Range(0, 1)) = 0.48
-        _CloudScale ("Cloud Scale", Float) = 1.6
-        _CloudSpeed ("Cloud Speed", Float) = 0.004
+        _SunAngularRadius ("Sun angular radius (deg)", Range(0.1, 3)) = 0.75
+        _SunDiscIntensity ("Sun disc intensity (HDR)", Float) = 18
+        _MoonAngularRadius ("Moon angular radius (deg)", Range(0.1, 3)) = 1.1
+        _CloudScale ("Cumulus scale", Float) = 1.15
+        _CloudSpeed ("Cloud speed", Float) = 0.006
+        _CirrusScale ("Cirrus scale", Float) = 0.45
+        _CirrusAmount ("Cirrus amount", Range(0, 1)) = 0.35
+        _StarDensity ("Star density", Range(0.9, 0.999)) = 0.9965
     }
     SubShader
     {
@@ -26,11 +25,10 @@ Shader "FromNothing/StylizedSky"
             #pragma vertex Vert
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FN_Atmosphere.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
-                half4 _ZenithColor, _HorizonColor, _GroundColor, _SunColor, _CloudColor, _CloudShadow;
-                float _SunSize, _SunGlow, _CloudCoverage, _CloudScale, _CloudSpeed;
+                float _SunAngularRadius, _SunDiscIntensity, _MoonAngularRadius, _CloudScale, _CloudSpeed, _CirrusScale, _CirrusAmount, _StarDensity;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; };
@@ -44,43 +42,106 @@ Shader "FromNothing/StylizedSky"
                 return o;
             }
 
-            float Hash(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+            float Hash12(float2 p) { float3 p3 = frac(float3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
             float VNoise(float2 p)
             {
                 float2 i = floor(p), f = frac(p);
                 float2 u = f * f * (3.0 - 2.0 * f);
-                return lerp(lerp(Hash(i), Hash(i + float2(1,0)), u.x), lerp(Hash(i + float2(0,1)), Hash(i + float2(1,1)), u.x), u.y);
+                return lerp(lerp(Hash12(i), Hash12(i + float2(1, 0)), u.x), lerp(Hash12(i + float2(0, 1)), Hash12(i + float2(1, 1)), u.x), u.y);
             }
-            float Fbm(float2 p)
+            float Fbm(float2 p, int oct)
             {
                 float s = 0, a = 0.5;
-                for (int k = 0; k < 4; k++) { s += VNoise(p) * a; p *= 2.03; a *= 0.5; }
+                const float2x2 rot = float2x2(0.8, -0.6, 0.6, 0.8);
+                for (int k = 0; k < 6; k++) { if (k >= oct) break; s += VNoise(p) * a; p = mul(rot, p) * 2.03 + 17.1; a *= 0.5; }
                 return s;
+            }
+
+            // Cumulus density at a plane coordinate (domain-warped, coverage from weather).
+            float CloudDensity(float2 uv, float cover)
+            {
+                float2 warp = float2(Fbm(uv * 0.6 + 3.1, 3), Fbm(uv * 0.6 - 7.7, 3)) - 0.5;
+                float n = Fbm(uv + warp * 1.4, 5);
+                float base = Fbm(uv * 0.23 + 11.0, 2);             // large-scale clustering: clear gaps between groups
+                n = n * 0.7 + base * 0.45;
+                float threshold = lerp(0.86, 0.32, cover);
+                return saturate((n - threshold) * 3.2);
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 d = normalize(i.dir);
-                float h = d.y;
-                half3 col = h >= 0 ? lerp(_HorizonColor.rgb, _ZenithColor.rgb, pow(saturate(h), 0.55)) : lerp(_HorizonColor.rgb, _GroundColor.rgb, saturate(-h * 4));
+                float3 sunDir = _FN_SunDir.xyz;
+                float night = _FN_MoonDir.w;
+                float cover = _FN_Weather.x;
+                float overcast = _FN_Weather.y;
 
-                Light sun = GetMainLight();
-                float sd = dot(d, sun.direction);
-                float disc = smoothstep(1.0 - _SunSize, 1.0 - _SunSize * 0.6, sd);
-                float glow = pow(saturate(sd), 24.0) * _SunGlow + pow(saturate(sd), 4.0) * 0.12;
-                col += _SunColor.rgb * (disc * 1.2 + glow);
+                float3 col = FN_SkyColor(d);
 
-                // Clouds projected onto a flat sky plane, faded at the horizon.
-                if (h > 0.02)
+                // Stars (fixed to the sky sphere, fade by night, hidden by clouds below).
+                float3 stars = 0;
+                if (night > 0.01 && d.y > 0.0)
                 {
-                    float2 uv = d.xz / (h + 0.15) * _CloudScale + _Time.y * _CloudSpeed * float2(1.0, 0.3);
-                    float n = Fbm(uv);
-                    float c = smoothstep(1.0 - _CloudCoverage, 1.0 - _CloudCoverage + 0.08, n);
-                    float shade = smoothstep(1.0 - _CloudCoverage, 1.0 - _CloudCoverage + 0.35, Fbm(uv + 0.07));
-                    half3 cloud = lerp(_CloudShadow.rgb, _CloudColor.rgb, shade);
-                    col = lerp(col, cloud, c * smoothstep(0.02, 0.2, h) * 0.95);
+                    float2 sp = float2(atan2(d.z, d.x) * 120.0, asin(saturate(d.y)) * 240.0);
+                    float2 cell = floor(sp);
+                    float h = Hash12(cell);
+                    float2 c = frac(sp) - (0.25 + 0.5 * float2(Hash12(cell + 3.1), Hash12(cell + 9.7)));
+                    float star = step(_StarDensity, h) * smoothstep(0.12, 0.0, length(c));
+                    float tw = 0.7 + 0.3 * sin(_Time.y * (1.5 + h * 4.0) + h * 40.0);
+                    stars = star * tw * night * (1.0 - overcast) * saturate(d.y * 6.0) * float3(0.9, 0.95, 1.05) * 2.5;
                 }
-                return half4(col, 1);
+
+                // Sun disc (limb-darkened) and moon.
+                float cosSun = dot(d, sunDir);
+                float sunR = radians(_SunAngularRadius);
+                float sunMask = smoothstep(cos(sunR), cos(sunR * 0.8), cosSun);
+                float limb = 1.0 - 0.4 * (1.0 - saturate((cosSun - cos(sunR)) / max(1e-6, 1.0 - cos(sunR))));
+                float horizonFade = smoothstep(-0.02, 0.03, sunDir.y);
+                float3 sun = _FN_SunRadiance.rgb * sunMask * limb * _SunDiscIntensity * horizonFade;
+
+                float3 moonDir = _FN_MoonDir.xyz;
+                float cosMoon = dot(d, moonDir);
+                float moonR = radians(_MoonAngularRadius);
+                float moonMask = smoothstep(cos(moonR), cos(moonR * 0.85), cosMoon);
+                float maria = 0.75 + 0.25 * VNoise((d.xz - moonDir.xz) * 600.0);
+                float3 moon = float3(0.85, 0.9, 1.0) * moonMask * maria * 1.6 * night * smoothstep(-0.02, 0.05, moonDir.y)
+                            + float3(0.5, 0.6, 0.8) * pow(saturate(cosMoon), 600.0) * 0.25 * night;
+
+                // Clouds: project onto a curved layer; fade near the horizon.
+                float3 sky = col + stars + moon;
+                if (d.y > 0.0)
+                {
+                    float horizon = smoothstep(0.0, 0.18, d.y);
+                    float2 uv = d.xz / (d.y + 0.12) * _CloudScale + _Time.y * _CloudSpeed * float2(1.0, 0.35);
+                    float dens = CloudDensity(uv, cover);
+                    // Self-shadowing: step toward the sun on the layer, denser above = darker base.
+                    float2 toSun = normalize(sunDir.xz + 1e-4) * 0.18;
+                    float densSun = CloudDensity(uv + toSun, cover) + CloudDensity(uv + toSun * 2.2, cover) * 0.6;
+                    float lightT = exp(-densSun * 2.2);
+                    float3 sunCol = _FN_SunRadiance.rgb;
+                    float3 ambient = lerp(_FN_SkyHorizon.rgb, _FN_SkyZenith.rgb, 0.5) * 0.9 + _FN_SkyHorizon.rgb * 0.25;
+                    float phase = 0.55 + FN_HG(dot(d, sunDir), 0.6) * 1.6;        // silver lining toward the sun
+                    float3 lit = ambient + sunCol * lightT * phase * 0.55;
+                    lit = lerp(lit, ambient * 1.15, overcast * 0.6);
+                    float alpha = saturate(dens * 1.4) * horizon;
+                    // Cirrus: thin, stretched, high altitude.
+                    float2 cuv = d.xz / (d.y + 0.35) * _CirrusScale + _Time.y * _CloudSpeed * 0.5 * float2(1.0, 0.2);
+                    float cir = Fbm(float2(cuv.x * 3.0, cuv.y * 0.6) + Fbm(cuv * 1.5, 2) * 1.2, 4);
+                    float cirA = saturate((cir - 0.55) * 2.0) * _CirrusAmount * (1.0 - cover * 0.5) * horizon;
+                    float3 cirCol = ambient * 1.1 + sunCol * 0.35 * phase;
+                    sky = lerp(sky, cirCol, cirA * (1.0 - night * 0.5));
+                    sky = lerp(sky, lit, alpha);
+                    sun *= (1.0 - saturate(alpha * 1.6)) * (1.0 - cirA * 0.5);
+                    // Overcast: a uniform grey deck dims everything above.
+                    float3 deck = ambient * lerp(0.95, 0.7, _FN_Weather.z);
+                    sky = lerp(sky, deck, overcast * 0.85 * horizon);
+                    sun *= 1.0 - overcast;
+                }
+                else
+                {
+                    sun *= 0.0;
+                }
+                return half4(sky + sun, 1);
             }
             ENDHLSL
         }

@@ -262,9 +262,14 @@ namespace FromNothing.EditorTools
             // ACES keeps highlight roll-off and mid-tone contrast (Neutral + +0.15 EV flattened the image).
             var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
             var col = profile.Add<ColorAdjustments>(true);
-            col.postExposure.Override(0.35f); col.contrast.Override(12f); col.saturation.Override(8f);
-            var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.18f); bloom.threshold.Override(1.1f); bloom.scatter.Override(0.6f);
-            var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.16f); vig.smoothness.Override(0.5f);
+            // Rendering overhaul (RENDERING_OVERHAUL.md): exposure calibrated against the physically based sun/sky in
+            // EnvironmentController; subtle bloom (HDR sun disc / glints only), slight warm white balance.
+            col.postExposure.Override(-0.1f); col.contrast.Override(10f); col.saturation.Override(6f);
+            var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.12f); bloom.threshold.Override(1.2f); bloom.scatter.Override(0.55f);
+            var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.12f); vig.smoothness.Override(0.5f);
+            var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(2f);
+            var smh = profile.Add<ShadowsMidtonesHighlights>(true);
+            smh.shadows.Override(new Vector4(0.98f, 1.0f, 1.04f, -0.02f)); smh.highlights.Override(new Vector4(1.02f, 1.0f, 0.97f, 0f));
             foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();

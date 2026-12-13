@@ -400,12 +400,14 @@ namespace FromNothing.EditorTools
             _leavesBirch = FoliageMat("M_Tree_LeavesBirch", fol, birchLeaves, new Color(1.0f, 1.05f, 0.72f), 0.45f);
             _needles = FoliageMat("M_Tree_Needles", fol, fir, new Color(0.82f, 0.92f, 0.8f), 0.4f);
             _palm = FoliageMat("M_Tree_PalmFrond", fol, frond, new Color(0.95f, 1.0f, 0.8f), 0.4f);
-            _grass = FoliageMat("M_Plant_Grass", fol, grassTex, new Color(0.82f, 0.9f, 0.72f), 0.4f);
+            _grass = FoliageMat("M_Plant_Grass", fol, grassTex, new Color(0.95f, 1.05f, 0.8f), 0.4f);
             _fern = FoliageMat("M_Plant_Fern", fol, fernTex, new Color(0.9f, 1f, 0.85f), 0.4f);
             _flower = FoliageMat("M_Plant_Flower", fol, flowerTex, new Color(0.88f, 0.94f, 0.8f), 0.4f);
             _bushLeaves = FoliageMat("M_Plant_BushLeaves", fol, broad, new Color(0.78f, 0.9f, 0.7f), 0.45f);
             _berryLeaves = FoliageMat("M_Plant_BerryBush", fol, berryTex, new Color(0.8f, 0.92f, 0.72f), 0.45f);
             foreach (var pm in new[] { _grass, _fern, _flower }) { pm.SetFloat("_WindStrength", 1.6f); pm.SetFloat("_Flutter", 0.02f); }
+            // Ground cover shades like the ground it grows on (avoids dark blotches seen from above).
+            _grass.SetFloat("_NormalUp", 0.7f); _flower.SetFloat("_NormalUp", 0.55f); _fern.SetFloat("_NormalUp", 0.35f);
             foreach (var pm in new[] { _bushLeaves, _berryLeaves }) { pm.SetFloat("_WindStrength", 0.5f); pm.SetFloat("_Flutter", 0.02f); }
             _needles.SetFloat("_WindStrength", 0.03f);
             _palm.SetFloat("_WindStrength", 0.09f); _palm.SetFloat("_Flutter", 0.06f);

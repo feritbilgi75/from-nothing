@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace FromNothing.Game
+{
+    public enum GraphicsPreset { Low = 0, Medium = 1, High = 2, Ultra = 3 }
+
+    /// <summary>
+    /// Scalable rendering presets (shadows, SSAO, ground-cover density/distance, water quality). Purely visual:
+    /// gameplay never reads these. Values are applied to the active URP asset in memory; the original asset values
+    /// are restored when the application quits so editor play sessions never leave the asset modified.
+    /// </summary>
+    public static class GraphicsQuality
+    {
+        public struct Profile
+        {
+            public int ShadowResolution;
+            public float ShadowDistance;
+            public int Cascades;
+            public Vector3 CascadeSplit;
+            public SoftShadowQuality SoftShadows;
+            public bool Ssao;
+            /// <summary>Metres between near-field ground-cover candidates (0 disables the dense layer).</summary>
+            public float GroundCoverSpacing;
+            public float GroundCoverDistance;
+            public bool SimpleWater;
+            public float DecorDistance;
+            /// <summary>Screen-space sun shafts (SunShaftsFeature).</summary>
+            public bool SunShafts;
+        }
+
+        public static readonly Profile[] Profiles =
+        {
+            // Low
+            new Profile { ShadowResolution = 1024, ShadowDistance = 70f, Cascades = 2, CascadeSplit = new Vector3(0.25f, 0.5f, 0.75f), SoftShadows = SoftShadowQuality.Low,
+                          Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false },
+            // Medium
+            new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
+                          Ssao = true, GroundCoverSpacing = 1.7f, GroundCoverDistance = 42f, SimpleWater = false, DecorDistance = 95f, SunShafts = false },
+            // High
+            new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
+                          Ssao = true, GroundCoverSpacing = 1.15f, GroundCoverDistance = 60f, SimpleWater = false, DecorDistance = 110f, SunShafts = true },
+            // Ultra
+            new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
+                          Ssao = true, GroundCoverSpacing = 0.85f, GroundCoverDistance = 80f, SimpleWater = false, DecorDistance = 140f, SunShafts = true },
+        };
+
+        public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;
+        public static Profile Current { get; private set; } = Profiles[(int)GraphicsPreset.High];
+        /// <summary>Raised after settings change; ground cover rebuilds on it.</summary>
+        public static event Action Changed;
+
+        private static bool _captured;
+        private static int _origRes, _origCascades;
+        private static float _origDist;
+        private static Vector3 _origSplit;
+        private static readonly List<(ScriptableRendererFeature f, bool active)> _origFeatures = new List<(ScriptableRendererFeature, bool)>();
+
+        /// <summary>Applies the player's saved settings (preset + independent overrides).</summary>
+        public static void ApplyFromSettings()
+        {
+            var s = GameSettings.Current;
+            var p = Profiles[Mathf.Clamp(s.GraphicsPreset, 0, Profiles.Length - 1)];
+            p.Ssao = p.Ssao && s.AmbientOcclusion;
+            float density = Mathf.Clamp(s.GroundCoverDensity, 0f, 1.5f);
+            if (density <= 0.01f || p.GroundCoverSpacing <= 0f) p.GroundCoverSpacing = 0f;
+            else p.GroundCoverSpacing /= Mathf.Sqrt(density);
+            Apply((GraphicsPreset)Mathf.Clamp(s.GraphicsPreset, 0, 3), p);
+        }
+
+        public static void Apply(GraphicsPreset preset, Profile p)
+        {
+            Preset = preset;
+            Current = p;
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp != null)
+            {
+                Capture(urp);
+                urp.mainLightShadowmapResolution = p.ShadowResolution;
+                urp.shadowDistance = p.ShadowDistance;
+                urp.shadowCascadeCount = p.Cascades;
+                if (p.Cascades == 4) urp.cascade4Split = p.CascadeSplit;
+                else if (p.Cascades == 3) urp.cascade3Split = new Vector2(p.CascadeSplit.x, p.CascadeSplit.y);
+                else if (p.Cascades == 2) urp.cascade2Split = p.CascadeSplit.x;
+                foreach (var f in RendererFeatures(urp))
+                    if (f != null && f.GetType().Name == "ScreenSpaceAmbientOcclusion") f.SetActive(p.Ssao);
+            }
+            var sun = RenderSettings.sun;
+            if (sun != null && sun.TryGetComponent<UniversalAdditionalLightData>(out var ald)) ald.softShadowQuality = p.SoftShadows;
+            if (p.SimpleWater) Shader.EnableKeyword("FN_WATER_SIMPLE"); else Shader.DisableKeyword("FN_WATER_SIMPLE");
+            SunShaftsFeature.Enabled = p.SunShafts;
+            Changed?.Invoke();
+        }
+
+        private static IEnumerable<ScriptableRendererFeature> RendererFeatures(UniversalRenderPipelineAsset urp)
+        {
+            var field = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance);
+            if (field?.GetValue(urp) is ScriptableRendererData[] list)
+                foreach (var d in list)
+                    if (d != null) foreach (var f in d.rendererFeatures) yield return f;
+        }
+
+        private static void Capture(UniversalRenderPipelineAsset urp)
+        {
+            if (_captured) return;
+            _captured = true;
+            _origRes = urp.mainLightShadowmapResolution;
+            _origDist = urp.shadowDistance;
+            _origCascades = urp.shadowCascadeCount;
+            _origSplit = urp.cascade4Split;
+            foreach (var f in RendererFeatures(urp)) if (f != null) _origFeatures.Add((f, f.isActive));
+            Application.quitting += Restore;
+        }
+
+        private static void Restore()
+        {
+            Application.quitting -= Restore;
+            var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (urp != null && _captured)
+            {
+                urp.mainLightShadowmapResolution = _origRes;
+                urp.shadowDistance = _origDist;
+                urp.shadowCascadeCount = _origCascades;
+                urp.cascade4Split = _origSplit;
+            }
+            foreach (var (f, active) in _origFeatures) if (f != null) f.SetActive(active);
+            _origFeatures.Clear();
+            Shader.DisableKeyword("FN_WATER_SIMPLE");
+            _captured = false;
+        }
+    }
+}

@@ -140,9 +140,10 @@ namespace FromNothing.EditorTools
             var wsh = Shader.Find("FromNothing/StylizedWater");
             if (water == null) { water = new Material(wsh); AssetDatabase.CreateAsset(water, $"{MatDir}/M_Water.mat"); }
             water.shader = wsh;
-            water.SetColor("_ShallowColor", new Color(0.56f, 0.87f, 0.84f, 0.5f));
-            water.SetColor("_MidColor", Hex("#73BCD4") * new Color(1, 1, 1, 0) + new Color(0, 0, 0, 0.82f));
-            water.SetColor("_DeepColor", new Color(0.16f, 0.45f, 0.62f, 0.96f));
+            // Physically motivated water (FN_StylizedWater): deep scatter colour + Beer-Lambert absorption per channel.
+            water.SetColor("_ScatterColor", new Color(0.05f, 0.22f, 0.30f));
+            water.SetColor("_ShallowTint", new Color(0.55f, 0.85f, 0.80f));
+            water.SetVector("_Absorption", new Vector4(0.42f, 0.11f, 0.075f, 0f));
             water.renderQueue = 2990;
             EditorUtility.SetDirty(water);
             Mats["M_Water"] = water;

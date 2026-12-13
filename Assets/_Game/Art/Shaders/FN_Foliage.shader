@@ -14,6 +14,8 @@ Shader "FromNothing/Foliage"
         _WindSpeed ("Wind Speed", Range(0,5)) = 1.3
         _WindScale ("Wind Phase Scale", Range(0,4)) = 1
         _Flutter ("Leaf Flutter", Range(0,0.2)) = 0.04
+        _NormalUp ("Normals toward up (ground cover)", Range(0,1)) = 0
+        _CoverFade ("Distance shrink end (m, 0 = off)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -22,9 +24,18 @@ Shader "FromNothing/Foliage"
     CBUFFER_START(UnityPerMaterial)
         float4 _BaseMap_ST;
         half4 _BaseColor, _TranslucencyColor;
-        half _Cutoff, _Smoothness, _Translucency, _WindStrength, _WindSpeed, _WindScale, _Flutter;
+        half _Cutoff, _Smoothness, _Translucency, _WindStrength, _WindSpeed, _WindScale, _Flutter, _NormalUp;
+        float _CoverFade;
     CBUFFER_END
     float4 _FN_GlobalWind;
+
+    // Ground cover: instances shrink into the ground over the last quarter of their draw distance (no popping).
+    float3 CoverShrink(float3 positionOS)
+    {
+        if (_CoverFade <= 0.0) return positionOS;
+        float d = distance(UNITY_MATRIX_M._m03_m13_m23, _WorldSpaceCameraPos.xyz);
+        return positionOS * saturate((_CoverFade - d) / (_CoverFade * 0.25));
+    }
 
     // Trunk-relative sway (grows with height) + per-card flutter keyed on vertex colour.r (card phase).
     float3 FoliageWind(float3 positionOS, float3 positionWS, float phaseSeed)
@@ -65,6 +76,7 @@ Shader "FromNothing/Foliage"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FN_Atmosphere.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
@@ -78,7 +90,7 @@ Shader "FromNothing/Foliage"
             {
                 Varyings o = (Varyings)0;
                 UNITY_SETUP_INSTANCE_ID(v); UNITY_TRANSFER_INSTANCE_ID(v, o);
-                float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r);
+                float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r);
                 o.positionWS = ws;
                 o.positionCS = TransformWorldToHClip(ws);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
@@ -97,6 +109,7 @@ Shader "FromNothing/Foliage"
                 half3 albedo = tex.rgb * _BaseColor.rgb * lerp(0.55h, 1.0h, i.color.g);
                 albedo *= lerp(half3(0.92, 1.0, 0.86), half3(1.08, 1.0, 1.05), i.color.b);
                 half3 n = normalize(i.normalWS);
+                n = normalize(lerp(n, half3(0, 1, 0), _NormalUp)); // ground cover shades like the ground it grows on
 
                 InputData inputData = (InputData)0;
                 inputData.positionWS = i.positionWS;
@@ -117,13 +130,16 @@ Shader "FromNothing/Foliage"
                 s.normalTS = half3(0, 0, 1);
                 half4 c = UniversalFragmentPBR(inputData, s);
 
-                // Light through the leaves when looking toward the sun.
+                // Simplified light transmission: thin leaves lit from behind glow softly (albedo-filtered, shadowed,
+                // view-dependent forward scattering + a small diffuse transmission term). Never brighter than direct.
                 Light main = GetMainLight(inputData.shadowCoord);
-                half back = pow(saturate(dot(inputData.viewDirectionWS, -main.direction)), 4.0h);
-                half wrap = saturate(dot(-n, main.direction) * 0.5h + 0.5h);
-                c.rgb += albedo * _TranslucencyColor.rgb * main.color * main.shadowAttenuation * (back + wrap * 0.25h) * _Translucency;
+                half VdotL = saturate(dot(inputData.viewDirectionWS, -main.direction));
+                half forward = pow(VdotL, 6.0h) * 0.8h + pow(VdotL, 2.0h) * 0.2h;
+                half diffuseT = saturate(dot(-n, main.direction)) * 0.3h;
+                half3 trans = albedo * _TranslucencyColor.rgb * main.color * main.shadowAttenuation * (forward + diffuseT) * _Translucency;
+                c.rgb += trans * s.occlusion;
 
-                c.rgb = MixFog(c.rgb, i.fogFactor);
+                c.rgb = FN_ApplyAtmosphere(c.rgb, i.positionWS);
                 return half4(c.rgb, 1);
             }
             ENDHLSL
@@ -149,7 +165,7 @@ Shader "FromNothing/Foliage"
             {
                 UNITY_SETUP_INSTANCE_ID(v);
                 V o;
-                float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r);
+                float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r);
                 float3 nws = TransformObjectToWorldNormal(v.normalOS);
                 #if _CASTING_PUNCTUAL_LIGHT_SHADOW
                     float3 lightDir = normalize(_LightPosition - ws);
@@ -182,7 +198,7 @@ Shader "FromNothing/Foliage"
             #pragma multi_compile_instancing
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
-            V DVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
+            V DVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
             half DFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
             ENDHLSL
         }
@@ -199,7 +215,7 @@ Shader "FromNothing/Foliage"
             #pragma multi_compile_instancing
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
-            V NVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(v.positionOS.xyz, TransformObjectToWorld(v.positionOS.xyz), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
+            V NVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
             half4 NFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return half4(NormalizeNormalPerPixel(i.n), 0); }
             ENDHLSL
         }

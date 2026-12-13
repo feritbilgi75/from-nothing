@@ -19,6 +19,12 @@ namespace FromNothing.Game
         public float EffectsVolume = 0.9f;
         public float UiVolume = 0.8f;
         public bool Subtitles = true;
+        [Header("Graphics")]
+        [Tooltip("0 Low, 1 Medium, 2 High, 3 Ultra (GraphicsQuality.Profiles).")]
+        public int GraphicsPreset = 2;
+        public bool AmbientOcclusion = true;
+        [Tooltip("Multiplier for near-field grass density (0 disables the dense layer).")]
+        public float GroundCoverDensity = 1f;
 
         public static GameSettings Load()
         {

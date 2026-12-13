@@ -70,6 +70,7 @@ Shader "FromNothing/TerrainPBR"
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FN_Atmosphere.hlsl"
 
             TEXTURE2D(_GrassAlbedo); TEXTURE2D(_GrassNormal); TEXTURE2D(_GrassARM);
             TEXTURE2D(_ForestAlbedo); TEXTURE2D(_ForestNormal); TEXTURE2D(_ForestARM);
@@ -149,7 +150,18 @@ Shader "FromNothing/TerrainPBR"
                 Layer L[8];
                 [unroll] for (int k0 = 0; k0 < 8; k0++) { int k = k0; L[k].albedo = 0.5; L[k].arm = half3(1, 0.8, 0); L[k].nxy = 0; }
 
-                [branch] if (w[0] > 0.004) L[0] = LAYER(Grass, xz / _Tiling0.x);
+                [branch] if (w[0] > 0.004)
+                {
+                    L[0] = LAYER(Grass, xz / _Tiling0.x);
+                    // Anti-tiling: a rotated, 2.7x larger copy mixed in by world noise and with distance.
+                    float2 ruv = float2(xz.x * 0.809 - xz.y * 0.588, xz.x * 0.588 + xz.y * 0.809) / (_Tiling0.x * 2.7);
+                    Layer g2 = LAYER(Grass, ruv);
+                    float camD = length(ws - _WorldSpaceCameraPos.xyz);
+                    half m = saturate(VNoise(xz / 11.0) * 1.4 - 0.2) * 0.55 + saturate((camD - 25.0) / 80.0) * 0.35;
+                    L[0].albedo = lerp(L[0].albedo, g2.albedo, m);
+                    L[0].arm = lerp(L[0].arm, g2.arm, m);
+                    L[0].nxy = lerp(L[0].nxy, g2.nxy, m * 0.5);
+                }
                 [branch] if (w[1] > 0.004) L[1] = LAYER(Forest, xz / _Tiling0.y);
                 [branch] if (w[2] > 0.004) L[2] = LAYER(Sand, xz / _Tiling0.z);
                 [branch] if (w[3] > 0.004) L[3] = LAYER(Wet, xz / _Tiling0.w);
@@ -200,6 +212,14 @@ Shader "FromNothing/TerrainPBR"
                 albedo *= lerp(half3(1, 1, 1), _DryTint.rgb, saturate((0.55 - moisture) * 2.0) * (hw[0] / sum));
                 half macro = VNoise(xz / _MacroScale) * 0.65 + VNoise(xz / (_MacroScale * 0.31)) * 0.35;
                 albedo *= 1 + (macro - 0.5) * 2 * _MacroStrength;
+                // Macro hue variation on vegetated ground: lusher green patches vs. drier straw patches.
+                half hueN = VNoise(xz / (_MacroScale * 1.7) + 31.7);
+                half veg = (hw[0] + hw[1]) / sum;
+                albedo *= lerp(half3(1, 1, 1), lerp(half3(0.90, 1.03, 0.88), half3(1.07, 0.99, 0.86), hueN), veg);
+                // Weather wetness (rain): porous ground darkens and gets glossier; rock less so.
+                half wet = _FN_Weather.w * (1 - rockF * 0.5) * saturate(nGeo.y * 1.5);
+                albedo *= lerp(1.0h, 0.62h, wet);
+                arm.g = lerp(arm.g, arm.g * 0.45h, wet);
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
                 albedo = max(0, lerp(lum.xxx, albedo, _Saturation));
 
@@ -228,7 +248,7 @@ Shader "FromNothing/TerrainPBR"
                 s.normalTS = half3(0, 0, 1);
 
                 half4 color = UniversalFragmentPBR(inputData, s);
-                color.rgb = MixFog(color.rgb, i.fogFactor);
+                color.rgb = FN_ApplyAtmosphere(color.rgb, ws);
                 return half4(color.rgb, 1);
             }
             ENDHLSL

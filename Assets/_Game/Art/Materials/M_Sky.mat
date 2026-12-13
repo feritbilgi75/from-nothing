@@ -25,9 +25,15 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _CirrusAmount: 0.35
+    - _CirrusScale: 0.45
     - _CloudCoverage: 0.48
     - _CloudScale: 1.6
     - _CloudSpeed: 0.004
+    - _MoonAngularRadius: 1.1
+    - _StarDensity: 0.9965
+    - _SunAngularRadius: 0.75
+    - _SunDiscIntensity: 18
     - _SunGlow: 0.6
     - _SunSize: 0.035
     m_Colors:
@@ -36,6 +42,6 @@ Material:
     - _GroundColor: {r: 0.72, g: 0.8399999, b: 0.88, a: 1}
     - _HorizonColor: {r: 0.8, g: 0.9, b: 0.95, a: 1}
     - _SunColor: {r: 1, g: 0.93, b: 0.78, a: 1}
-    - _ZenithColor: {r: 0.3599989, g: 0.62, b: 0.86, a: 1}
+    - _ZenithColor: {r: 0.35999858, g: 0.62, b: 0.86, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

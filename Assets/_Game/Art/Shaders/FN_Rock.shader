@@ -48,6 +48,7 @@ Shader "FromNothing/Rock"
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "FN_Atmosphere.hlsl"
 
             TEXTURE2D(_RockAlbedo); SAMPLER(sampler_RockAlbedo);
             TEXTURE2D(_RockNormal); TEXTURE2D(_RockARM); TEXTURE2D(_MossAlbedo);
@@ -126,7 +127,7 @@ Shader "FromNothing/Rock"
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo; s.metallic = metal; s.smoothness = saturate(smooth); s.occlusion = arm.r; s.alpha = 1; s.normalTS = half3(0,0,1);
                 half4 c = UniversalFragmentPBR(d, s);
-                c.rgb = MixFog(c.rgb, i.fog);
+                c.rgb = FN_ApplyAtmosphere(c.rgb, i.positionWS);
                 return half4(c.rgb, 1);
             }
             ENDHLSL

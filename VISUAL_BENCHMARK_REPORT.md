@@ -1,0 +1,82 @@
+# Visual benchmark report (rendering overhaul, 2026-12-13/14)
+
+Tool: `VisualBenchmark` (`Assets/_Game/Scripts/Game/VisualBenchmark.cs`, editor/dev builds). For each seed it starts a
+real singleplayer world, picks viewpoints deterministically from the generator (coast, forest interior, open meadow,
+elevated, spawn), teleports the player there, forces the time of day through the replicated clock and clear weather,
+waits for streaming, renders the gameplay camera at 1600×900 and records 90 frames of timing.
+Same seed + same code ⇒ same camera transform, FOV, resolution, time and weather for baseline and after.
+
+* **Baseline** = commit `a2ec568b` (world gen v3, before this overhaul), captured by temporarily stashing the new code.
+* **After** = this overhaul, High preset.
+* Seeds 12345 (all 5 views × sunrise 0.255, noon 0.5, sunset 0.745, night 0.02), 777 and 4242 (noon + sunset).
+* Images: `Docs/Benchmarks/baseline/` and `Docs/Benchmarks/after/` (`<label>_s<seed>_<view>_t<time×1000>.jpg`).
+  No settlement view: these worlds have no player buildings; the "spawn" view stands in.
+
+## Visual evaluation (from the captured images, my judgement)
+
+| Criterion | Baseline | After |
+|---|---|---|
+| Light/shade contrast | Flat: shadows barely darker than lit ground | Clear sun/shade separation; shadows keep blue sky fill (iteration 2 had near-black shadows; corrected by deriving more ambient from the sky) |
+| Shadow quality | Soft, short range | Crisp tree/canopy shadows across the forest floor; 4 cascades to 180 m |
+| Sun / sky | ≈ 15° sun blob at sunset; flat gradient | Small disc + aureole; deeper zenith; warm horizon at sunrise/sunset; stars at night |
+| Water | Parallel stripes to the horizon, uniform turquoise | No stripe pattern; sky reflection, depth colour, glints; foam band at shore. Remaining: close-up detail normals read as blotchy (strength reduced 0.75 → 0.45 after the captures) |
+| Meadows | Straw-yellow | Greener with patch variation; dense near-field grass |
+| Sunset / sunrise | Blue-grey with a white glow | Warm low sun, long shadows, pink horizon, warm water glint |
+| Night | Saturated blue, everything visible | Dark blue with readable near field and stars (darker than baseline by design) |
+| Distant depth | Uniform fog | Haze layers distant ridges; horizon matches the sky |
+
+Known artefacts seen in the captures: seed 4242 coast view faces a different direction in the after image although the
+logged transform is identical (camera yaw not fully applied before capture on that run; to investigate); sun shafts
+were strong in open sky on seed 777 (intensity reduced 0.55 → 0.35 after capture); beaches are still very bright.
+
+## Timing (editor, Apple M2 Pro, 1600×900 render target, average of 90 frames)
+
+| seed | view | time | baseline avg ms | after avg ms | baseline p95 | after p95 | baseline SetPass | after SetPass |
+|---|---|---|---|---|---|---|---|---|
+| 12345 | coast | 0.500 | 3.20 | 2.76 | 4.02 | 3.64 | 69 | 91 |
+| 12345 | coast | 0.255 | 1.79 | 2.61 | 2.44 | 3.30 | 56 | 90 |
+| 12345 | coast | 0.745 | 2.33 | 6.34 | 3.00 | 22.82 | 62 | 98 |
+| 12345 | coast | 0.020 | 2.07 | 2.58 | 2.91 | 3.09 | 62 | 91 |
+| 12345 | forest | 0.500 | 7.39 | 8.38 | 8.27 | 9.40 | 93 | 145 |
+| 12345 | forest | 0.255 | 8.52 | 9.68 | 9.34 | 10.52 | 93 | 141 |
+| 12345 | forest | 0.745 | 10.33 | 11.91 | 11.27 | 19.16 | 98 | 145 |
+| 12345 | forest | 0.020 | 8.06 | 8.35 | 8.91 | 9.25 | 97 | 145 |
+| 12345 | meadow | 0.500 | 4.36 | 5.23 | 4.95 | 6.45 | 75 | 132 |
+| 12345 | meadow | 0.255 | 5.95 | 7.08 | 6.89 | 7.90 | 84 | 155 |
+| 12345 | meadow | 0.745 | 4.71 | 5.56 | 5.46 | 6.35 | 80 | 143 |
+| 12345 | meadow | 0.020 | 4.49 | 5.15 | 5.35 | 6.13 | 75 | 134 |
+| 12345 | elevated | 0.500 | 7.92 | 8.52 | 8.54 | 9.14 | 86 | 165 |
+| 12345 | elevated | 0.255 | 7.96 | 8.63 | 8.45 | 9.31 | 86 | 161 |
+| 12345 | elevated | 0.745 | 8.83 | 9.43 | 9.38 | 10.17 | 94 | 170 |
+| 12345 | elevated | 0.020 | 8.08 | 8.67 | 8.91 | 9.30 | 85 | 165 |
+| 12345 | spawn | 0.500 | 8.29 | 8.79 | 8.95 | 9.52 | 93 | 143 |
+| 12345 | spawn | 0.255 | 9.35 | 11.87 | 10.01 | 14.81 | 105 | 158 |
+| 12345 | spawn | 0.745 | 10.22 | 10.80 | 10.86 | 11.55 | 105 | 154 |
+| 12345 | spawn | 0.020 | 8.87 | 9.35 | 9.53 | 10.24 | 97 | 143 |
+| 777 | coast | 0.500 | 2.21 | 2.78 | 3.58 | 4.32 | 57 | 94 |
+| 777 | coast | 0.745 | 8.16 | 10.21 | 9.07 | 23.31 | 96 | 122 |
+| 777 | forest | 0.500 | 10.25 | 12.94 | 10.93 | 13.75 | 100 | 170 |
+| 777 | forest | 0.745 | 12.18 | 18.90 | 12.72 | 13.84 | 116 | 183 |
+| 777 | meadow | 0.500 | 6.82 | 7.49 | 7.77 | 8.19 | 86 | 149 |
+| 777 | meadow | 0.745 | 7.40 | 8.45 | 8.06 | 9.08 | 94 | 159 |
+| 777 | elevated | 0.500 | 11.11 | 11.79 | 11.84 | 12.53 | 104 | 194 |
+| 777 | elevated | 0.745 | 14.41 | 14.68 | 15.02 | 15.47 | 119 | 206 |
+| 777 | spawn | 0.500 | 6.60 | 7.16 | 7.56 | 7.95 | 88 | 152 |
+| 777 | spawn | 0.745 | 18.01 | 13.15 | 16.56 | 20.97 | 111 | 172 |
+| 4242 | coast | 0.500 | 5.71 | 7.48 | 6.60 | 13.48 | 77 | 109 |
+| 4242 | coast | 0.745 | 7.52 | 7.54 | 8.60 | 8.24 | 92 | 127 |
+| 4242 | forest | 0.500 | 4.35 | 6.05 | 4.93 | 6.76 | 74 | 130 |
+| 4242 | forest | 0.745 | 5.11 | 5.58 | 6.09 | 6.36 | 78 | 114 |
+| 4242 | meadow | 0.500 | 3.80 | 4.16 | 4.79 | 4.53 | 68 | 126 |
+| 4242 | meadow | 0.745 | 4.54 | 5.03 | 5.63 | 6.00 | 77 | 139 |
+| 4242 | elevated | 0.500 | 7.79 | 8.66 | 8.62 | 9.41 | 92 | 142 |
+| 4242 | elevated | 0.745 | 10.03 | 10.80 | 10.91 | 11.65 | 108 | 161 |
+| 4242 | spawn | 0.500 | 3.79 | 4.23 | 4.65 | 4.63 | 72 | 159 |
+| 4242 | spawn | 0.745 | 7.96 | 7.27 | 8.73 | 8.21 | 100 | 177 |
+| **mean** | | | **7.26** | **8.15** | | | **88** | **144** |
+
+Mean frame time rose from 7.26 ms to 8.15 ms (+0.89 ms, +12 %) and SetPass calls from 88 to 144 (extra shadow cascades,
+ground-cover materials, water refraction, sun-shaft and reflection passes). These are **editor** numbers (Play Mode with
+the editor UI, no standalone build): they show relative cost, not final frame rate. The 60 FPS (16.7 ms) target at
+1080p was not verified in a standalone build. The draw-call and batch profiler counters reported 0 in the editor and
+are therefore omitted.

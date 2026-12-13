@@ -53,3 +53,6 @@ Download from the URL, verify the bundled licence, extract into the listed folde
 ## Original project assets
 Shaders (`FN_StylizedLit`, `FN_StylizedWater`, `FN_StylizedSky`), procedural meshes (stick, cordage), item icons
 (rendered from models) and all code are original to this project.
+
+## Rendering overhaul (2026-12-14)
+No new third-party assets. Sky, water, atmosphere, sun shafts and weather are original code/shaders written for this project.
