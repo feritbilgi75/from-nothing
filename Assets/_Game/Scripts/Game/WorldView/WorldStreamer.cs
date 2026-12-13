@@ -74,6 +74,88 @@ namespace FromNothing.Game
             _root = new GameObject("World").transform;
             _poolRoot = new GameObject("FeaturePool").transform;
             _poolRoot.gameObject.SetActive(false);
+            StartFarTerrain();
+        }
+
+        // ------------------------------------------------------------------ far terrain (whole-world vista)
+
+        private const float FarStep = 32f;
+        private Task<(Vector3[] v, Vector3[] n, Color32[] c, Vector4[] w0, Vector4[] w1, int[] t)> _farJob;
+        private Mesh _farMesh;
+        private Material _farMaterial;
+
+        /// <summary>The whole world as one coarse mesh sampled from the real generator (not a backdrop): distant
+        /// mountains, coasts and woodland (canopy tint) stay visible while detailed chunks stream around the player.
+        /// Lowered slightly and clipped near the camera where detailed chunks exist.</summary>
+        private void StartFarTerrain()
+        {
+            var gen = _gen;
+            int n = (int)(gen.Settings.WorldSize / FarStep) + 1;
+            _farJob = Task.Run(() =>
+            {
+                var v = new Vector3[n * n]; var nn = new Vector3[n * n]; var c = new Color32[n * n];
+                var w0 = new Vector4[n * n]; var w1 = new Vector4[n * n];
+                var h = new float[n * n];
+                for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    var s = gen.Sample(i * FarStep, j * FarStep);
+                    int k = j * n + i;
+                    h[k] = Mathf.Max(s.Height, -40f) - 1.5f;
+                    v[k] = new Vector3(i * FarStep, h[k], j * FarStep);
+                    byte tint = (byte)(255 - s.Forest * 120f);
+                    c[k] = new Color32((byte)(tint * 0.9f), tint, (byte)(tint * 0.85f), (byte)(Mathf.Clamp01(s.Moisture) * 255));
+                    float grass = 0, forest = 0, sand = 0, wet = 0, rock = 0, mud = 0, snow = 0, sea = 0;
+                    switch (s.Biome)
+                    {
+                        case Biome.Ocean: case Biome.Lake: sea = 1; break;
+                        case Biome.Beach: sand = 1; break;
+                        case Biome.RockyShore: case Biome.Mountain: rock = s.Height > 190f ? 0.4f : 1f; snow = s.Height > 190f ? 0.6f : 0f; break;
+                        case Biome.Highland: grass = 0.6f; rock = 0.4f; break;
+                        case Biome.Riverbank: case Biome.Wetland: mud = 0.5f; grass = 0.5f; break;
+                        case Biome.Forest: forest = 0.8f; grass = 0.2f; break;
+                        default: grass = 1f; break;
+                    }
+                    w0[k] = new Vector4(grass, forest, sand, wet); w1[k] = new Vector4(rock, mud, snow, sea);
+                }
+                for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    float hl = h[j * n + Mathf.Max(0, i - 1)], hr = h[j * n + Mathf.Min(n - 1, i + 1)];
+                    float hd = h[Mathf.Max(0, j - 1) * n + i], hu = h[Mathf.Min(n - 1, j + 1) * n + i];
+                    nn[j * n + i] = new Vector3(hl - hr, 2f * FarStep, hd - hu).normalized;
+                }
+                var t = new int[(n - 1) * (n - 1) * 6]; int q = 0;
+                for (int j = 0; j < n - 1; j++)
+                for (int i = 0; i < n - 1; i++)
+                {
+                    int a = j * n + i;
+                    t[q++] = a; t[q++] = a + n; t[q++] = a + n + 1; t[q++] = a; t[q++] = a + n + 1; t[q++] = a + 1;
+                }
+                return (v, nn, c, w0, w1, t);
+            });
+        }
+
+        private void CompleteFarTerrain()
+        {
+            if (_farJob == null || !_farJob.IsCompleted) return;
+            var job = _farJob; _farJob = null;
+            if (job.IsFaulted) { Debug.LogException(job.Exception); return; }
+            var r = job.Result;
+            _farMesh = new Mesh { name = "FarTerrain", indexFormat = IndexFormat.UInt32 };
+            _farMesh.SetVertices(r.v); _farMesh.SetNormals(r.n); _farMesh.SetColors(r.c);
+            _farMesh.SetUVs(0, r.w0); _farMesh.SetUVs(1, r.w1);
+            _farMesh.SetTriangles(r.t, 0);
+            _farMesh.RecalculateBounds();
+            _farMaterial = new Material(_ctx.Database.TerrainMaterial) { name = "M_TerrainFar" };
+            _farMaterial.SetFloat("_FarClipRadius", (_terrainRadius - 0.25f) * _gen.Settings.ChunkSize);
+            var go = new GameObject("FarTerrain");
+            go.transform.SetParent(_root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = _farMesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _farMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off; // distant: no shadow-map cost
+            if (Camera.main != null) Camera.main.farClipPlane = Mathf.Max(Camera.main.farClipPlane, 5000f);
         }
 
         public void SetObserver(Transform observer) => _observer = observer;
@@ -94,6 +176,9 @@ namespace FromNothing.Game
             _pool.Clear();
             if (_root != null) Destroy(_root.gameObject);
             if (_poolRoot != null) Destroy(_poolRoot.gameObject);
+            _farJob = null;
+            if (_farMesh != null) { Destroy(_farMesh); _farMesh = null; }
+            if (_farMaterial != null) { Destroy(_farMaterial); _farMaterial = null; }
             _gen = null;
             _ctx = null;
             _lastCenter = new ChunkCoord(int.MinValue, int.MinValue);
@@ -113,6 +198,7 @@ namespace FromNothing.Game
         private void Update()
         {
             if (_gen == null) return;
+            CompleteFarTerrain();
             Vector3 obs = _observer != null ? _observer.position : _ctx.SpawnPoint;
             float cs = _gen.Settings.ChunkSize;
             var center = ChunkCoord.FromWorld(obs.x, obs.z, cs);
@@ -231,12 +317,61 @@ namespace FromNothing.Game
             mr.shadowCastingMode = ShadowCastingMode.On;
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.isStatic = false;
+            if (data.Water != null) BuildInlandWater(go.transform, data);
             v.Go = go;
             v.Bounds = new Bounds(data.Origin + mesh.bounds.center, mesh.bounds.size);
             v.Built = true;
 
             _ctx.FeatureLookup.Prime(v.Coord, data.Features);
             BuildDecor(v);
+        }
+
+        /// <summary>River / lake surface above sea level (generator v3): quads over every grid cell that has water at
+        /// three or more corners, at the local water level. Terrain occludes the margin, so banks follow the carved
+        /// channel. Child of the chunk object, so it is released with it.</summary>
+        private void BuildInlandWater(Transform parent, ChunkData c)
+        {
+            int res = c.Resolution;
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var map = new Dictionary<int, int>();
+            int Vert(int x, int z, float fallback)
+            {
+                int vi = c.VertexIndex(x, z);
+                if (map.TryGetValue(vi, out int idx)) return idx;
+                float w = c.Water[vi];
+                if (float.IsNaN(w)) w = fallback;
+                map[vi] = verts.Count;
+                verts.Add(new Vector3(x * c.CellSize, w, z * c.CellSize));
+                return verts.Count - 1;
+            }
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                float a = c.Water[c.VertexIndex(x, z)], b = c.Water[c.VertexIndex(x + 1, z)];
+                float d = c.Water[c.VertexIndex(x, z + 1)], e = c.Water[c.VertexIndex(x + 1, z + 1)];
+                int n = 0; float sum = 0f;
+                foreach (var w in new[] { a, b, d, e }) if (!float.IsNaN(w)) { n++; sum += w; }
+                if (n < 3) continue;
+                float avg = sum / n;
+                int i00 = Vert(x, z, avg), i10 = Vert(x + 1, z, avg), i01 = Vert(x, z + 1, avg), i11 = Vert(x + 1, z + 1, avg);
+                tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                tris.Add(i00); tris.Add(i11); tris.Add(i10);
+            }
+            if (tris.Count == 0) return;
+            var mesh = new Mesh { name = "InlandWater" };
+            if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            var go = new GameObject("InlandWater");
+            go.layer = 4; // Water
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = _ctx.Database.WaterMaterial;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
         }
 
         // ------------------------------------------------------------------ features
@@ -461,7 +596,12 @@ namespace FromNothing.Game
             if (pool) DespawnFeatures(v);
             else foreach (var view in v.Views) if (view != null) Destroy(view.gameObject);
             foreach (var f in v.Data?.Features ?? Array.Empty<FeatureInstance>()) _featureChunk.Remove(f.Id);
-            if (v.Go != null) Destroy(v.Go);
+            if (v.Go != null)
+            {
+                var water = v.Go.transform.Find("InlandWater");
+                if (water != null) Destroy(water.GetComponent<MeshFilter>().sharedMesh);
+                Destroy(v.Go);
+            }
             if (v.Mesh != null) Destroy(v.Mesh);
         }
     }

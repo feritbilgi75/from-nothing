@@ -1,0 +1,154 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+
+namespace FromNothing.EditorTools
+{
+    /// <summary>
+    /// Primitive hand tools built in the editor (no Blender): a slightly bent wooden haft, an irregular knapped stone
+    /// head and fibre lashing. Same item ids / prefab paths as before, so stats, recipes, saves and grips are unchanged.
+    /// Modelled with the haft along +Y (butt at 0) and the working edge toward -X, like the Kenney tools they replace.
+    /// </summary>
+    public static class ToolGenerator
+    {
+        private const string OutMesh = "Assets/_Game/Art/Generated/Tools";
+
+        private sealed class Builder
+        {
+            public readonly List<Vector3> V = new List<Vector3>(); public readonly List<Vector3> N = new List<Vector3>();
+            public readonly List<Vector2> UV = new List<Vector2>(); public readonly List<int>[] Sub = { new List<int>(), new List<int>(), new List<int>() };
+
+            public void Tube(IList<Vector3> pts, IList<float> radii, int sides, int sub, float uRepeat, float vScale)
+            {
+                int start = V.Count; float acc = 0f;
+                for (int i = 0; i < pts.Count; i++)
+                {
+                    var dir = (i < pts.Count - 1 ? pts[i + 1] - pts[i] : pts[i] - pts[i - 1]).normalized;
+                    if (i > 0) acc += Vector3.Distance(pts[i], pts[i - 1]);
+                    var side = Vector3.Cross(dir, Vector3.forward).normalized; if (side.sqrMagnitude < 0.01f) side = Vector3.right;
+                    var other = Vector3.Cross(dir, side);
+                    for (int s = 0; s <= sides; s++)
+                    {
+                        float a = s / (float)sides * Mathf.PI * 2f;
+                        var n = side * Mathf.Cos(a) + other * Mathf.Sin(a);
+                        V.Add(pts[i] + n * radii[i]); N.Add(n); UV.Add(new Vector2(s / (float)sides * uRepeat, acc / vScale));
+                    }
+                }
+                int ring = sides + 1;
+                for (int i = 0; i < pts.Count - 1; i++)
+                    for (int s = 0; s < sides; s++)
+                    {
+                        int a = start + i * ring + s, b = a + ring;
+                        Sub[sub].AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+                    }
+            }
+
+            /// <summary>Irregular faceted stone: a squashed, noise-displaced sphere, box-projected UVs, flat facets.</summary>
+            public void Stone(Vector3 centre, Vector3 size, Quaternion rot, int seed, float sharpenX)
+            {
+                var rng = new System.Random(seed);
+                const int lat = 6, lon = 10;
+                var grid = new Vector3[lat + 1, lon];
+                for (int i = 0; i <= lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    float th = i / (float)lat * Mathf.PI, ph = j / (float)lon * Mathf.PI * 2f;
+                    var d = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                    float r = 1f + ((float)rng.NextDouble() - 0.5f) * 0.28f;
+                    var p = Vector3.Scale(d * r, size * 0.5f);
+                    // knapped edge: the +X side tapers to a thin blade / point
+                    if (p.x > 0f) { p.z *= Mathf.Lerp(1f, 0.18f, Mathf.Clamp01(p.x / (size.x * 0.5f)) * sharpenX); p.y *= Mathf.Lerp(1f, 0.75f, Mathf.Clamp01(p.x / (size.x * 0.5f)) * sharpenX * 0.5f); }
+                    grid[i, j] = centre + rot * p;
+                }
+                for (int i = 0; i < lat; i++)
+                for (int j = 0; j < lon; j++)
+                {
+                    int jn = (j + 1) % lon;
+                    Facet(grid[i, j], grid[i + 1, j], grid[i + 1, jn]);
+                    if (i > 0) Facet(grid[i, j], grid[i + 1, jn], grid[i, jn]);
+                }
+            }
+
+            private void Facet(Vector3 a, Vector3 b, Vector3 c)
+            {
+                var n = Vector3.Cross(b - a, c - a).normalized;
+                int s = V.Count;
+                foreach (var p in new[] { a, b, c })
+                {
+                    V.Add(p); N.Add(n);
+                    float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y);
+                    UV.Add(ax > ay ? new Vector2(p.z, p.y) * 3f : new Vector2(p.x, p.z) * 3f);
+                }
+                Sub[1].AddRange(new[] { s, s + 1, s + 2 });
+            }
+
+            /// <summary>Lashing: a few tight wraps (small tori) around the haft, crossing the head.</summary>
+            public void Wraps(Vector3 centre, float radius, int count, float spacing, float tilt)
+            {
+                for (int w = 0; w < count; w++)
+                {
+                    var c = centre + Vector3.up * ((w - (count - 1) * 0.5f) * spacing);
+                    var q = Quaternion.Euler(0f, 0f, tilt * (w % 2 == 0 ? 1f : -1f));
+                    var pts = new List<Vector3>(); var rad = new List<float>();
+                    for (int k = 0; k <= 12; k++)
+                    {
+                        float a = k / 12f * Mathf.PI * 2f;
+                        pts.Add(c + q * new Vector3(Mathf.Cos(a) * radius, 0f, Mathf.Sin(a) * radius));
+                        rad.Add(0.0055f);
+                    }
+                    Tube(pts, rad, 4, 2, 1f, 0.05f);
+                }
+            }
+
+            public Mesh Build(string name)
+            {
+                var m = new Mesh { name = name };
+                m.SetVertices(V); m.SetNormals(N); m.SetUVs(0, UV);
+                m.subMeshCount = 3;
+                for (int i = 0; i < 3; i++) m.SetTriangles(Sub[i], i);
+                m.RecalculateBounds(); m.RecalculateTangents();
+                return m;
+            }
+        }
+
+        public static (Mesh mesh, Material[] mats) StoneAxe() => Tool("Tool_StoneAxe", true);
+        public static (Mesh mesh, Material[] mats) StonePickaxe() => Tool("Tool_StonePickaxe", false);
+
+        private static (Mesh, Material[]) Tool(string name, bool axe)
+        {
+            var b = new Builder();
+            // haft: 0.62 m, thicker at the butt, gentle bend
+            var pts = new List<Vector3>(); var rad = new List<float>();
+            for (int i = 0; i <= 8; i++)
+            {
+                float t = i / 8f;
+                pts.Add(new Vector3(Mathf.Sin(t * Mathf.PI) * 0.018f, t * 0.62f, 0f));
+                rad.Add(Mathf.Lerp(0.017f, 0.014f, t) * (i == 0 ? 0.9f : 1f));
+            }
+            b.Tube(pts, rad, 8, 0, 1f, 0.35f);
+            var top = pts[pts.Count - 1];
+            Vector3 headCentre = top + new Vector3(axe ? -0.035f : 0f, -0.05f, 0f);
+            if (axe)
+                b.Stone(headCentre, new Vector3(0.15f, 0.085f, 0.055f), Quaternion.Euler(0f, 180f, -6f), 7, 1f);   // wedge blade toward -X
+            else
+            {
+                b.Stone(headCentre - new Vector3(0.07f, 0f, 0f), new Vector3(0.16f, 0.05f, 0.045f), Quaternion.Euler(0f, 180f, -10f), 11, 1f);   // pick point -X
+                b.Stone(headCentre + new Vector3(0.05f, 0f, 0f), new Vector3(0.1f, 0.06f, 0.05f), Quaternion.Euler(0f, 0f, 8f), 13, 0f);      // blunt back
+            }
+            b.Wraps(headCentre + new Vector3(0f, 0f, 0f), 0.02f, 4, 0.012f, 22f);
+            var mesh = b.Build(name);
+            if (!AssetDatabase.IsValidFolder(OutMesh)) AssetDatabase.CreateFolder("Assets/_Game/Art/Generated", "Tools");
+            string path = $"{OutMesh}/{name}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null) AssetDatabase.CreateAsset(mesh, path);
+            else { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; EditorUtility.SetDirty(existing); }
+            var mats = new[]
+            {
+                MaterialLibrary.Get("Timber") ?? ContentBuilder.M("M_WoodLight"),
+                MaterialLibrary.Get("Stone") ?? ContentBuilder.M("M_Rock"),
+                MaterialLibrary.Get("Thatch") ?? ContentBuilder.M("M_Fiber"),
+            };
+            return (mesh, mats);
+        }
+    }
+}

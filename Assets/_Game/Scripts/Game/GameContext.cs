@@ -64,7 +64,7 @@ namespace FromNothing.Game
         public void InitializeWorld(WorldGenSettings settings)
         {
             if (WorldReady) ShutdownWorld();
-            Generator = new WorldGenerator(settings);
+            Generator = WorldGenerators.Create(settings);
             WorldState = new WorldStateStore();
             FeatureLookup = new GeneratedFeatureLookup(Generator);
             Env = new GameEnvironment(this);

@@ -61,7 +61,8 @@ namespace FromNothing.Game
         /// <param name="move">Input in [-1,1]² relative to facing.</param>
         public void Tick(Vector2 move, bool sprintHeld, bool crouchHeld, bool jumpPressed, bool jumpHeld, bool canSprint, float dt)
         {
-            float waterSurface = WorldGenerator.SeaLevel;
+            var gen = GameContext.Current != null ? GameContext.Current.Generator : null;
+            float waterSurface = gen != null ? gen.WaterLevel(transform.position.x, transform.position.z) : WorldGenerator.SeaLevel;
             float chest = transform.position.y + _cc.height * 0.55f;
             IsSwimming = chest < waterSurface - 0.1f;
 

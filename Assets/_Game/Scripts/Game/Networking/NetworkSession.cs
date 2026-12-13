@@ -81,9 +81,9 @@ namespace FromNothing.Game
                 return false;
             }
             if (fromBackup) Debug.LogWarning("[Save] " + error);
-            if (save.GeneratorVersion != WorldGenSettings.CurrentGeneratorVersion)
+            if (!WorldGenSettings.IsSupported(save.GeneratorVersion))
             {
-                SetStatus($"World uses generator v{save.GeneratorVersion}; this build has v{WorldGenSettings.CurrentGeneratorVersion}.");
+                SetStatus($"World uses generator v{save.GeneratorVersion}; this build supports v{WorldGenSettings.LegacyGeneratorVersion}–v{WorldGenSettings.CurrentGeneratorVersion}.");
                 return false;
             }
             return StartHostInternal(WorldSerializer.U(save.Seed), DefaultPort, multiplayer ? "0.0.0.0" : "127.0.0.1",
@@ -95,11 +95,13 @@ namespace FromNothing.Game
             if (Mode != SessionMode.None) return false;
             // Validate the seed; repair by deterministic derivation if no valid start exists (new worlds only).
             var settings = WorldGenSettings.Default(seed);
+            // Saved worlds keep the generator they were created with (v2 legacy / v3 natural geography).
+            if (loaded != null) settings.GeneratorVersion = loaded.GeneratorVersion;
             if (worldSettings != null) { settings.ResourceAbundance = worldSettings.ResourceAbundance; settings.WorldSize = worldSettings.WorldSize > 0 ? worldSettings.WorldSize : 4096; }
             SpawnResult spawn = default;
             for (int attempt = 0; attempt < (loaded != null ? 1 : 8); attempt++)
             {
-                var gen = new WorldGenerator(settings);
+                var gen = WorldGenerators.Create(settings);
                 spawn = new SpawnFinder(gen).Find();
                 if (spawn.Valid) break;
                 Debug.LogWarning($"Seed {settings.Seed} rejected ({spawn.Report}); deriving a repaired seed.");

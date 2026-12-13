@@ -110,6 +110,7 @@ namespace FromNothing.World
             int vi = c.VertexIndex(x, z);
             Biome b = c.Biomes[vi];
             float moisture = c.Moisture[vi];
+            float forestCover = c.Forest != null ? c.Forest[vi] : (b == Biome.Forest ? 0.7f : 0f);
             float grass = 0, forest = 0, sand = 0, wet = 0, rock = 0, mud = 0, snow = 0, sea = 0;
             switch (b)
             {
@@ -129,19 +130,26 @@ namespace FromNothing.World
                     rock = 0.75f; wet = 0.25f;
                     break;
                 case Biome.Forest:
-                    forest = Noise.Clamp01(0.55f + (moisture - 0.5f) * 2.5f);
+                    // leaf litter under the canopy, grass only where it opens up
+                    forest = c.Forest != null ? Noise.SmoothStep(0.4f, 0.75f, forestCover) * 0.85f + 0.15f : Noise.Clamp01(0.55f + (moisture - 0.5f) * 2.5f);
                     grass = 1f - forest;
                     break;
                 case Biome.Highland:
-                    grass = 0.8f; rock = 0.2f;
+                    grass = 0.65f; rock = 0.2f; forest = 0.15f; // thin mountain soil
+                    break;
+                case Biome.Riverbank:
+                    mud = 0.45f; wet = 0.2f; grass = 0.35f; // mud and gravelly wet margins
+                    break;
+                case Biome.Wetland:
+                    mud = 0.4f; grass = 0.35f; forest = 0.25f;
                     break;
                 case Biome.Mountain:
                     snow = Noise.SmoothStep(86f, 96f, h);
                     rock = 1f - snow;
                     break;
                 default:
-                    // Damp lowland grass picks up a little forest litter; dry grass stays meadow.
-                    forest = Noise.Clamp01((moisture - 0.6f) * 1.5f);
+                    // Meadow; forest edges pick up litter, damp lowland a little too.
+                    forest = Noise.Clamp01((moisture - 0.6f) * 1.5f + Noise.SmoothStep(0.25f, 0.5f, forestCover) * 0.45f);
                     grass = 1f - forest;
                     break;
             }

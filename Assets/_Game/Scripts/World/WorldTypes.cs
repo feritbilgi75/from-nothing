@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace FromNothing.World
 {
-    public enum Biome : byte { Ocean, Beach, Grassland, Forest, Highland, Mountain, RockyShore, Lake }
+    /// <summary>Values are only appended (never reordered). Wetland / Riverbank exist in generator v3+.</summary>
+    public enum Biome : byte { Ocean, Beach, Grassland, Forest, Highland, Mountain, RockyShore, Lake, Wetland, Riverbank }
 
     /// <summary>Generated feature categories. Values are persisted (part of generated IDs): never reorder.</summary>
     public enum FeatureKind : byte
@@ -21,8 +22,12 @@ namespace FromNothing.World
     [Serializable]
     public struct WorldGenSettings
     {
-        /// <summary>Bump when generation output changes. Saves store the version they were created with.</summary>
-        public const int CurrentGeneratorVersion = 2; // v2: ore deposits + wildlife
+        /// <summary>Bump when generation output changes. Saves store the version they were created with and keep it:
+        /// v2 = legacy generator (<see cref="WorldGenerator"/>), v3 = natural geography (<see cref="NaturalWorldGenerator"/>,
+        /// WORLD_GENERATION_V2.md). New worlds use <see cref="CurrentGeneratorVersion"/>.</summary>
+        public const int CurrentGeneratorVersion = 3;
+        public const int LegacyGeneratorVersion = 2;
+        public static bool IsSupported(int version) => version == 2 || version == 3;
 
         public ulong Seed;
         public int WorldSize;
@@ -45,8 +50,8 @@ namespace FromNothing.World
             if (WorldSize <= 0 || ChunkSize <= 0 || CellSize <= 0) throw new ArgumentException("World dimensions must be positive.");
             if (WorldSize % ChunkSize != 0) throw new ArgumentException("WorldSize must be a multiple of ChunkSize.");
             if (ChunkSize % CellSize != 0) throw new ArgumentException("ChunkSize must be a multiple of CellSize.");
-            if (GeneratorVersion != CurrentGeneratorVersion)
-                throw new NotSupportedException($"Generator version {GeneratorVersion} is not supported by this build (current {CurrentGeneratorVersion}).");
+            if (!IsSupported(GeneratorVersion))
+                throw new NotSupportedException($"Generator version {GeneratorVersion} is not supported by this build (supported 2–{CurrentGeneratorVersion}).");
         }
     }
 
@@ -58,6 +63,15 @@ namespace FromNothing.World
         public float Moisture;
         public float Temperature;
         public Biome Biome;
+        /// <summary>Height of the water surface at this point (sea level when there is none). The point is under
+        /// water when <see cref="Height"/> is below it. Rivers and lakes above sea level exist in generator v3.</summary>
+        public float WaterSurface;
+        /// <summary>The water here (if any) is fresh: lake or river.</summary>
+        public bool FreshWater;
+        /// <summary>0..1 woodland density (canopy cover) used for vegetation and ground materials.</summary>
+        public float Forest;
+        /// <summary>Rise over run of the large-scale terrain.</summary>
+        public float Slope;
     }
 
     [Serializable]
@@ -86,6 +100,11 @@ namespace FromNothing.World
         public float[] Heights;
         public Biome[] Biomes;
         public float[] Moisture;
+        /// <summary>Per-vertex woodland density (0..1); may be null for legacy data.</summary>
+        public float[] Forest;
+        /// <summary>Per-vertex river / lake surface above sea level, NaN where there is none; null if the chunk has
+        /// no inland water.</summary>
+        public float[] Water;
         public FeatureInstance[] Features;
 
         public int VertexIndex(int x, int z) => z * (Resolution + 1) + x;
@@ -102,5 +121,14 @@ namespace FromNothing.World
         FeatureInstance[] GenerateFeatures(ChunkCoord coord, FeatureKind only);
         bool IsChunkInWorld(ChunkCoord coord);
         bool IsPeninsula(float x, float z);
+        /// <summary>Water surface height at a position (sea level where there is no river or lake).</summary>
+        float WaterLevel(float x, float z);
+    }
+
+    public static class WorldGenerators
+    {
+        /// <summary>Creates the generator matching the settings' version (saves keep their version).</summary>
+        public static IWorldGenerator Create(WorldGenSettings s)
+            => s.GeneratorVersion == WorldGenSettings.LegacyGeneratorVersion ? (IWorldGenerator)new WorldGenerator(s) : new NaturalWorldGenerator(s);
     }
 }

@@ -35,25 +35,51 @@ namespace FromNothing.World
             var s = _gen.Settings;
             var rng = new DeterministicRandom(StableHash.Combine(s.Seed, 0x5350574EUL /* SPWN */));
             float size = s.WorldSize;
-            int rejected = 0;
+            int rejected = 0, valid = 0;
+            SpawnResult best = default; float bestScore = float.MinValue;
             // Scan candidate points in a deterministic order; prefer coastal grassland.
             for (int attempt = 0; attempt < 4000; attempt++)
             {
                 float x = rng.Range(size * 0.1f, size * 0.9f), z = rng.Range(size * 0.1f, size * 0.9f);
                 var t = _gen.Sample(x, z);
                 if (t.Inland < 25f || t.Inland > 260f) continue;
-                if (t.Biome != Biome.Grassland && t.Biome != Biome.Forest && t.Biome != Biome.Beach) continue;
+                if (t.Biome != Biome.Grassland && t.Biome != Biome.Forest && t.Biome != Biome.Beach && t.Biome != Biome.Riverbank) continue;
                 if (t.Height < 1.2f || t.Height > 22f) continue;
                 if (!_gen.IsPeninsula(x, z)) continue;
                 if (!IsFlat(x, z)) continue;
                 if (Validate(new Vector3(x, 0, z), out string report))
                 {
                     float y = _gen.SurfaceHeight(x, z);
-                    return new SpawnResult { Valid = true, Position = new Vector3(x, y, z), Report = $"attempt {attempt}, rejected {rejected}; {report}" };
+                    var cand = new SpawnResult { Valid = true, Position = new Vector3(x, y, z), Report = $"attempt {attempt}, rejected {rejected}; {report}" };
+                    // Legacy worlds (v2) keep the first valid spawn so their spawn point never changes.
+                    if (s.GeneratorVersion == WorldGenSettings.LegacyGeneratorVersion) return cand;
+                    float score = Score(x, z, t);
+                    if (!best.Valid || score > bestScore) { best = cand; bestScore = score; best.Report += $"; score {score:F2}"; }
+                    if (++valid >= 10) break;
+                    continue;
                 }
                 rejected++;
             }
+            if (best.Valid) return best;
             return new SpawnResult { Valid = false, Report = $"No valid spawn after {rejected} validated candidates" };
+        }
+
+        /// <summary>Start quality (v3): room to build, fresh water close, coast in view, open ground with woods near.</summary>
+        private float Score(float x, float z, in TerrainSample t)
+        {
+            // buildable: height spread over a 24 m square
+            float h0 = _gen.SurfaceHeight(x, z), spread = 0f;
+            for (int i = 0; i < 8; i++)
+            {
+                float ox = ((i % 3) - 1) * 12f, oz = ((i / 3) - 1) * 12f;
+                spread = Math.Max(spread, Math.Abs(_gen.SurfaceHeight(x + ox, z + oz) - h0));
+            }
+            float build = 1f - Math.Min(1f, spread / 4f);
+            float water = FindFreshwater(new Vector3(x, 0, z), out float wd) ? 1f - Math.Min(1f, wd / FreshwaterRadius) : 0f;
+            float coast = t.Inland > 35f && t.Inland < 170f ? 1f : 0.3f;
+            float view = Math.Min(1f, Math.Max(0f, (t.Height - 2f) / 12f)); // a little elevation shows the landscape
+            float open = 1f - Math.Abs(t.Forest - 0.3f) * 1.5f;
+            return build * 2f + water * 1.5f + coast + view * 0.7f + open * 0.6f;
         }
 
         private bool IsFlat(float x, float z)
@@ -137,7 +163,8 @@ namespace FromNothing.World
                     // Search-only trig: the host computes the spawn and replicates the result, so ULP differences are harmless.
                     float a = (float)(i * 2.0 * Math.PI / steps);
                     float x = p.x + r * (float)Math.Cos(a), z = p.z + r * (float)Math.Sin(a);
-                    if (_gen.Sample(x, z).Biome == Biome.Lake) { distance = r; return true; }
+                    var s = _gen.Sample(x, z);
+                    if (s.Biome == Biome.Lake || (s.FreshWater && s.Height < s.WaterSurface - 0.2f)) { distance = r; return true; }
                 }
             }
             distance = 0f;

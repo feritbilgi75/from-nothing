@@ -6,6 +6,8 @@ using UnityEngine;
 namespace FromNothing.World
 {
     /// <summary>
+    /// LEGACY generator (version 2) — kept unchanged so worlds saved with it regenerate identically.
+    /// New worlds use <see cref="NaturalWorldGenerator"/> (v3).
     /// Deterministic, thread-safe (immutable after construction) coastal peninsula generator.
     /// Layout: a mainland band along one side of the map, an organic peninsula in the middle of the sea,
     /// and a natural land bridge joining them. The whole layout is rotated/offset per seed.
@@ -155,8 +157,14 @@ namespace FromNothing.World
             else if (moisture > 0.53f) biome = Biome.Forest;
             else biome = Biome.Grassland;
 
-            return new TerrainSample { Height = h, Inland = d, Moisture = moisture, Temperature = temperature, Biome = biome };
+            return new TerrainSample
+            {
+                Height = h, Inland = d, Moisture = moisture, Temperature = temperature, Biome = biome,
+                WaterSurface = SeaLevel, FreshWater = biome == Biome.Lake, Forest = biome == Biome.Forest ? Noise.Clamp01(0.6f + (moisture - 0.53f) * 2f) : 0f,
+            };
         }
+
+        public float WaterLevel(float x, float z) => SeaLevel;
 
         private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
@@ -207,6 +215,7 @@ namespace FromNothing.World
                 Heights = new float[(res + 1) * (res + 1)],
                 Biomes = new Biome[(res + 1) * (res + 1)],
                 Moisture = new float[(res + 1) * (res + 1)],
+                Forest = new float[(res + 1) * (res + 1)],
             };
             for (int z = 0; z <= res; z++)
             for (int x = 0; x <= res; x++)
@@ -216,6 +225,7 @@ namespace FromNothing.World
                 data.Heights[i] = s.Height;
                 data.Biomes[i] = s.Biome;
                 data.Moisture[i] = s.Moisture;
+                data.Forest[i] = s.Forest;
             }
             data.Features = GenerateFeaturesInternal(coord, data);
             return data;

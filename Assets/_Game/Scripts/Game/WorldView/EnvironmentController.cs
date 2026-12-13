@@ -18,8 +18,9 @@ namespace FromNothing.Game
         public Color GroundColor = new Color(0.55f, 0.55f, 0.47f);
         [Header("Fog")]
         public Color FogColor = new Color(0.80f, 0.89f, 0.94f);
-        public float FogStart = 110f;
-        public float FogEnd = 420f;
+        public float FogStart = 110f;   // legacy (linear fog), unused
+        public float FogEnd = 420f;     // legacy (linear fog), unused
+        public float FogDensity = 0.00045f;
         [Header("Wind")]
         public Vector2 WindDirection = new Vector2(0.8f, 0.6f);
         [Range(0, 2)] public float WindStrength = 1f;
@@ -97,11 +98,12 @@ namespace FromNothing.Game
             RenderSettings.ambientSkyColor = SkyColor;
             RenderSettings.ambientEquatorColor = EquatorColor;
             RenderSettings.ambientGroundColor = GroundColor;
+            // Atmospheric depth, not a wall: exponential² haze keeps landmarks kilometres away readable
+            // (≈80 % visible at 1 km, ≈30 % at 2.5 km). The old linear 110–420 m fog washed out the world.
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogDensity = FogDensity;
             RenderSettings.fogColor = FogColor;
-            RenderSettings.fogStartDistance = FogStart;
-            RenderSettings.fogEndDistance = FogEnd;
             if (Sun != null) RenderSettings.sun = Sun;
             Shader.SetGlobalVector(GlobalWindId, new Vector4(WindDirection.x, 0f, WindDirection.y, WindStrength));
         }

@@ -259,9 +259,10 @@ namespace FromNothing.EditorTools
             if (profile == null) { profile = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(profile, path); }
             foreach (var c in profile.components.ToList()) { profile.Remove(c.GetType()); Object.DestroyImmediate(c, true); }
 
-            var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
+            // ACES keeps highlight roll-off and mid-tone contrast (Neutral + +0.15 EV flattened the image).
+            var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
             var col = profile.Add<ColorAdjustments>(true);
-            col.postExposure.Override(0.15f); col.contrast.Override(8f); col.saturation.Override(10f);
+            col.postExposure.Override(0.35f); col.contrast.Override(12f); col.saturation.Override(8f);
             var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.18f); bloom.threshold.Override(1.1f); bloom.scatter.Override(0.6f);
             var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.16f); vig.smoothness.Override(0.5f);
             foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);

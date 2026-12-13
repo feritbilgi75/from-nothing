@@ -9,7 +9,13 @@ namespace FromNothing.Tests
 {
     public class WorldGenerationTests
     {
-        private static WorldGenerator Gen(ulong seed) => new WorldGenerator(WorldGenSettings.Default(seed));
+        // Legacy generator (v2) — these tests pin its behaviour so old saves keep regenerating identically.
+        private static WorldGenerator Gen(ulong seed)
+        {
+            var s = WorldGenSettings.Default(seed);
+            s.GeneratorVersion = WorldGenSettings.LegacyGeneratorVersion;
+            return new WorldGenerator(s);
+        }
 
         [Test]
         public void SameSeed_ProducesIdenticalChunks()

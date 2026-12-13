@@ -178,9 +178,9 @@ namespace FromNothing.EditorTools
 
         public static void BuildItemPrefabs()
         {
-            GameObject Item(string id, GameObject model, float scale, Vector3 euler, Mesh mesh = null, Material mat = null, Dictionary<string, string> overrides = null)
+            GameObject Item(string id, GameObject model, float scale, Vector3 euler, Mesh mesh = null, Material mat = null, Dictionary<string, string> overrides = null, Material[] mats = null)
             {
-                var go = MakePrefab($"{PrefabItems}/Item_{id}.prefab", model, scale, overrides, ColliderKind.None, 0, false, mesh, mat);
+                var go = MakePrefab($"{PrefabItems}/Item_{id}.prefab", model, scale, overrides, ColliderKind.None, 0, false, mesh, mat, 0f, mats);
                 // Orientation for held / icon presentation lives on the Model child.
                 var contents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(go));
                 contents.transform.Find("Model").localEulerAngles = euler;
@@ -196,8 +196,11 @@ namespace FromNothing.EditorTools
             Item("plant_fiber", Load(QN + "Wheat.fbx"), 0.4f, new Vector3(0, 0, 25));
             Item("berries", Load(KF + "cherries.fbx"), 1.6f, Vector3.zero, null, null, new Dictionary<string, string> { { "colormap", "M_KenneyFood" } });
             Item("cordage", null, 1.6f, Vector3.zero, CoilMesh, M("M_Fiber"));
-            Item("stone_axe", Load(KS + "tool-axe.fbx"), 2.3f, new Vector3(0, 90, 0));
-            Item("stone_pickaxe", Load(KS + "tool-pickaxe.fbx"), 2.3f, new Vector3(0, 90, 0));
+            // Knapped stone heads on wooden hafts with fibre lashing (ToolGenerator); 2.3 × 0.256 m Kenney height ≈ 0.6 m.
+            var axe = ToolGenerator.StoneAxe();
+            Item("stone_axe", null, 0.95f, new Vector3(0, 90, 0), axe.mesh, null, null, axe.mats);
+            var pick = ToolGenerator.StonePickaxe();
+            Item("stone_pickaxe", null, 0.95f, new Vector3(0, 90, 0), pick.mesh, null, null, pick.mats);
         }
     }
 }

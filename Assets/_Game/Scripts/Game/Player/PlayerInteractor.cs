@@ -157,22 +157,38 @@ namespace FromNothing.Game
                     return;
                 }
             }
-            // Water surface (no collider): intersect the sea-level plane.
+            // Water surface (no collider): intersect the local water plane (sea, river or lake).
             if (ray.direction.y < -0.05f && _ctx?.Generator != null)
             {
-                float t = (WorldGenerator.SeaLevel - ray.origin.y) / ray.direction.y;
+                float t = WaterHit(ray);
                 if (t > 0f && t < 4.5f && t < hitDist)
                 {
                     var p = ray.origin + ray.direction * t;
                     var s = _ctx.Generator.Sample(p.x, p.z);
-                    if (s.Height < -0.1f)
+                    if (s.Height < s.WaterSurface - 0.1f)
                     {
-                        _waterInReach = true; _fresh = s.Biome == Biome.Lake; _waterPoint = p;
+                        _waterInReach = true; _fresh = s.FreshWater || s.Biome == Biome.Lake; _waterPoint = p;
                         PromptKey = "E";
                         Prompt = _fresh ? "Drink fresh water" : "Sea water (salty)";
                     }
                 }
             }
+        }
+
+        /// <summary>Ray distance to the water surface: the plane at the local water level (two refinement steps,
+        /// so rivers and lakes above sea level work too).</summary>
+        private float WaterHit(Ray ray)
+        {
+            var gen = _ctx.Generator;
+            float level = gen.WaterLevel(ray.origin.x + ray.direction.x * 2f, ray.origin.z + ray.direction.z * 2f);
+            float t = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                t = (level - ray.origin.y) / ray.direction.y;
+                var p = ray.origin + ray.direction * t;
+                level = gen.WaterLevel(p.x, p.z);
+            }
+            return (level - ray.origin.y) / ray.direction.y;
         }
 
         private static string Article(string tag)
@@ -212,9 +228,10 @@ namespace FromNothing.Game
                     if (!primaryPressed) return;
                     var ray = new Ray(cam.transform.position, cam.transform.forward);
                     if (ray.direction.y >= -0.02f) { HudController.Instance?.ShowToast("Aim down at the water.", ToastKind.Warning); return; }
-                    float t = (WorldGenerator.SeaLevel - ray.origin.y) / ray.direction.y;
+                    float t = WaterHit(ray);
                     var p = ray.origin + ray.direction * t;
-                    if (t > 16f || _ctx.Generator.Sample(p.x, p.z).Height > -0.4f) { HudController.Instance?.ShowToast("Cast into deeper water.", ToastKind.Warning); return; }
+                    var ws = _ctx.Generator.Sample(p.x, p.z);
+                    if (t <= 0f || t > 16f || ws.Height > ws.WaterSurface - 0.4f) { HudController.Instance?.ShowToast("Cast into deeper water.", ToastKind.Warning); return; }
                     _castPoint = p;
                     _fishing = Fishing.Waiting;
                     _fishTimer = Random.Range(3f, 7f) + 0.7f; // includes the bobber's flight

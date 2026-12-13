@@ -19,7 +19,7 @@ namespace FromNothing.Game
 
         public float GroundHeight(float x, float z) => _ctx.Generator.SurfaceHeight(x, z);
 
-        public bool IsWater(float x, float z) => _ctx.Generator.Sample(x, z).Height < -0.25f;
+        public bool IsWater(float x, float z) { var s = _ctx.Generator.Sample(x, z); return s.Height < s.WaterSurface - 0.25f; }
 
         private IEnumerable<FeatureInstance> FeaturesNear(Rect area)
         {

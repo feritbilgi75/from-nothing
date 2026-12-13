@@ -32,6 +32,7 @@ Shader "FromNothing/TerrainPBR"
         _MacroStrength ("Macro Variation Strength", Range(0,0.5)) = 0.16
         _DryTint ("Dry Grass Tint", Color) = (1.08, 1.0, 0.78, 1)
         _Saturation ("Saturation", Range(0,2)) = 1.05
+        _FarClipRadius ("Far terrain: hide within (m)", Float) = 0
     }
 
     HLSLINCLUDE
@@ -42,6 +43,7 @@ Shader "FromNothing/TerrainPBR"
         half4 _Tint0, _Tint1, _Tint2, _Tint3, _Tint4, _Tint5, _Tint6, _Tint7;
         half _NormalStrength, _BlendSharpness, _MacroScale, _MacroStrength, _Saturation;
         half4 _DryTint;
+        float _FarClipRadius;
     CBUFFER_END
     ENDHLSL
 
@@ -134,6 +136,8 @@ Shader "FromNothing/TerrainPBR"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 ws = i.positionWS;
+                // Far-terrain mesh: hidden where the detailed chunks are loaded.
+                if (_FarClipRadius > 0) clip(length(ws.xz - _WorldSpaceCameraPos.xz) - _FarClipRadius);
                 float3 nGeo = normalize(i.normalWS);
                 float2 xz = ws.xz;
 
@@ -192,6 +196,7 @@ Shader "FromNothing/TerrainPBR"
 
                 // Dry meadows lean warmer; macro value noise hides texture repetition at distance.
                 half moisture = i.color.a;
+                albedo *= i.color.rgb; // far terrain: canopy tint where woodland is (1 on detailed chunks)
                 albedo *= lerp(half3(1, 1, 1), _DryTint.rgb, saturate((0.55 - moisture) * 2.0) * (hw[0] / sum));
                 half macro = VNoise(xz / _MacroScale) * 0.65 + VNoise(xz / (_MacroScale * 0.31)) * 0.35;
                 albedo *= 1 + (macro - 0.5) * 2 * _MacroStrength;

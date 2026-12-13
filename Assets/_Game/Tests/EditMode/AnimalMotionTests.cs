@@ -22,7 +22,7 @@ namespace FromNothing.Tests
         [Test]
         public void WildAnimalsExist_AndRoamWithinRadius_OnLand_Deterministically()
         {
-            var g = new WorldGenerator(WorldGenSettings.Default(4242));
+            var st = WorldGenSettings.Default(4242); st.GeneratorVersion = WorldGenSettings.LegacyGeneratorVersion; var g = new WorldGenerator(st);
             var animals = Animals(g);
             Assert.Greater(animals.Count, 5, "expected wildlife in the central chunks");
             int moved = 0;
