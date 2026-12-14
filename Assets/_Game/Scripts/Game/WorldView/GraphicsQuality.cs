@@ -38,6 +38,10 @@ namespace FromNothing.Game
             public bool SunShafts;
             /// <summary>QualitySettings.lodBias: how far trees keep their full-detail LOD (and are drawn at all).</summary>
             public float LodBias;
+            /// <summary>Photogrammetry decoration (ScanPropCatalog).</summary>
+            public bool ScanProps;
+            // Maximum Fidelity 5.0 experimental features (preset defaults; each can be forced on/off in settings).
+            public bool VolumetricLight, Ssgi, WaterSsr, VolumetricClouds, Pom;
         }
 
         public static readonly Profile[] Profiles =
@@ -47,17 +51,17 @@ namespace FromNothing.Game
                           Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false, LodBias = 0.6f },
             // Medium
             new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
-                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f },
+                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f, ScanProps = true },
             // High
             new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f },
+                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f, ScanProps = true },
             // Ultra
             new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f },
+                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f, ScanProps = true },
             // Ultra+ (experimental, quality over frame rate): longer shadows, denser and farther grass, full-detail
             // blades to 32 m, trees keep full detail twice as far.
             new Profile { ShadowResolution = 4096, ShadowDistance = 300f, Cascades = 4, CascadeSplit = new Vector3(0.04f, 0.13f, 0.38f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f },
+                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f, ScanProps = true, VolumetricLight = true, WaterSsr = true, Pom = true },
         };
 
         public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;
@@ -82,6 +86,11 @@ namespace FromNothing.Game
             else p.GroundCoverSpacing /= Mathf.Sqrt(density);
             if (p.GroundCoverDistance > 0f) p.GroundCoverDistance *= Mathf.Clamp(s.GrassDistance, 0.5f, 1.5f);
             p.LodBias *= Mathf.Clamp(s.TreeDetailDistance, 0.5f, 2f);
+            p.VolumetricLight = Tri(s.VolumetricLight, p.VolumetricLight);
+            p.Ssgi = Tri(s.Ssgi, p.Ssgi);
+            p.WaterSsr = Tri(s.WaterReflections, p.WaterSsr);
+            p.VolumetricClouds = Tri(s.VolumetricClouds, p.VolumetricClouds);
+            p.Pom = Tri(s.Parallax, p.Pom);
             Apply((GraphicsPreset)Mathf.Clamp(s.GraphicsPreset, 0, Profiles.Length - 1), p);
             RenderScale = Mathf.Clamp(s.RenderScale, 0.5f, 1f);
             Aa = (AaMode)Mathf.Clamp(s.AntiAliasing, 0, 3);
@@ -89,6 +98,9 @@ namespace FromNothing.Game
             if (urp != null) urp.renderScale = RenderScale;
             ApplyCamera(Camera.main);
         }
+
+        /// <summary>-1 = preset default, 0 = off, 1 = on.</summary>
+        private static bool Tri(int v, bool preset) => v < 0 ? preset : v > 0;
 
         public static AaMode Aa { get; private set; } = AaMode.Smaa;
         public static float RenderScale { get; private set; } = 1f;
@@ -124,7 +136,10 @@ namespace FromNothing.Game
             if (data.antialiasing == AntialiasingMode.TemporalAntiAliasing) data.resetHistory = true;
         }
 
-        public static void Apply(GraphicsPreset preset, Profile p)
+        public static void Apply(GraphicsPreset preset, Profile p) => Apply(preset, p, true);
+
+        /// <summary>notify = false: rendering-only change (benchmark feature sweeps) without rebuilding ground cover.</summary>
+        public static void Apply(GraphicsPreset preset, Profile p, bool notify)
         {
             QualitySettings.lodBias = p.LodBias > 0f ? p.LodBias : 1f;
             Preset = preset;
@@ -146,8 +161,15 @@ namespace FromNothing.Game
             if (sun != null && sun.TryGetComponent<UniversalAdditionalLightData>(out var ald)) ald.softShadowQuality = p.SoftShadows;
             if (p.SimpleWater) Shader.EnableKeyword("FN_WATER_SIMPLE"); else Shader.DisableKeyword("FN_WATER_SIMPLE");
             SunShaftsFeature.Enabled = p.SunShafts;
-            Changed?.Invoke();
+            ScreenEffectsFeature.VolumetricEnabled = p.VolumetricLight;
+            ScreenEffectsFeature.SsgiEnabled = p.Ssgi;
+            Keyword("FN_WATER_SSR", p.WaterSsr && !p.SimpleWater);
+            Keyword("FN_VOLUMETRIC_CLOUDS", p.VolumetricClouds);
+            Keyword("FN_TERRAIN_POM", p.Pom);
+            if (notify) Changed?.Invoke();
         }
+
+        private static void Keyword(string k, bool on) { if (on) Shader.EnableKeyword(k); else Shader.DisableKeyword(k); }
 
         private static IEnumerable<ScriptableRendererFeature> RendererFeatures(UniversalRenderPipelineAsset urp)
         {
@@ -185,6 +207,7 @@ namespace FromNothing.Game
             foreach (var (f, active) in _origFeatures) if (f != null) f.SetActive(active);
             _origFeatures.Clear();
             Shader.DisableKeyword("FN_WATER_SIMPLE");
+            foreach (var k in new[] { "FN_WATER_SSR", "FN_VOLUMETRIC_CLOUDS", "FN_TERRAIN_POM" }) Shader.DisableKeyword(k);
             _captured = false;
         }
     }

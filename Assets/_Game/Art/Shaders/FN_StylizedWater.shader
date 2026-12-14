@@ -43,6 +43,7 @@ Shader "FromNothing/StylizedWater"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile _ FN_WATER_SIMPLE
+            #pragma multi_compile_fragment _ FN_WATER_SSR
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -194,6 +195,36 @@ Shader "FromNothing/StylizedWater"
                 float3 R = reflect(-V, n);
                 R.y = abs(R.y);
                 float3 skyRefl = FN_SkyColor(R);
+                #if defined(FN_WATER_SSR) && !defined(FN_WATER_SIMPLE)
+                {
+                    // Screen-space reflection of the opaque scene (terrain, trees, buildings) against the depth
+                    // texture; the water itself is transparent so it never reflects itself. Sky fallback on misses,
+                    // edge/distance fade, a little extra jitter from the detail normal makes it roughness-aware.
+                    float3 Rw = reflect(-V, n);
+                    float3 p0 = i.positionWS;
+                    float stepLen = 0.6 + viewDist * 0.01;
+                    float hit = 0; float2 huv = 0;
+                    [loop] for (int k = 1; k <= 28; k++)
+                    {
+                        float3 q = p0 + Rw * (stepLen * k * (1.0 + k * 0.08));
+                        float4 cs = TransformWorldToHClip(q);
+                        float2 suv = cs.xy / cs.w * 0.5 + 0.5;
+                        #if UNITY_UV_STARTS_AT_TOP
+                            suv.y = 1 - suv.y;
+                        #endif
+                        if (any(suv < 0) || any(suv > 1) || cs.w <= 0) break;
+                        float sceneEye = LinearEyeDepth(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_PointClamp, suv, 0).r, _ZBufferParams);
+                        if (cs.w > sceneEye && cs.w < sceneEye + stepLen * (2.0 + k * 0.3))
+                        {
+                            float2 edge = saturate(min(suv, 1 - suv) * 10.0);
+                            hit = edge.x * edge.y * saturate(1.0 - k / 28.0) * saturate(Rw.y * 4.0 + 0.6);
+                            huv = suv;
+                            break;
+                        }
+                    }
+                    if (hit > 0) skyRefl = lerp(skyRefl, SampleSceneColor(huv), hit);
+                }
+                #endif
                 float NdotV = saturate(dot(n, V));
                 float F = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
                 F *= lerp(1.0, 0.75, _FN_Weather.y);

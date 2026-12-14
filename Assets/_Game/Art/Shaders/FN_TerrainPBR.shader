@@ -33,6 +33,8 @@ Shader "FromNothing/TerrainPBR"
         _DryTint ("Dry Grass Tint", Color) = (1.08, 1.0, 0.78, 1)
         _Saturation ("Saturation", Range(0,2)) = 1.05
         _FarClipRadius ("Far terrain: hide within (m)", Float) = 0
+        [NoScaleOffset] _ForestDisp ("Forest floor height (POM experiment)", 2D) = "gray" {}
+        _PomScale ("POM depth (m)", Range(0, 0.1)) = 0.035
     }
 
     HLSLINCLUDE
@@ -44,6 +46,7 @@ Shader "FromNothing/TerrainPBR"
         half _NormalStrength, _BlendSharpness, _MacroScale, _MacroStrength, _Saturation;
         half4 _DryTint;
         float _FarClipRadius;
+        float _PomScale;
     CBUFFER_END
     ENDHLSL
 
@@ -72,9 +75,10 @@ Shader "FromNothing/TerrainPBR"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "FN_Atmosphere.hlsl"
             #include "FN_GroundCover.hlsl"
+            #pragma multi_compile_fragment _ FN_TERRAIN_POM
 
             TEXTURE2D(_GrassAlbedo); TEXTURE2D(_GrassNormal); TEXTURE2D(_GrassARM);
-            TEXTURE2D(_ForestAlbedo); TEXTURE2D(_ForestNormal); TEXTURE2D(_ForestARM);
+            TEXTURE2D(_ForestAlbedo); TEXTURE2D(_ForestNormal); TEXTURE2D(_ForestARM); TEXTURE2D(_ForestDisp);
             TEXTURE2D(_SandAlbedo); TEXTURE2D(_SandNormal); TEXTURE2D(_SandARM);
             TEXTURE2D(_WetAlbedo); TEXTURE2D(_WetNormal); TEXTURE2D(_WetARM);
             TEXTURE2D(_RockAlbedo); TEXTURE2D(_RockNormal); TEXTURE2D(_RockARM);
@@ -174,7 +178,31 @@ Shader "FromNothing/TerrainPBR"
                         L[0].nxy = lerp(L[0].nxy, soil.nxy, k);
                     }
                 }
-                [branch] if (w[1] > 0.004) L[1] = LAYER(Forest, xz / _Tiling0.y);
+                [branch] if (w[1] > 0.004)
+                {
+                    float2 fuv = xz / _Tiling0.y;
+                    #if defined(FN_TERRAIN_POM)
+                    // Parallax occlusion mapping experiment (forest floor only, < 12 m): march the height map along the
+                    // view direction in the top projection (tangent = +X, bitangent = +Z). Visual depth only.
+                    float pomDist = length(ws - _WorldSpaceCameraPos.xyz);
+                    [branch] if (pomDist < 12.0)
+                    {
+                        float3 Vw = normalize(_WorldSpaceCameraPos.xyz - ws);
+                        float2 dirUV = -Vw.xz / max(Vw.y, 0.25) * (_PomScale / _Tiling0.y) * saturate(1.0 - pomDist / 12.0);
+                        const int PSTEPS = 12;
+                        float layer = 1.0 / PSTEPS, depth = 0.0;
+                        float2 cur = fuv;
+                        float hgt = 1.0 - SAMPLE_TEXTURE2D_LOD(_ForestDisp, sampler_GrassAlbedo, cur, 0).r;
+                        [loop] for (int pi = 0; pi < PSTEPS && depth < hgt; pi++)
+                        {
+                            cur += dirUV * layer; depth += layer;
+                            hgt = 1.0 - SAMPLE_TEXTURE2D_LOD(_ForestDisp, sampler_GrassAlbedo, cur, 0).r;
+                        }
+                        fuv = cur;
+                    }
+                    #endif
+                    L[1] = LAYER(Forest, fuv);
+                }
                 [branch] if (w[2] > 0.004) L[2] = LAYER(Sand, xz / _Tiling0.z);
                 [branch] if (w[3] > 0.004) L[3] = LAYER(Wet, xz / _Tiling0.w);
                 [branch] if (w[5] > 0.004) L[5] = LAYER(Mud, xz / _Tiling1.y);
@@ -239,6 +267,13 @@ Shader "FromNothing/TerrainPBR"
                 half wet = _FN_Weather.w * (1 - rockF * 0.5) * saturate(nGeo.y * 1.5);
                 albedo *= lerp(1.0h, 0.62h, wet);
                 arm.g = lerp(arm.g, arm.g * 0.45h, wet);
+                // Puddles: during/after rain, flat soft ground collects water in low-frequency patches (cosmetic:
+                // geometry and gameplay unchanged). Dark, mirror-smooth, normal detail flattened.
+                half puddle = _FN_Weather.w * smoothstep(0.985, 0.998, nGeo.y) * (1 - rockF)
+                            * smoothstep(0.62, 0.72, VNoise(xz / 5.5 + 3.3) * 0.75 + VNoise(xz / 1.7) * 0.25);
+                albedo = lerp(albedo, albedo * 0.35h + half3(0.01, 0.012, 0.012), puddle);
+                arm.g = lerp(arm.g, 0.04h, puddle);
+                nxy *= 1 - puddle;
                 half lum = dot(albedo, half3(0.299, 0.587, 0.114));
                 albedo = max(0, lerp(lum.xxx, albedo, _Saturation));
 

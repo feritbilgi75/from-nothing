@@ -32,6 +32,16 @@ Shader "FromNothing/Grass"
         float _CoverFade;
     CBUFFER_END
     float4 _FN_GlobalWind;
+    TEXTURE2D(_FN_MoistureMap); SAMPLER(sampler_FN_MoistureMap);
+    float4 _FN_MoistureParams; // x: 1/(texel*size), y: half-texel offset, z: 1 when the map is valid
+
+    // Biome-weighted soil moisture from the world map (WorldStreamer far-terrain pass); 0.5 before it exists.
+    float GrassMoisture(float3 origin)
+    {
+        if (_FN_MoistureParams.z < 0.5) return _TileMoist;
+        float2 uv = origin.xz * _FN_MoistureParams.x + _FN_MoistureParams.y;
+        return SAMPLE_TEXTURE2D_LOD(_FN_MoistureMap, sampler_FN_MoistureMap, uv, 0).r;
+    }
 
     float GHash(float2 p) { float3 p3 = frac(float3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return frac((p3.x + p3.y) * p3.z); }
     float GNoise(float2 p)
@@ -106,7 +116,7 @@ Shader "FromNothing/Grass"
                 o.uv = v.uv;
                 // Colour: moisture of the tile (biome-driven, from the generator) + world-scale patches + blade bias.
                 float patch = GNoise(origin.xz / 31.0 + 7.7) * 0.6 + GNoise(origin.xz / 9.0 + 2.3) * 0.4;
-                float wet = saturate(_TileMoist * 1.1 + (patch - 0.5) * 0.5);
+                float wet = saturate(GrassMoisture(origin) * 1.1 + (patch - 0.5) * 0.5);
                 float dry = saturate(_Dryness + (1.0 - wet) * 0.55 + (v.color.b - 0.5) * 0.45 - 0.15);
                 half3 green = lerp(_DarkGreen.rgb, _MutedGreen.rgb, saturate(v.color.g * 1.3));
                 green = lerp(green, _YellowGreen.rgb, saturate((1.0 - wet) * 0.8 + (patch - 0.5) * 0.6));
@@ -138,7 +148,7 @@ Shader "FromNothing/Grass"
                 half3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half ndl = saturate(dot(n, main.direction)) * 0.85h + 0.15h * saturate(dot(n, main.direction) * 0.5h + 0.5h);
                 half3 direct = main.color * main.shadowAttenuation * ndl * ao.directAmbientOcclusion;
-                half3 ambient = SampleSH(n) * ao.indirectAmbientOcclusion;
+                half3 ambient = (SampleSH(n) + SampleSH(-n) * 0.3) * ao.indirectAmbientOcclusion; // sky light through thin blades
                 half back = pow(saturate(dot(V, -main.direction)), 5.0h) * 0.7h + saturate(dot(-n, main.direction)) * 0.2h;
                 half3 trans = main.color * main.shadowAttenuation * back * _Translucency * h * albedo * 2.0;
                 half3 H = normalize(main.direction + V);

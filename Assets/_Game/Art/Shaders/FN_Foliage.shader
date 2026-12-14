@@ -125,13 +125,13 @@ Shader "FromNothing/Foliage"
                 inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 inputData.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
                 inputData.fogCoord = i.fogFactor;
-                inputData.bakedGI = SampleSH(n);
+                inputData.bakedGI = SampleSH(n) + SampleSH(-n) * 0.35 * _Translucency; // skylight through thin leaves: shaded canopy keeps colour
                 inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 inputData.shadowMask = half4(1, 1, 1, 1);
 
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo;
-                s.smoothness = _Smoothness;
+                s.smoothness = lerp(_Smoothness, 0.55, _FN_Weather.w * 0.6); // wet leaves: glossier
                 s.occlusion = lerp(0.6h, 1.0h, i.color.g);
                 s.alpha = 1;
                 s.normalTS = half3(0, 0, 1);

@@ -59,3 +59,6 @@ No new third-party assets. Sky, water, atmosphere, sun shafts and weather are or
 
 ## Environmental Fidelity 3.0 (2026-12-14)
 No new third-party assets. Blade grass, pebbles and twigs are generated in code; trees remain procedural with the existing CC0 Poly Haven textures. No realistic animal replacement with a compatible licence was found (ASSET_REPLACEMENT_TRACKER.md).
+
+## Maximum Fidelity 5.0 (2026-12-14)
+11 CC0 Poly Haven photogrammetry models and 2 CC0 displacement maps — see PHOTOGRAMMETRY_ASSET_TRACKER.md for ids, authors, URLs and polycounts (`Assets/ThirdParty/PolyHaven/polyhaven_models.json`).

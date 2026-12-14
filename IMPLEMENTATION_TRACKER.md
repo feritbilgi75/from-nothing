@@ -118,3 +118,14 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Multiplayer host/client regression | Verified | TEST_REPORT.md |
 | Old save loading | Verified | TEST_REPORT.md |
 | SSGI / SSR / volumetrics / HDRP | Not started | EXPERIMENTAL_RENDERING_REPORT.md |
+
+## Update 2026-12-14 — Maximum Fidelity 5.0 (MAXIMUM_FIDELITY_5.md, branch feature/max-fidelity-5)
+| Item | Status | Evidence |
+|---|---|---|
+| SetPass fix | Verified | SETPASS_OPTIMIZATION_REPORT.md |
+| Photogrammetry pipeline + placement | Verified | PHOTOGRAMMETRY_ASSET_TRACKER.md |
+| Volumetric light / SSGI / water SSR / volumetric clouds / POM | Implemented, measured | per-feature sweep (mf5_final) |
+| Puddles + wetness on foliage/rock/buildings | Implemented | rain captures |
+| HDRP experiment | Performed (partial) | HDRP_COMPARISON_REPORT.md |
+| Standalone, multiplayer, saves, EditMode 62/62 | Verified | TEST_REPORT.md |
+| GTAO, contact shadows, impostors, TAA tuning | Not started | KNOWN_ISSUES.md |

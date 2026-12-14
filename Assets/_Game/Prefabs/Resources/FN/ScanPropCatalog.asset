@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3a4f0d6ff1947798ce21179f08c6e4, type: 3}
+  m_Name: ScanPropCatalog
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.ScanPropCatalog
+  Entries:
+  - Id: rock_moss_set_01_rock01
+    Prefab: {fileID: 7125910627093098655, guid: 35f0cbeb888424655a875d206b5194a4, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.6844019
+  - Id: rock_moss_set_01_rock02
+    Prefab: {fileID: 9009099905462138089, guid: 26e0a0ab570ce4375a432249acf1291d, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.63186
+  - Id: rock_moss_set_01_rock03
+    Prefab: {fileID: 6233881264896770853, guid: 2c7f2f816ef0844d9be703cdced1f224, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.0542912
+  - Id: rock_moss_set_01_rock04
+    Prefab: {fileID: 168419934117210901, guid: e7855b8c327584d64a99ae6ff138fe44, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.0638146
+  - Id: rock_moss_set_01_rock05
+    Prefab: {fileID: 8258139168075291891, guid: dd5ec2aae3c6a4245b2f731d6ca6c204, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.4993316
+  - Id: rock_moss_set_01_rock06
+    Prefab: {fileID: 3505098298903286827, guid: c03994ea4fbc944908530a1b16b589b3, type: 3}
+    Category: 0
+    MinScale: 0.45
+    MaxScale: 0.8
+    Sink: 0.3
+    Radius: 1.3786514
+  - Id: rock_moss_set_02_rock07
+    Prefab: {fileID: 20776861569595456, guid: f36b7421640494380ae2d20bbeae4f3f, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 0.8465042
+  - Id: rock_moss_set_02_rock08
+    Prefab: {fileID: 215937686758090962, guid: 46117c4ca4ffb44e6b06d9efec45d381, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 0.6031657
+  - Id: rock_moss_set_02_rock09
+    Prefab: {fileID: 5625110628912668808, guid: 269a1c8c0dc7349399f1d619904b1b4f, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 0.81446415
+  - Id: rock_moss_set_02_rock10
+    Prefab: {fileID: 5343192176770432926, guid: 7a464e55237e5468f9981afb38600091, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 1.1014618
+  - Id: rock_moss_set_02_rock11
+    Prefab: {fileID: 9189185843227070983, guid: 8bcbdd503933140fb8e8a45357c39836, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 0.97684914
+  - Id: rock_moss_set_02_rock12
+    Prefab: {fileID: 4542156739485186335, guid: 082a083464d914b43b67066735570b12, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 0.78977627
+  - Id: rock_moss_set_02_rock13
+    Prefab: {fileID: 5219856786815360744, guid: 869782b452ff843adbd749a289443efb, type: 3}
+    Category: 0
+    MinScale: 0.5
+    MaxScale: 0.9
+    Sink: 0.25
+    Radius: 1.0457146
+  - Id: boulder_01
+    Prefab: {fileID: 5851421613243043055, guid: 5bd7cd37459b24c61867f16af1da32ff, type: 3}
+    Category: 1
+    MinScale: 0.8
+    MaxScale: 1.5
+    Sink: 0.2
+    Radius: 0.91516757
+  - Id: rock_07
+    Prefab: {fileID: 7715699520746554096, guid: 0f152c70d2c384843b3a0211c7118a77, type: 3}
+    Category: 2
+    MinScale: 0.8
+    MaxScale: 2.2
+    Sink: 0.2
+    Radius: 0.16013856
+  - Id: rock_09
+    Prefab: {fileID: 958500461066124001, guid: 093245af64bdd40eda03ae80dfe548cc, type: 3}
+    Category: 3
+    MinScale: 0.9
+    MaxScale: 2.5
+    Sink: 0.15
+    Radius: 0.07231228
+  - Id: stone_01
+    Prefab: {fileID: 8346936175900373525, guid: c764b54ad67ad483d82c9c73c2e7aebf, type: 3}
+    Category: 3
+    MinScale: 0.9
+    MaxScale: 2.5
+    Sink: 0.2
+    Radius: 0.07343237
+  - Id: tree_stump_01
+    Prefab: {fileID: 3100903393565622004, guid: 6c83122a97bfa41d081da807316e15b2, type: 3}
+    Category: 4
+    MinScale: 0.7
+    MaxScale: 1
+    Sink: 0.12
+    Radius: 0.7951576
+  - Id: tree_stump_02
+    Prefab: {fileID: 4466123092098390115, guid: 8772f630a62bd4199a45ced146184be6, type: 3}
+    Category: 4
+    MinScale: 0.7
+    MaxScale: 1
+    Sink: 0.12
+    Radius: 0.7608488
+  - Id: dead_tree_trunk
+    Prefab: {fileID: 331539573345718171, guid: 4f14e102dc11347d8a4015e425f09f67, type: 3}
+    Category: 5
+    MinScale: 0.9
+    MaxScale: 1.3
+    Sink: 0.25
+    Radius: 1.5255075
+  - Id: dry_branches_medium_01_a
+    Prefab: {fileID: 4917605161548534967, guid: 1b8cc169c171944f294c7f0ceee8b5cb, type: 3}
+    Category: 6
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.05
+    Radius: 0.6495767
+  - Id: dry_branches_medium_01_b
+    Prefab: {fileID: 7482275229320813520, guid: 5ed370e4bd8994f528590d208e10c3cb, type: 3}
+    Category: 6
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.05
+    Radius: 0.5192522
+  - Id: dry_branches_medium_01_c
+    Prefab: {fileID: 693605817579791939, guid: dd7fb6143dbcf4277a0842284a749634, type: 3}
+    Category: 6
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.05
+    Radius: 0.38856313
+  - Id: root_cluster_01
+    Prefab: {fileID: 7570215246074343824, guid: 78408e2f6035f45f8bcdcee27f322729, type: 3}
+    Category: 7
+    MinScale: 0.5
+    MaxScale: 0.75
+    Sink: 0.35
+    Radius: 2.0613542

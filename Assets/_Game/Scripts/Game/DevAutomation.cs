@@ -58,6 +58,7 @@ namespace FromNothing.Game
             var times = Arg("-fnBench", 4).Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
             VisualBenchmark.Extended = !Environment.GetCommandLineArgs().Contains("-fnBasic");
             VisualBenchmark.Motion = false;
+            VisualBenchmark.Sweep = Environment.GetCommandLineArgs().Contains("-fnSweep");
             var b = VisualBenchmark.Run(seed, dir, label, times, Screen.width, Screen.height);
             while (!b.Done) yield return null;
         }

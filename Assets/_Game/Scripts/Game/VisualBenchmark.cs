@@ -27,6 +27,62 @@ namespace FromNothing.Game
         public bool Done { get; private set; }
         /// <summary>Adds close-range grass, held tool/food and a built settlement (with suppression test).</summary>
         public static bool Extended = true;
+        /// <summary>Per-feature sweep: each experimental rendering feature toggled alone at a few views.</summary>
+        public static bool Sweep = false;
+
+        private IEnumerator FeatureSweep(GameContext ctx, PlayerController pl, List<View> views)
+        {
+            var basis = GraphicsQuality.Current;
+            var preset = GraphicsQuality.Preset;
+            if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(false);
+            var feats = new (string name, System.Func<GraphicsQuality.Profile, GraphicsQuality.Profile> f)[]
+            {
+                ("base", p => { p.VolumetricLight = p.Ssgi = p.WaterSsr = p.VolumetricClouds = p.Pom = false; return p; }),
+                ("vollight", p => { p.VolumetricLight = true; return p; }),
+                ("ssgi", p => { p.Ssgi = true; return p; }),
+                ("ssr", p => { p.WaterSsr = true; return p; }),
+                ("vclouds", p => { p.VolumetricClouds = true; return p; }),
+                ("pom", p => { p.Pom = true; return p; }),
+                ("ao_off", p => { p.Ssao = false; return p; }),
+                ("shafts_off", p => { p.SunShafts = false; return p; }),
+                ("rain", p => p), // weather response: wetness, puddles, rain particles, fog (handled below)
+            };
+            _log.AppendLine();
+            _log.AppendLine("## Feature sweep (each feature alone over 'base' = all MF5 experiments off)");
+            _log.AppendLine("| view | feature | avg ms | median ms | p95 ms | p99 ms | setpass |");
+            _log.AppendLine("|---|---|---|---|---|---|---|");
+            foreach (var v in views)
+            {
+                if (v.Name != "forest" && v.Name != "coast" && v.Name != "meadow" && v.Name != "elevated") continue;
+                pl.Motor.Teleport(v.Position); pl.SetLook(v.Yaw, v.Pitch);
+                yield return new WaitForSecondsRealtime(4f);
+                var basisOff = feats[0].f(basis);
+                // Freeze the player so every feature is captured from the identical transform (no sliding on slopes).
+                var frozenPos = pl.transform.position;
+                foreach (var (name, f) in feats)
+                {
+                    pl.transform.position = frozenPos;
+                    GraphicsQuality.Apply(preset, f(basisOff), false);
+                    EnvironmentController.WeatherOverride = name == "rain"
+                        ? new WeatherState { CloudCover = 0.95f, Overcast = 1f, Rain = 0.85f, Fog = 0.5f, Wetness = 1f }
+                        : new WeatherState { CloudCover = 0.3f };
+                    pl.SetLook(v.Yaw, v.Pitch);
+                    yield return new WaitForSecondsRealtime(1.2f);
+                    var perf = new List<float>();
+                    using var sp = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+                    long sps = 0; int frames = Application.isEditor ? 90 : 240;
+                    for (int k = 0; k < frames; k++) { pl.transform.position = frozenPos; yield return null; perf.Add(Time.unscaledDeltaTime * 1000f); sps += sp.LastValue; }
+                    pl.transform.position = frozenPos;
+                    perf.Sort();
+                    float avg = 0; foreach (var x in perf) avg += x; avg /= perf.Count;
+                    _log.AppendLine($"| {v.Name} | {name} | {avg:F2} | {perf[perf.Count / 2]:F2} | {perf[(int)(perf.Count * 0.95f)]:F2} | {perf[Mathf.Min(perf.Count - 1, (int)(perf.Count * 0.99f))]:F2} | {sps / frames} |");
+                    Capture(pl.Camera, Path.Combine(_outDir, $"{_label}_s{_seed}_{v.Name}_{name}.jpg"));
+                }
+            }
+            EnvironmentController.WeatherOverride = new WeatherState { CloudCover = 0.3f };
+            GraphicsQuality.Apply(preset, basis, false);
+        }
+
         /// <summary>Records SMAA vs TAA frame sequences of a strafing camera at the forest view.</summary>
         public static bool Motion = false;
 
@@ -164,6 +220,14 @@ namespace FromNothing.Game
             if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(false);
             if (Extended)
             {
+                var forestV = views.Find(x => x.Name == "forest");
+                if (forestV.Name != null)
+                    views.Add(new View { Name = "forest_floor", Position = forestV.Position, Yaw = forestV.Yaw + 90f, Pitch = 16f });
+                if (forestV.Name != null)
+                {
+                    views.Add(new View { Name = "scan_near", Position = forestV.Position, Yaw = 0, Pitch = 8f });
+                    views.Add(new View { Name = "scan_far", Position = forestV.Position, Yaw = 0, Pitch = 4f });
+                }
                 var meadow = views.Find(x => x.Name == "meadow");
                 if (meadow.Name != null)
                 {
@@ -175,6 +239,7 @@ namespace FromNothing.Game
                     yield return BuildSettlement(ctx, pl, meadow, views);
                 }
             }
+            _log.AppendLine($"Scan props in loaded chunks: {ctx.Streamer.ScanPropCount}");
             foreach (var v in views)
             {
                 bool held = v.Name == "held_tool" || v.Name == "held_food";
@@ -193,6 +258,7 @@ namespace FromNothing.Game
                     pl.SetLook(v.Yaw, v.Pitch);
                     yield return new WaitForSecondsRealtime(1.5f);
                     if (v.Name == "animal") AimAtNearestAnimal(pl, v.Position);
+                    else if (v.Name.StartsWith("scan_")) { yield return FrameScanProp(pl, v.Position, v.Name == "scan_near" ? 4.5f : 14f); }
                     else pl.SetLook(v.Yaw, v.Pitch);
                     yield return null;
                     var perf = new List<float>();
@@ -227,6 +293,7 @@ namespace FromNothing.Game
                 }
             }
             if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(true);
+            if (Sweep) yield return FeatureSweep(ctx, pl, views);
             if (Motion)
             {
                 var meadow = views.Find(x => x.Name == "forest");
@@ -247,6 +314,30 @@ namespace FromNothing.Game
             // Leave Play Mode as soon as the run is written: scripts must never be edited while Play is running.
             if (StopPlayWhenDone) UnityEditor.EditorApplication.isPlaying = false;
 #endif
+        }
+
+        /// <summary>Teleports next to the nearest large photogrammetry prop (moss rock, boulder, stump, trunk, roots)
+        /// and frames it, so scan integration is visible in a reproducible capture.</summary>
+        private IEnumerator FrameScanProp(PlayerController pl, Vector3 from, float dist)
+        {
+            Transform best = null; float bd = float.MaxValue;
+            foreach (var lg in FindObjectsByType<LODGroup>(FindObjectsInactive.Exclude))
+            {
+                var n = lg.name;
+                if (!n.StartsWith("Scan_rock_moss") && !n.StartsWith("Scan_boulder") && !n.StartsWith("Scan_tree_stump") && !n.StartsWith("Scan_dead_tree") && !n.StartsWith("Scan_root")) continue;
+                float d = (lg.transform.position - from).sqrMagnitude;
+                if (d < bd) { bd = d; best = lg.transform; }
+            }
+            if (best == null) { _log.AppendLine("scan view: no large scan prop loaded"); yield break; }
+            var gen = GameContext.Current.Generator;
+            var p = best.position + new Vector3(dist * 0.8f, 0, dist * 0.6f);
+            p.y = gen.SurfaceHeight(p.x, p.z) + 0.15f;
+            pl.Motor.Teleport(p);
+            yield return new WaitForSecondsRealtime(2f);
+            var dir = best.position + Vector3.up * 0.6f - pl.Camera.transform.position;
+            pl.SetLook(Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg, -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg);
+            _log.AppendLine($"scan view {dist} m: {best.name} at {best.position}");
+            yield return null;
         }
 
         private static void AimAtNearestAnimal(PlayerController pl, Vector3 from)

@@ -1,0 +1,11 @@
+Unity 6000.4.9f1, graphics Metal / Apple M2 Pro, compute=True, raytracing=False
+HDRP asset active: True
+HDRP/Lit found: True
+trees placed: 994, terrain meshes: 9
+variant base: 17.14 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+variant volfog: 15.40 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+variant clouds: 15.24 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+variant ssgi: 29.69 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+variant ssr: 14.02 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+variant all: 36.16 ms per Camera.Render (batchmode, includes CPU submit; GPU-synchronised once at the end)
+done

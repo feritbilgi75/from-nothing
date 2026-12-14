@@ -34,3 +34,15 @@
 | Existing saves | `20261211-013922-12345` (v2, 10 structures) and `20261212-104821-777` (v2, 48 structures) load OK with all structures and their generator version | `DevAutomation -fnLoad`; save folder backed up and restored byte-identical (`diff -rq`) |
 | Graphics preset persistence | Not tested automatically (settings stored via existing `GameSettings` JSON in PlayerPrefs) | — |
 | LOD transitions / animal behaviour / day-night / weather | Not re-tested specifically in this pass beyond the benchmark captures (noon and sunset) | — |
+
+## Maximum Fidelity 5.0 regression (2026-12-14)
+| Test | Result |
+|---|---|
+| EditMode suite | 62/62 pass |
+| Shader compilation | all FromNothing shaders 0 errors (one URP-internal division warning in VolumetricLight from Shadows.hlsl) |
+| Standalone MF5 build | builds and runs the benchmark (Docs/Benchmarks/mf5_final) |
+| Grass suppression with real structures | 0 grass in 13 footprints; regrows after removal (standalone) |
+| Multiplayer host/client (two MF5 standalone instances) | identical seed, terrain hash 99C6748734A3CBE7, feature-id hash 573C701482E075BF (959), 5 structures, weather, client grass-in-footprint 0 |
+| Old saves | 20261211-013922-12345 (10 structures) and 20261212-104821-777 (48 structures) load; save folder restored byte-identical |
+| Scan placement determinism | same seed gives the same props (deterministic hash); not covered by an automated test yet |
+| Graphics preference persistence | not automated |

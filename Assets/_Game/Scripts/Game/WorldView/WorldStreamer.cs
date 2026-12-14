@@ -39,6 +39,8 @@ namespace FromNothing.Game
             public Mesh FarMesh;
             /// <summary>Per-draw properties (tile moisture for the grass palette); null = shared cover props.</summary>
             public MaterialPropertyBlock Props;
+            /// <summary>Blade grass: drawn with object motion vectors (wind deformation).</summary>
+            public bool Grass;
             public Bounds Bounds;
         }
 
@@ -54,6 +56,8 @@ namespace FromNothing.Game
             public int NextFeature;
             public readonly List<FeatureView> Views = new List<FeatureView>();
             public readonly List<DecorBatch> Decor = new List<DecorBatch>();
+            /// <summary>Cosmetic photogrammetry props (ScanPropCatalog) for this chunk.</summary>
+            public readonly List<GameObject> Scans = new List<GameObject>();
             public Bounds Bounds;
         }
 
@@ -92,7 +96,10 @@ namespace FromNothing.Game
         // ------------------------------------------------------------------ far terrain (whole-world vista)
 
         private const float FarStep = 32f;
-        private Task<(Vector3[] v, Vector3[] n, Color32[] c, Vector4[] w0, Vector4[] w1, int[] t)> _farJob;
+        private Task<(Vector3[] v, Vector3[] n, Color32[] c, Vector4[] w0, Vector4[] w1, int[] t, float[] moist)> _farJob;
+        private Texture2D _moistureMap;
+        private static readonly int MoistureMapId = Shader.PropertyToID("_FN_MoistureMap");
+        private static readonly int MoistureParamsId = Shader.PropertyToID("_FN_MoistureParams");
         private Mesh _farMesh;
         private Material _farMaterial;
 
@@ -108,11 +115,15 @@ namespace FromNothing.Game
                 var v = new Vector3[n * n]; var nn = new Vector3[n * n]; var c = new Color32[n * n];
                 var w0 = new Vector4[n * n]; var w1 = new Vector4[n * n];
                 var h = new float[n * n];
+                var moistMap = new float[n * n];
                 for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++)
                 {
                     var s = gen.Sample(i * FarStep, j * FarStep);
                     int k = j * n + i;
+                    // Biome-weighted soil moisture for the grass palette (one world texture instead of per-tile
+                    // property blocks, which fragmented batches and doubled SetPass calls in MF4).
+                    moistMap[k] = Mathf.Clamp01(s.Moisture * (s.Biome == Biome.Riverbank || s.Biome == Biome.Wetland ? 1.3f : s.Biome == Biome.Highland ? 0.7f : 1f) * (0.85f + s.Forest * 0.3f));
                     h[k] = Mathf.Max(s.Height, -40f) - 1.5f;
                     v[k] = new Vector3(i * FarStep, h[k], j * FarStep);
                     byte tint = (byte)(255 - s.Forest * 120f);
@@ -158,7 +169,7 @@ namespace FromNothing.Game
                     int a = j * n + i;
                     t[q++] = a; t[q++] = a + n; t[q++] = a + n + 1; t[q++] = a; t[q++] = a + n + 1; t[q++] = a + 1;
                 }
-                return (v, nn, c, w0, w1, t);
+                return (v, nn, c, w0, w1, t, moistMap);
             });
         }
 
@@ -168,6 +179,13 @@ namespace FromNothing.Game
             var job = _farJob; _farJob = null;
             if (job.IsFaulted) { Debug.LogException(job.Exception); return; }
             var r = job.Result;
+            int mn = Mathf.RoundToInt(Mathf.Sqrt(r.moist.Length));
+            _moistureMap = new Texture2D(mn, mn, TextureFormat.RFloat, false, true) { name = "FN_MoistureMap", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            _moistureMap.SetPixelData(r.moist, 0);
+            _moistureMap.Apply(false, true);
+            Shader.SetGlobalTexture(MoistureMapId, _moistureMap);
+            // uv = worldXZ * x + y  (texel centres at multiples of FarStep)
+            Shader.SetGlobalVector(MoistureParamsId, new Vector4(1f / (FarStep * mn), 0.5f / mn, 1f, 0f));
             _farMesh = new Mesh { name = "FarTerrain", indexFormat = IndexFormat.UInt32 };
             _farMesh.SetVertices(r.v); _farMesh.SetNormals(r.n); _farMesh.SetColors(r.c);
             _farMesh.SetUVs(0, r.w0); _farMesh.SetUVs(1, r.w1);
@@ -207,6 +225,7 @@ namespace FromNothing.Game
             if (_poolRoot != null) Destroy(_poolRoot.gameObject);
             _farJob = null;
             if (_farMesh != null) { Destroy(_farMesh); _farMesh = null; }
+            if (_moistureMap != null) { Destroy(_moistureMap); _moistureMap = null; Shader.SetGlobalVector(MoistureParamsId, Vector4.zero); }
             if (_farMaterial != null) { Destroy(_farMaterial); _farMaterial = null; }
             _gen = null;
             _ctx = null;
@@ -589,6 +608,8 @@ namespace FromNothing.Game
                 v.Decor.Add(batch);
             }
             BuildGroundCover(v, blocked);
+            DestroyScans(v);
+            SpawnScanProps(v, blocked);
         }
 
         // ------------------------------------------------------------------ dense near-field ground cover (cosmetic)
@@ -680,7 +701,6 @@ namespace FromNothing.Game
             {
                 foreach (var l in lists) l.Clear();
                 pebbles.Clear(); twigs.Clear(); flowers.Clear();
-                float moistSum = 0f; int moistN = 0;
                 float minY = float.MaxValue, maxY = float.MinValue;
                 for (int j = 0; j < per; j++)
                 for (int i = 0; i < per; i++)
@@ -710,7 +730,6 @@ namespace FromNothing.Game
                     var biome = d.Biomes[near];
                     float forest = d.Forest != null ? d.Forest[near] : 0f;
                     float moist = d.Moisture != null ? d.Moisture[near] : 0.5f;
-                    moistSum += moist * (biome == Biome.Riverbank || biome == Biome.Wetland ? 1.3f : biome == Biome.Highland ? 0.7f : 1f) * (0.85f + forest * 0.3f); moistN++;
                     float wx = d.Origin.x + lx, wz = d.Origin.z + lz;
                     if (blocked != null && blocked.Contains(CellKey(Mathf.FloorToInt(wx), Mathf.FloorToInt(wz)))) continue;
                     float cover = GroundCoverField.Cover(wx, wz);
@@ -765,14 +784,11 @@ namespace FromNothing.Game
                 if (minY > maxY) continue;
                 var tb = new Bounds(new Vector3(d.Origin.x + (tx + 0.5f) * tileSize, (minY + maxY) * 0.5f + 0.5f, d.Origin.z + (ty + 0.5f) * tileSize),
                                     new Vector3(tileSize + 2f, maxY - minY + 3f, tileSize + 2f));
-                var props = new MaterialPropertyBlock();
-                props.SetFloat("_TileMoist", moistN > 0 ? Mathf.Clamp01(moistSum / moistN) : 0.5f);
-                props.SetFloat("_CoverFade", GraphicsQuality.Current.GroundCoverDistance);
                 for (int k = 0; k < lists.Length; k++)
                 {
                     if (lists[k].Count == 0) continue;
                     var batch = new DecorBatch { Mesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, false), FarMesh = GroundCoverMeshes.Get((GroundCoverMeshes.Kind)k, true),
-                                                 Materials = new[] { GrassMaterial }, Near = true, Bounds = tb, Props = props };
+                                                 Materials = new[] { GrassMaterial }, Near = true, Bounds = tb, Grass = true };
                     AddArrays(batch, lists[k]);
                     v.Decor.Add(batch);
                 }
@@ -849,7 +865,7 @@ namespace FromNothing.Game
             foreach (var v in _chunks.Values)
             foreach (var b in v.Decor)
             {
-                if (b.Props == null) continue;
+                if (!b.Grass) continue;
                 foreach (var arr in b.Arrays)
                 foreach (var m in arr)
                 {
@@ -859,6 +875,136 @@ namespace FromNothing.Game
             }
             return n;
         }
+
+        // ------------------------------------------------------------------ photogrammetry props (cosmetic)
+
+        private ScanPropCatalog _scanCatalog;
+        private bool _scanLoaded;
+        private Dictionary<ScanPropCatalog.Category, List<(ScanPropCatalog.Entry e, float height)>> _scanByCat;
+
+        private void DestroyScans(ChunkView v)
+        {
+            foreach (var go in v.Scans) if (go != null) Destroy(go);
+            v.Scans.Clear();
+        }
+
+        private bool LoadScans()
+        {
+            if (!_scanLoaded)
+            {
+                _scanLoaded = true;
+                _scanCatalog = Resources.Load<ScanPropCatalog>("FN/ScanPropCatalog");
+                if (_scanCatalog != null)
+                {
+                    _scanByCat = new Dictionary<ScanPropCatalog.Category, List<(ScanPropCatalog.Entry, float)>>();
+                    foreach (var e in _scanCatalog.Entries)
+                    {
+                        if (e?.Prefab == null) continue;
+                        float h = 0.3f;
+                        var r = e.Prefab.GetComponentInChildren<Renderer>();
+                        if (r != null) h = r.bounds.size.y;
+                        if (!_scanByCat.TryGetValue(e.Category, out var l)) _scanByCat[e.Category] = l = new List<(ScanPropCatalog.Entry, float)>();
+                        l.Add((e, h));
+                    }
+                }
+            }
+            return _scanCatalog != null && _scanByCat != null && _scanByCat.Count > 0;
+        }
+
+        /// <summary>Deterministic, ecology-driven placement of CC0 scan props: moss rocks, stumps, fallen trunks,
+        /// branches and roots in woodland; boulders and rock fragments on highland, rocky shores and open ground;
+        /// pebbles on beaches and banks. Keeps 2.5 m away from generated resources and trees (never on gameplay
+        /// positions) and out of building footprints. Large props get box colliders; nothing is networked or saved.</summary>
+        private void SpawnScanProps(ChunkView v, HashSet<long> blocked)
+        {
+            if (!GraphicsQuality.Current.ScanProps || !LoadScans()) return;
+            var d = v.Data;
+            int res = d.Resolution;
+            float cell = d.CellSize, size = res * cell;
+            var reserved = new HashSet<long>();
+            foreach (var f in d.Features)
+            {
+                if (f.IsDecor) continue; // grass/flower decor is not a gameplay position
+                int fx = Mathf.FloorToInt(f.Position.x / 2f), fz = Mathf.FloorToInt(f.Position.z / 2f);
+                for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) reserved.Add(CellKey(fx + dx, fz + dz));
+            }
+            const float step = 6f;
+            int n = Mathf.FloorToInt(size / step);
+            ulong seed = _gen.Settings.Seed;
+            var cats = new List<(ScanPropCatalog.Category c, float p)>(6);
+            for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++)
+            {
+                float lx = (i + 0.5f) * step, lz = (j + 0.5f) * step;
+                ulong h = FromNothing.Core.StableHash.Combine(seed, 0x5CA9EUL, (ulong)(long)Mathf.FloorToInt(d.Origin.x + lx), (ulong)(long)Mathf.FloorToInt(d.Origin.z + lz));
+                float u0 = (h & 0xFFFF) / 65535f, u1 = ((h >> 16) & 0xFFFF) / 65535f, u2 = ((h >> 32) & 0xFFFF) / 65535f, u3 = ((h >> 48) & 0xFFFF) / 65535f;
+                lx = Mathf.Clamp(lx + (u0 - 0.5f) * step * 0.9f, 0f, size - 0.01f);
+                lz = Mathf.Clamp(lz + (u1 - 0.5f) * step * 0.9f, 0f, size - 0.01f);
+                float fx = lx / cell, fz = lz / cell;
+                int ix = Mathf.Min(res - 1, (int)fx), iz = Mathf.Min(res - 1, (int)fz);
+                float ax = fx - ix, az = fz - iz;
+                int i00 = d.VertexIndex(ix, iz), i10 = d.VertexIndex(ix + 1, iz), i01 = d.VertexIndex(ix, iz + 1), i11 = d.VertexIndex(ix + 1, iz + 1);
+                float h00 = d.Heights[i00], h10 = d.Heights[i10], h01 = d.Heights[i01], h11 = d.Heights[i11];
+                float y = ax >= az ? h00 + (h10 - h00) * ax + (h11 - h10) * az : h00 + (h01 - h00) * az + (h11 - h01) * ax;
+                float slope = Mathf.Max(Mathf.Abs(h10 - h00), Mathf.Abs(h01 - h00), Mathf.Abs(h11 - h10)) / cell;
+                if (y < 0.15f) continue;
+                if (d.Water != null) { float wl = d.Water[i00]; if (!float.IsNaN(wl) && y < wl + 0.1f) continue; }
+                int near = ax < 0.5f ? (az < 0.5f ? i00 : i01) : (az < 0.5f ? i10 : i11);
+                var biome = d.Biomes[near];
+                float forest = d.Forest != null ? d.Forest[near] : 0f;
+                cats.Clear();
+                switch (biome)
+                {
+                    case Biome.Forest:
+                        if (forest > 0.4f)
+                        {
+                            cats.Add((ScanPropCatalog.Category.MossRock, 0.03f)); cats.Add((ScanPropCatalog.Category.Stump, 0.02f));
+                            cats.Add((ScanPropCatalog.Category.Log, 0.012f)); cats.Add((ScanPropCatalog.Category.Branches, 0.08f));
+                            cats.Add((ScanPropCatalog.Category.Roots, 0.01f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f));
+                        }
+                        else { cats.Add((ScanPropCatalog.Category.Branches, 0.03f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f)); }
+                        break;
+                    case Biome.Grassland:
+                        cats.Add((ScanPropCatalog.Category.Boulder, 0.006f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.04f)); break;
+                    case Biome.Highland: case Biome.Mountain:
+                        cats.Add((ScanPropCatalog.Category.Boulder, 0.03f)); cats.Add((ScanPropCatalog.Category.MossRock, 0.03f));
+                        cats.Add((ScanPropCatalog.Category.SmallRock, 0.07f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.07f)); break;
+                    case Biome.RockyShore:
+                        cats.Add((ScanPropCatalog.Category.Boulder, 0.05f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.08f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.1f)); break;
+                    case Biome.Beach:
+                        cats.Add((ScanPropCatalog.Category.Pebble, 0.05f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.015f)); cats.Add((ScanPropCatalog.Category.Log, 0.004f)); break;
+                    case Biome.Riverbank: case Biome.Wetland:
+                        cats.Add((ScanPropCatalog.Category.SmallRock, 0.05f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.08f)); cats.Add((ScanPropCatalog.Category.Log, 0.008f)); break;
+                }
+                float acc = 0f; ScanPropCatalog.Category? pick = null;
+                foreach (var (c, p) in cats) { acc += p; if (u2 < acc) { pick = c; break; } }
+                if (pick == null || !_scanByCat.TryGetValue(pick.Value, out var options)) continue;
+                var (entry, height) = options[(int)(h >> 40) % options.Count];
+                bool big = pick == ScanPropCatalog.Category.Boulder || pick == ScanPropCatalog.Category.MossRock || pick == ScanPropCatalog.Category.Log
+                           || pick == ScanPropCatalog.Category.Stump || pick == ScanPropCatalog.Category.Roots;
+                if (big && slope > 0.6f) continue;
+                float wx = d.Origin.x + lx, wz = d.Origin.z + lz;
+                float scale = Mathf.Lerp(entry.MinScale, entry.MaxScale, u3);
+                int r = Mathf.CeilToInt(entry.Radius * scale);
+                bool clash = false;
+                for (int dz = -r; dz <= r && !clash; dz++)
+                for (int dx = -r; dx <= r && !clash; dx++)
+                {
+                    int cx = Mathf.FloorToInt(wx) + dx, cz = Mathf.FloorToInt(wz) + dz;
+                    if (blocked != null && blocked.Contains(CellKey(cx, cz))) clash = true;
+                    if (big && reserved.Contains(CellKey(Mathf.FloorToInt(cx / 2f), Mathf.FloorToInt(cz / 2f)))) clash = true;
+                }
+                if (!big && reserved.Contains(CellKey(Mathf.FloorToInt(wx / 2f), Mathf.FloorToInt(wz / 2f)))) clash = true;
+                if (clash) continue;
+                float tilt = big ? 0f : 18f;
+                var rot = Quaternion.Euler((u0 - 0.5f) * tilt, u1 * 360f, (u3 - 0.5f) * tilt);
+                var go = Instantiate(entry.Prefab, new Vector3(wx, y - height * scale * entry.Sink, wz), rot, _root);
+                go.transform.localScale = Vector3.one * scale;
+                v.Scans.Add(go);
+            }
+        }
+
+        public int ScanPropCount { get { int n = 0; foreach (var v in _chunks.Values) n += v.Scans.Count; return n; } }
 
         public int NearCoverInstanceCount
         {
@@ -917,7 +1063,7 @@ namespace FromNothing.Game
                             worldBounds = b.Near ? b.Bounds : v.Bounds,
                             layer = gameObject.layer,
                             matProps = b.Props ?? (b.Near ? _coverProps : null),
-                            motionVectorMode = b.Props != null ? MotionVectorGenerationMode.Object : MotionVectorGenerationMode.Camera,
+                            motionVectorMode = b.Grass ? MotionVectorGenerationMode.Object : MotionVectorGenerationMode.Camera,
                         };
                         foreach (var arr in b.Arrays) Graphics.RenderMeshInstanced(rp, mesh, sub, arr);
                     }
@@ -937,6 +1083,7 @@ namespace FromNothing.Game
                 Destroy(v.Go);
             }
             if (v.Mesh != null) Destroy(v.Mesh);
+            DestroyScans(v);
         }
     }
 }

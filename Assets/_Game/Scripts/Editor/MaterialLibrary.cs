@@ -323,6 +323,8 @@ namespace FromNothing.EditorTools
             m.SetColor("_Tint7", new Color(0.85f, 0.95f, 0.92f));
             // Rendering overhaul: less straw-yellow on dry meadows, neutral saturation (lighting supplies contrast).
             m.SetColor("_DryTint", new Color(1.03f, 1.0f, 0.9f));
+            var disp = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/PolyHaven/Textures/forest_leaves_02/forest_leaves_02_disp_2k.png");
+            if (disp != null) m.SetTexture("_ForestDisp", disp); // POM experiment (FN_TERRAIN_POM)
             m.SetFloat("_Saturation", 0.95f);
             EditorUtility.SetDirty(m);
         }

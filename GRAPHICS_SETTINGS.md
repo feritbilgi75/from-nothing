@@ -39,3 +39,10 @@ Turning AO off overrides the preset.
 * Planar or screen-space reflections: not implemented; water reflects the analytic sky only (no terrain or buildings
   in reflections).
 * Dynamic resolution: not implemented (render scale is a fixed setting).
+
+## Maximum Fidelity 5.0 additions
+
+Menu (each: Preset / Off / On, saved in `GameSettings`): **Volumetric light**, **Water reflections (SSR)**, **Volumetric
+clouds (experimental)**, **Screen-space GI (experimental)**, **Ground parallax (experimental)**. Ultra+ turns on
+volumetric light, water SSR and parallax by default; nothing new is on in Low–Ultra. Photogrammetry props are on from
+Medium upward. Costs: PERFORMANCE_REPORT.md (MF5 sweep).

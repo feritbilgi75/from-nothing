@@ -1,0 +1,180 @@
+[
+  {
+    "id": "rock_moss_set_01",
+    "name": "Rock Moss Set 01",
+    "authors": {
+      "Kless Gyzen": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rock_moss_set_01",
+    "polycount": 63127,
+    "dimensions_mm": [
+      8004.603862762451,
+      6948.764801025391,
+      1768.319845199585
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "rock_moss_set_02",
+    "name": "Rock Moss Set 02",
+    "authors": {
+      "Kless Gyzen": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rock_moss_set_02",
+    "polycount": 57647,
+    "dimensions_mm": [
+      8278.153419494629,
+      3410.416603088379,
+      1368.368238210678
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "rock_07",
+    "name": "Rock 07",
+    "authors": {
+      "Jenelle van Heerden": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rock_07",
+    "polycount": 27830,
+    "dimensions_mm": [
+      169.10234838724136,
+      320.554181933403,
+      143.77418451476842
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "rock_09",
+    "name": "Rock 09",
+    "authors": {
+      "Jenelle van Heerden": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/rock_09",
+    "polycount": 23280,
+    "dimensions_mm": [
+      74.13503155112267,
+      144.81624960899353,
+      32.94885210925713
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "stone_01",
+    "name": "Stone 01",
+    "authors": {
+      "Dario Barresi": "Photography",
+      "Rico Cilliers": "photography, processing"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/stone_01",
+    "polycount": 71916,
+    "dimensions_mm": [
+      147.15217798948288,
+      89.41811323165894,
+      71.89157977700233
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "boulder_01",
+    "name": "Boulder 01",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/boulder_01",
+    "polycount": 123976,
+    "dimensions_mm": [
+      1272.6830840110779,
+      1830.7338953018188,
+      1003.8918256759644
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "tree_stump_01",
+    "name": "Tree Stump 01",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/tree_stump_01",
+    "polycount": 41046,
+    "dimensions_mm": [
+      1425.5504608154297,
+      1590.3143286705017,
+      572.6675391197205
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "tree_stump_02",
+    "name": "Tree Stump 02",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/tree_stump_02",
+    "polycount": 62345,
+    "dimensions_mm": [
+      1521.6976404190063,
+      1392.5331234931946,
+      522.0921486616135
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "dead_tree_trunk",
+    "name": "Dead Tree Trunk",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/dead_tree_trunk",
+    "polycount": 101802,
+    "dimensions_mm": [
+      3051.015019416809,
+      277.52751111984253,
+      290.43155536055565
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "dry_branches_medium_01",
+    "name": "Dry Branches Medium 01",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/dry_branches_medium_01",
+    "polycount": 16803,
+    "dimensions_mm": [
+      1059.486210346222,
+      1299.152910709381,
+      340.9853130578995
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "root_cluster_01",
+    "name": "Root Cluster 01",
+    "authors": {
+      "Jenelle van Heerden": "Photography",
+      "Rico Cilliers": "photography, processing"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/root_cluster_01",
+    "polycount": 225261,
+    "dimensions_mm": [
+      4122.708559036255,
+      2682.776689529419,
+      1509.2801377177238
+    ],
+    "resolution": "1k"
+  }
+]

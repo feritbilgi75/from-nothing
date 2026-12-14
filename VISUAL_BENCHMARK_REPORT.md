@@ -152,3 +152,10 @@ Before = EF3.0 (`fid_after`, commit f2b5bcd6), after = MF4 (`mf4_after`). Same s
 Mean 7.85 → 8.18 ms, but the MF4 mean includes one 458 ms editor stall in the seed-12345 meadow capture (avg 11.41 ms, median 5.36 ms); other pairs are within about ±1 ms. SetPass doubled (102 → 200) because grass tiles now carry their own property block (tile moisture); the standalone build shows no frame-time problem from it.
 
 Visual judgement (my own): the thick triangular strips are gone; close grass reads as fine, curved, varied meadow grass with natural colour variation; at mid distance coverage is thinner than EF3 so more soil texture shows; berries are realistic in scale; settlement on the meadow shows no grass through floors.
+
+## Maximum Fidelity 5.0 (2026-12-14)
+Comparison sheets: `mf5_final/compare_mf4_vs_mf5.jpg` (same views MF4 → MF5: small visible differences — denser mid
+grass, darker birch bark), `mf5_photogrammetry/compare_scan_props.jpg` and `compare_scan_normalfix.jpg` (scan props
+framed by the new scan_near / scan_far views; normal-map fix), `mf5_lighting/*` (per-feature sweep incl. rain),
+`hdrp_experiment/compare_urp_vs_hdrp.jpg`. Honest note: in the standard fixed views the MF5 changes are modest; the
+largest visible changes are opt-in (volumetric clouds, rain/wetness) or local (scan props).

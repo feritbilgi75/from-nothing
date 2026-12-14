@@ -20,3 +20,16 @@ are opaque so SSAO and shadows see them.
 
 The overhaul added one global keyword (`FN_WATER_SIMPLE`, water only). Everything else is uniform-driven (weather,
 time of day), so no variant explosion.
+
+## Maximum Fidelity 5.0
+| Shader / keyword | Purpose |
+|---|---|
+| `Hidden/FromNothing/VolumetricLight` | shadow-aware ray-marched sun scattering (half res) |
+| `Hidden/FromNothing/SSGI` | screen-space one-bounce diffuse POC (half res) |
+| `FN_WATER_SSR` (water) | screen-space reflections inside the transparent water shader |
+| `FN_VOLUMETRIC_CLOUDS` (sky) | 3D-noise ray-marched cloud slab |
+| `FN_TERRAIN_POM` (terrain) | parallax occlusion mapping on the forest-floor layer < 12 m |
+| Terrain | puddles from weather wetness; `_ForestDisp` height map |
+| Grass | moisture from `_FN_MoistureMap`; two-sided sky ambient |
+| Foliage / Rock / StylizedLit | skylight transmission; weather wetness response |
+

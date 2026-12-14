@@ -26,6 +26,7 @@ Shader "FromNothing/StylizedSky"
             #pragma fragment Frag
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "FN_Atmosphere.hlsl"
+            #pragma multi_compile _ FN_VOLUMETRIC_CLOUDS
 
             CBUFFER_START(UnityPerMaterial)
                 float _SunAngularRadius, _SunDiscIntensity, _MoonAngularRadius, _CloudScale, _CloudSpeed, _CirrusScale, _CirrusAmount, _StarDensity;
@@ -66,6 +67,52 @@ Shader "FromNothing/StylizedSky"
                 n = n * 0.7 + base * 0.45;
                 float threshold = lerp(0.86, 0.32, cover);
                 return saturate((n - threshold) * 3.2);
+            }
+
+            // ---- Volumetric cloud experiment: ray march a 1.4-3.2 km slab of procedural 3D noise ----------------------
+            float Hash13(float3 p) { p = frac(p * 0.1031); p += dot(p, p.zyx + 31.32); return frac((p.x + p.y) * p.z); }
+            float VNoise3(float3 p)
+            {
+                float3 i = floor(p), f = frac(p); float3 u = f * f * (3.0 - 2.0 * f);
+                float n000 = Hash13(i), n100 = Hash13(i + float3(1,0,0)), n010 = Hash13(i + float3(0,1,0)), n110 = Hash13(i + float3(1,1,0));
+                float n001 = Hash13(i + float3(0,0,1)), n101 = Hash13(i + float3(1,0,1)), n011 = Hash13(i + float3(0,1,1)), n111 = Hash13(i + float3(1,1,1));
+                return lerp(lerp(lerp(n000, n100, u.x), lerp(n010, n110, u.x), u.y), lerp(lerp(n001, n101, u.x), lerp(n011, n111, u.x), u.y), u.z);
+            }
+            float CloudDensity3(float3 p, float cover)
+            {
+                float hgt = saturate((p.y - 1400.0) / 1800.0);
+                float profile = saturate(hgt * 6.0) * saturate((1.0 - hgt) * 2.2);       // rounded bases, soft tops
+                float3 q = p / 900.0 + float3(_Time.y * 0.004, 0, _Time.y * 0.0015);
+                float base = VNoise3(q * 0.35) * 0.6 + VNoise3(q * 0.8) * 0.3 + VNoise3(q * 2.1) * 0.1;
+                float detail = VNoise3(q * 5.3) * 0.5 + VNoise3(q * 11.0) * 0.25;
+                float d = saturate((base - lerp(0.72, 0.38, cover)) * 3.5) * profile;
+                return saturate(d - detail * 0.25 * (1 - d)) * 0.012;
+            }
+            float4 VolumetricClouds(float3 d, float3 sunDir, float cover, float3 sunCol, float3 ambient)
+            {
+                if (d.y < 0.02) return 0;
+                float t0 = 1400.0 / d.y, t1 = min(3200.0 / d.y, 40000.0);
+                const int STEPS = 24;
+                float dt = (t1 - t0) / STEPS;
+                float T = 1.0; float3 L = 0;
+                float jitter = frac(sin(dot(d.xz, float2(12.9898, 78.233))) * 43758.5453);
+                float phase = 0.6 * FN_HG(dot(d, sunDir), 0.55) + 0.4 * FN_HG(dot(d, sunDir), -0.2);
+                [loop] for (int s2 = 0; s2 < STEPS; s2++)
+                {
+                    float3 p = d * (t0 + (s2 + jitter) * dt);
+                    float rho = CloudDensity3(p, cover);
+                    if (rho < 1e-5) continue;
+                    float lightOD = 0;
+                    [unroll] for (int l = 1; l <= 3; l++) lightOD += CloudDensity3(p + sunDir * (120.0 * l * l), cover) * 120.0 * l * l * 0.6;
+                    float beer = exp(-lightOD), powder = 1.0 - exp(-rho * 400.0);
+                    float3 Sc = (sunCol * beer * powder * phase * 12.0 + ambient * 0.9) * rho;
+                    float Ts = exp(-rho * dt);
+                    L += T * Sc * (1.0 - Ts) / max(rho, 1e-5);
+                    T *= Ts;
+                    if (T < 0.02) break;
+                }
+                float fade = smoothstep(0.02, 0.12, d.y);
+                return float4(L, (1.0 - T) * fade);
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -124,6 +171,13 @@ Shader "FromNothing/StylizedSky"
                     float3 lit = ambient + sunCol * lightT * phase * 0.55;
                     lit = lerp(lit, ambient * 1.15, overcast * 0.6);
                     float alpha = saturate(dens * 1.4) * horizon;
+                    #if defined(FN_VOLUMETRIC_CLOUDS)
+                    {
+                        float4 vc = VolumetricClouds(d, sunDir, cover, sunCol, ambient);
+                        lit = vc.a > 1e-3 ? vc.rgb / vc.a : lit;
+                        alpha = vc.a;
+                    }
+                    #endif
                     // Cirrus: thin, stretched, high altitude.
                     float2 cuv = d.xz / (d.y + 0.35) * _CirrusScale + _Time.y * _CloudSpeed * 0.5 * float2(1.0, 0.2);
                     float cir = Fbm(float2(cuv.x * 3.0, cuv.y * 0.6) + Fbm(cuv * 1.5, 2) * 1.2, 4);

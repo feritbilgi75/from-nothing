@@ -404,7 +404,7 @@ namespace FromNothing.EditorTools
             _barkPine = LitMat("M_Tree_BarkPine", lit, Tex($"{MT}/pine_tree_01/pine_tree_01_bark_diff_1k.jpg"), Tex($"{MT}/pine_tree_01/pine_tree_01_bark_nor_gl_1k.jpg"), Color.white, 0.2f);
             _barkBroad = LitMat("M_Tree_BarkBroadleaf", lit, Tex($"{MT}/island_tree_02/island_tree_02_branches_diff_1k.jpg"), Tex($"{MT}/island_tree_02/island_tree_02_branches_nor_gl_1k.jpg"), new Color(0.92f, 0.88f, 0.84f), 0.2f);
             _barkPalm = LitMat("M_Tree_BarkPalm", lit, Tex($"{MT}/jacaranda_tree/jacaranda_tree_trunk_diff_1k.jpg"), Tex($"{MT}/jacaranda_tree/jacaranda_tree_trunk_nor_gl_1k.jpg"), new Color(0.95f, 0.88f, 0.76f), 0.2f);
-            _barkBirch = LitMat("M_Tree_BarkBirch", lit, birchBark, Tex($"{MT}/jacaranda_tree/jacaranda_tree_trunk_nor_gl_1k.jpg"), Color.white, 0.25f, 0.35f);
+            _barkBirch = LitMat("M_Tree_BarkBirch", lit, birchBark, Tex($"{MT}/jacaranda_tree/jacaranda_tree_trunk_nor_gl_1k.jpg"), new Color(0.7f, 0.69f, 0.66f), 0.12f, 0.35f);
             _stumpTop = LitMat("M_Tree_StumpTop", lit, AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/PolyHaven/Textures/rough_wood/rough_wood_diff_1k.jpg"),
                 AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/PolyHaven/Textures/rough_wood/rough_wood_nor_gl_1k.jpg"), new Color(0.95f, 0.85f, 0.7f), 0.15f);
             _leavesBroad = FoliageMat("M_Tree_LeavesBroad", fol, broad, new Color(0.86f, 0.95f, 0.78f), 0.45f);

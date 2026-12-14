@@ -33,6 +33,12 @@ namespace FromNothing.Game
         public int AntiAliasing = 2;
         [Tooltip("URP render scale 0.5-1.")]
         public float RenderScale = 1f;
+        [Tooltip("Experimental features: -1 preset default, 0 off, 1 on.")]
+        public int VolumetricLight = -1;
+        public int Ssgi = -1;
+        public int WaterReflections = -1;
+        public int VolumetricClouds = -1;
+        public int Parallax = -1;
 
         public static GameSettings Load()
         {

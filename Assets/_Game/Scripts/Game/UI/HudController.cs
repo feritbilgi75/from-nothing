@@ -635,9 +635,21 @@ namespace FromNothing.Game
             AddGfxSlider(card, "Grass distance", 0.5f, 1.5f, s.GrassDistance, v => s.GrassDistance = v);
             AddGfxSlider(card, "Tree detail distance", 0.5f, 2f, s.TreeDetailDistance, v => s.TreeDetailDistance = v);
             AddGfxSlider(card, "Render scale", 0.5f, 1f, s.RenderScale, v => s.RenderScale = v);
+            AddTri(card, "Volumetric light", s.VolumetricLight, v => s.VolumetricLight = v);
+            AddTri(card, "Water reflections (SSR)", s.WaterReflections, v => s.WaterReflections = v);
+            AddTri(card, "Volumetric clouds (experimental)", s.VolumetricClouds, v => s.VolumetricClouds = v);
+            AddTri(card, "Screen-space GI (experimental)", s.Ssgi, v => s.Ssgi = v);
+            AddTri(card, "Ground parallax (experimental)", s.Parallax, v => s.Parallax = v);
             MakeButton(card, "Resume", () => SetPause(false)).style.marginTop = 10;
             MakeButton(card, "Save World", () => { if (Session.Server != null) Session.Server.Save(out _); else ShowToast("Only the host can save.", ToastKind.Warning); });
             MakeButton(card, "Leave World", () => { SetPause(false); Session.Leave(); }, "fn-button-secondary");
+        }
+
+        private void AddTri(VisualElement parent, string label, int value, System.Action<int> set)
+        {
+            var opts = new System.Collections.Generic.List<string> { "Preset", "Off", "On" };
+            var dd = Add(parent, new DropdownField(label, opts, value < 0 ? 0 : value == 0 ? 1 : 2), "fn-slider");
+            dd.RegisterValueChangedCallback(e => { int i = opts.IndexOf(e.newValue); set(i == 0 ? -1 : i == 1 ? 0 : 1); GameSettings.NotifyChanged(); GraphicsQuality.ApplyFromSettings(); });
         }
 
         private void AddGfxSlider(VisualElement parent, string label, float min, float max, float value, System.Action<float> set)

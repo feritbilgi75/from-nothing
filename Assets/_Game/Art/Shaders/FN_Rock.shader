@@ -125,6 +125,7 @@ Shader "FromNothing/Rock"
                 d.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
                 d.shadowMask = half4(1,1,1,1);
                 SurfaceData s = (SurfaceData)0;
+                half wetR = _FN_Weather.w * saturate(n.y * 1.5 + 0.3); albedo *= lerp(1.0h, 0.7h, wetR); smooth = lerp(smooth, max(smooth, 0.6), wetR);
                 s.albedo = albedo; s.metallic = metal; s.smoothness = saturate(smooth); s.occlusion = arm.r; s.alpha = 1; s.normalTS = half3(0,0,1);
                 half4 c = UniversalFragmentPBR(d, s);
                 c.rgb = FN_ApplyAtmosphere(c.rgb, i.positionWS);

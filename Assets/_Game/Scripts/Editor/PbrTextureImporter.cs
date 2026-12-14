@@ -35,11 +35,11 @@ namespace FromNothing.EditorTools
             ti.anisoLevel = MaterialLibrary.IsTerrainTexture(file) ? 8 : 4;
             ti.maxTextureSize = file.EndsWith("_2k") ? 2048 : 1024;
             ti.textureCompression = TextureImporterCompression.Compressed;
-            if (file.Contains("_nor_gl_"))
+            if (file.Contains("_nor_gl_") || file.EndsWith("_nor_gl"))
             {
                 ti.textureType = TextureImporterType.NormalMap;
             }
-            else if (file.Contains("_arm_") || file.EndsWith("_ms"))
+            else if (file.Contains("_arm_") || file.EndsWith("_ms") || file.EndsWith("_ao") || file.EndsWith("_rough") || file.Contains("_disp_"))
             {
                 ti.textureType = TextureImporterType.Default;
                 ti.sRGBTexture = false;

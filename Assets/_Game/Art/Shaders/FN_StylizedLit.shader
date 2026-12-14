@@ -134,7 +134,7 @@ Shader "FromNothing/StylizedLit"
                     LIGHT_LOOP_END
                 #endif
 
-                half3 color = albedo.rgb * lighting;
+                half3 color = albedo.rgb * lerp(1.0h, 0.72h, _FN_Weather.w * saturate(n.y + 0.5)) * lighting;
                 color = lerp(color, color + _HighlightColor.rgb * 0.35h, _HighlightAmount);
                 color = FN_ApplyAtmosphere(color, i.positionWS);
                 return half4(color, 1);

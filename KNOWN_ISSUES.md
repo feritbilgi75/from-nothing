@@ -30,7 +30,12 @@
 | 26 | Rendering | (MF4) Motion vectors added; TAA works but blurs thin grass, so SMAA stays default. StylizedLit wind props have no MV pass. | TAA tuning / higher resolution; MV pass for StylizedLit. |
 | 27 | Settings | (MF4) AA, render scale, grass distance, tree detail distance, Ultra+ added. Still missing: separate shadow, texture-quality, water and cloud options; output resolution selection. | Extend GraphicsQuality + menu. |
 | 28 | Vegetation | Ground cover is generated on the main thread per chunk (one per frame on rebuilds); cost per chunk not profiled. | Profile; move to a job. |
-| 29 | Rendering | SetPass calls doubled with per-tile grass property blocks (no frame-time cost measured in standalone). | Pack moisture into instance data instead of per-draw blocks. |
+| 29 | Rendering | (MF5 fixed) SetPass doubling from per-tile grass property blocks — replaced by a world moisture texture. | — |
 | 30 | Benchmark | FrameTimingManager GPU time on Metal exceeds frame time in standalone runs; treated as unreliable. | Use Xcode/Metal GPU capture for GPU costs. |
-| 31 | Rendering | SSGI, SSR, volumetric lighting/clouds, GTAO, POM, impostors, photogrammetry props not implemented; HDRP experiment not run. | EXPERIMENTAL_RENDERING_REPORT.md, HDRP_FEASIBILITY_REPORT.md |
+| 31 | Rendering | (MF5) SSGI, water SSR, volumetric light/clouds, POM, scans implemented as experiments; HDRP partially tested. Still missing: GTAO, contact shadows, tree impostors, TAA tuning. | MAXIMUM_FIDELITY_5.md |
 | 32 | Benchmark | One 458 ms stall in an editor capture (meadow, seed 12345, MF4); not seen in standalone. | Watch for shader-compile/GC hitches in development builds. |
+| 33 | Rendering | Volumetric clouds cost +2–12 ms at full resolution (no reprojection); experimental only. | Quarter-res + temporal reprojection. |
+| 34 | Assets | Scan props use URP/Lit: no wetness response, no wind; they cover a small share of most views. | Custom lit variant with wetness; denser clusters. |
+| 35 | Benchmark | Sweep comparisons use one capture per feature; wind animation makes pixel diffs non-zero even without changes. | Freeze wind time during sweeps. |
+| 36 | Art | Animals remain Quaternius low-poly (no new search this pass). | ASSET_REPLACEMENT_TRACKER.md |
+| 37 | HDRP | HDRP experiment is a partial port (single terrain layer, no custom grass/water/atmosphere); its batch-mode timings are not comparable to URP standalone. | HDRP_COMPARISON_REPORT.md |
