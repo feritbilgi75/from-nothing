@@ -25,9 +25,40 @@ namespace FromNothing.EditorTools
 
         // ------------------------------------------------------------------ public entry points
 
+        /// <summary>Opaque canopy material for far impostors (no alpha: no overdraw), tinted per species.</summary>
+        public static Material FarCanopyMaterial(Species s)
+        {
+            string path = $"{OutMat}/M_FarCanopy_{s}.mat";
+            var sh = Shader.Find("FromNothing/StylizedLit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
+            m.shader = sh;
+            var c = s == Species.Pine ? new Color(0.11f, 0.19f, 0.09f) : s == Species.Birch ? new Color(0.24f, 0.32f, 0.12f) : s == Species.Palm ? new Color(0.22f, 0.3f, 0.12f) : new Color(0.17f, 0.27f, 0.1f);
+            m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_WrapLighting")) m.SetFloat("_WrapLighting", 0.6f);
+            m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Age / shape profile per variant (AF6): 0-4 mature (original), 5 old (thick, wide, broken limbs),
+        /// 6 young (slender, small crown), 7 leaning / curved trunk. Gameplay (ids, yields) never depends on the mesh.</summary>
+        private struct Shape { public float Height, Girth, Crown, Lean, Curve; public int ExtraLimbs; public bool Broken; }
+        private static Shape _shape = Default;
+        private static readonly Shape Default = new Shape { Height = 1, Girth = 1, Crown = 1, Lean = 1, Curve = 1 };
+        public const int VariantsWithAge = 8;
+        private static Shape ShapeFor(int variant) => variant switch
+        {
+            5 => new Shape { Height = 1.12f, Girth = 1.55f, Crown = 1.25f, Lean = 1.2f, Curve = 1.6f, ExtraLimbs = 2, Broken = true },
+            6 => new Shape { Height = 0.62f, Girth = 0.55f, Crown = 0.68f, Lean = 0.6f, Curve = 0.8f, ExtraLimbs = -2 },
+            7 => new Shape { Height = 0.95f, Girth = 1.05f, Crown = 0.95f, Lean = 3.2f, Curve = 3.0f },
+            _ => Default,
+        };
+
         public static (Mesh mesh, Material[] mats) Tree(Species s, int variant, int lod = 0)
         {
             EnsureAssets();
+            _shape = (s == Species.Broadleaf || s == Species.Birch || s == Species.Pine) ? ShapeFor(variant) : Default;
             var rng = new System.Random(1000 * (int)s + variant * 7919 + 17);
             var b = new TreeMesh { Lod = lod };
             switch (s)
@@ -42,6 +73,7 @@ namespace FromNothing.EditorTools
                 case Species.Bush: case Species.BerryBush: case Species.BerryBushPicked: Bush(b, rng, variant); break;
                 case Species.Flower: FlowerTuft(b, rng, variant); break;
             }
+            if (lod == 2) b.CanopyHull(variant * 131 + (int)s);
             string meshName = lod == 0 ? $"Tree_{s}_{variant + 1}" : $"Tree_{s}_{variant + 1}_LOD{lod}";
             var mesh = b.Build(meshName);
             EnsureDir(OutMesh);
@@ -65,10 +97,10 @@ namespace FromNothing.EditorTools
 
         private static void Broadleaf(TreeMesh m, System.Random r, bool birch)
         {
-            float height = birch ? R(r, 9f, 12f) : R(r, 7f, 9.5f);
-            float baseR = birch ? R(r, 0.15f, 0.19f) : R(r, 0.24f, 0.32f);
+            float height = (birch ? R(r, 9f, 12f) : R(r, 7f, 9.5f)) * _shape.Height;
+            float baseR = (birch ? R(r, 0.15f, 0.19f) : R(r, 0.24f, 0.32f)) * _shape.Girth;
             float lean = R(r, 0f, 360f);
-            var lean2 = Quaternion.Euler(0, lean, 0) * new Vector3(R(r, 0.05f, 0.18f), 0, 0);
+            var lean2 = Quaternion.Euler(0, lean, 0) * new Vector3(R(r, 0.05f, 0.18f) * _shape.Lean, 0, 0);
             // trunk polyline with gentle curvature
             var trunk = new List<Vector3>(); var radii = new List<float>();
             int segs = 8;
@@ -78,16 +110,16 @@ namespace FromNothing.EditorTools
                 float t = i / (float)segs;
                 float y = t * height * (birch ? 0.92f : split + 0.12f);
                 var p = new Vector3(0, y, 0) + lean2 * (t * t * height * 0.35f);
-                p += new Vector3(Mathf.Sin(t * 5.1f + lean) * 0.08f, 0, Mathf.Cos(t * 4.3f + lean) * 0.08f) * t;
+                p += new Vector3(Mathf.Sin(t * 5.1f + lean) * 0.08f, 0, Mathf.Cos(t * 4.3f + lean) * 0.08f) * t * _shape.Curve;
                 trunk.Add(p);
                 float flare = 1f + Mathf.Pow(1f - Mathf.Clamp01(t * 6f), 2f) * 0.45f;
                 radii.Add(Mathf.Lerp(baseR, baseR * (birch ? 0.35f : 0.55f), t) * flare);
             }
             m.Tube(trunk, radii, birch ? 7 : 9, birch ? 0.6f : 1.1f, 1.4f);
             Vector3 crown = new Vector3(trunk[segs].x, height * (birch ? 0.66f : 0.68f), trunk[segs].z);
-            float crownR = birch ? height * 0.22f : height * 0.36f;
+            float crownR = (birch ? height * 0.22f : height * 0.36f) * _shape.Crown;
 
-            int limbs = birch ? r.Next(7, 10) : r.Next(5, 8);
+            int limbs = Mathf.Max(3, (birch ? r.Next(7, 10) : r.Next(5, 8)) + _shape.ExtraLimbs);
             for (int i = 0; i < limbs; i++)
             {
                 float t0 = birch ? R(r, 0.35f, 0.9f) : R(r, 0.65f, 1f);
@@ -124,6 +156,14 @@ namespace FromNothing.EditorTools
                 Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.6f), crown, crownR, birch ? R(r, 0.75f, 1.0f) : R(r, 1.05f, 1.35f), birch);
                 Clump(m, r, Vector3.Lerp(limb.start, limb.end, 0.85f) + Vector3.up * 0.4f, crown, crownR, birch ? R(r, 0.75f, 1.0f) : R(r, 1.05f, 1.35f), birch);
             }
+            // Old trees: a few broken, leafless limb stubs low on the trunk (deadwood character).
+            if (_shape.Broken)
+                for (int k = 0; k < 3; k++)
+                {
+                    int idx = Mathf.Clamp(Mathf.RoundToInt(R(r, 0.25f, 0.55f) * segs), 1, segs - 1);
+                    var dir = Quaternion.Euler(-R(r, 5f, 35f), R(r, 0f, 360f), 0) * Vector3.forward;
+                    Branch(m, r, trunk[idx], dir, R(r, 0.5f, 1.1f), radii[idx] * 0.35f, 5, -0.1f, 2);
+                }
             // fill the crown top / centre with many small clusters (gaps between them let light and sky through)
             int fill = birch ? 22 : 34;
             for (int i = 0; i < fill; i++)
@@ -173,14 +213,14 @@ namespace FromNothing.EditorTools
 
         private static void Pine(TreeMesh m, System.Random r)
         {
-            float height = R(r, 10f, 14f);
-            float baseR = R(r, 0.24f, 0.33f);
+            float height = R(r, 10f, 14f) * _shape.Height;
+            float baseR = R(r, 0.24f, 0.33f) * _shape.Girth;
             var trunk = new List<Vector3>(); var radii = new List<float>();
             int segs = 10;
             for (int i = 0; i <= segs; i++)
             {
                 float t = i / (float)segs;
-                trunk.Add(new Vector3(Mathf.Sin(t * 3.7f) * 0.05f, t * height, Mathf.Cos(t * 2.9f) * 0.05f));
+                trunk.Add(new Vector3(Mathf.Sin(t * 3.7f) * 0.05f * _shape.Curve + t * t * (_shape.Lean - 1f) * 0.12f * height * 0.1f, t * height, Mathf.Cos(t * 2.9f) * 0.05f * _shape.Curve));
                 float flare = 1f + Mathf.Pow(1f - Mathf.Clamp01(t * 8f), 2f) * 0.5f;
                 radii.Add(Mathf.Lerp(baseR, 0.03f, t) * flare);
             }
@@ -200,7 +240,7 @@ namespace FromNothing.EditorTools
                     float az = phase + i * 360f / count + R(r, -12f, 12f);
                     float len = Mathf.Lerp(baseLen, 0.6f, Mathf.Pow(t, 0.9f)) * R(r, 0.85f, 1.1f);
                     var dir = Quaternion.Euler(R(r, -8f, 12f) + t * -18f, az, 0) * Vector3.forward; // droop lower, lift upper
-                    var start = new Vector3(trunk[0].x, y, trunk[0].z);
+                    var tp = trunk[Mathf.Clamp(Mathf.RoundToInt(y / height * segs), 0, segs)]; var start = new Vector3(tp.x, y, tp.z);
                     var br = Branch(m, r, start, dir, len, Mathf.Lerp(0.06f, 0.02f, t), 3, -0.18f, 2);
                     // sprig cards along the branch, pointing outward
                     int cards = Mathf.Max(2, Mathf.RoundToInt(len / 0.4f));
@@ -705,7 +745,34 @@ namespace FromNothing.EditorTools
             /// <summary>0 = full detail, 1 = far LOD: every other leaf card (1.4x larger), half the tube sides, no twigs.
             /// The RNG sequence is unchanged, so the LOD keeps the same silhouette.</summary>
             public int Lod;
-            private int _cardCounter;
+            private int _cardCounter, _tubeCounter;
+            private bool _hasCrown;
+            private Vector3 _crownMin, _crownMax;
+
+            /// <summary>Far LOD: opaque lumpy ellipsoid fitted to the foliage extent (leaf submesh, 48 triangles).</summary>
+            public void CanopyHull(int seed)
+            {
+                if (!_hasCrown) return;
+                var c = (_crownMin + _crownMax) * 0.5f;
+                var ext = (_crownMax - _crownMin) * 0.5f + Vector3.one * 0.6f;
+                var rng = new System.Random(seed);
+                const int LAT = 4, LON = 8;
+                int start = _v.Count;
+                for (int i = 0; i <= LAT; i++)
+                for (int j = 0; j <= LON; j++)
+                {
+                    float th = i / (float)LAT * Mathf.PI, ph = j / (float)LON * Mathf.PI * 2f;
+                    var d = new Vector3(Mathf.Sin(th) * Mathf.Cos(ph), Mathf.Cos(th), Mathf.Sin(th) * Mathf.Sin(ph));
+                    float lump = (j == LON || i == 0 || i == LAT) ? 1f : 0.85f + (float)rng.NextDouble() * 0.3f;
+                    _v.Add(c + Vector3.Scale(d, ext) * lump); _n.Add(d); _uv.Add(new Vector2(j / (float)LON, i / (float)LAT)); _c.Add(new Color(0.5f, 0.85f, 0.5f, 1));
+                }
+                for (int i = 0; i < LAT; i++)
+                for (int j = 0; j < LON; j++)
+                {
+                    int a = start + i * (LON + 1) + j, b = a + LON + 1;
+                    _leaves.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });
+                }
+            }
 
             public void Tube(List<Vector3> pts, List<float> radii, int sides, float uRepeat, float vScale, bool cap = true)
             {
@@ -713,6 +780,19 @@ namespace FromNothing.EditorTools
                 {
                     if (radii.Count > 0 && radii[0] < 0.035f) return;
                     sides = Mathf.Max(3, sides / 2 + 1);
+                }
+                else if (Lod == 2)
+                {
+                    // Far impostor: the main trunk only (first tube), 4 sides, at most 4 rings.
+                    if (_tubeCounter++ > 0) return;
+                    sides = 4;
+                    if (pts.Count > 4)
+                    {
+                        var p2 = new List<Vector3>(); var r2 = new List<float>();
+                        for (int i = 0; i < 4; i++) { int k = Mathf.RoundToInt(i / 3f * (pts.Count - 1)); p2.Add(pts[k]); r2.Add(radii[k]); }
+                        pts = p2; radii = r2;
+                    }
+                    cap = false;
                 }
                 int start = _v.Count;
                 float acc = 0f;
@@ -778,6 +858,14 @@ namespace FromNothing.EditorTools
                 {
                     if ((_cardCounter++ & 1) == 1) return;
                     w *= 1.4f; h *= 1.4f;
+                }
+                else if (Lod == 2)
+                {
+                    // Far impostor: no alpha cards (overdraw); only record the foliage extent for the canopy hull.
+                    var cc = centre + (bottomAnchored ? up.normalized * h * 0.5f : Vector3.zero);
+                    if (!_hasCrown) { _crownMin = _crownMax = cc; _hasCrown = true; }
+                    _crownMin = Vector3.Min(_crownMin, cc); _crownMax = Vector3.Max(_crownMax, cc);
+                    return;
                 }
                 right.Normalize(); up.Normalize();
                 Vector3 origin = bottomAnchored ? centre : centre - up * h * 0.5f;

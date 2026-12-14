@@ -39,3 +39,9 @@
 | 35 | Benchmark | Sweep comparisons use one capture per feature; wind animation makes pixel diffs non-zero even without changes. | Freeze wind time during sweeps. |
 | 36 | Art | Animals remain Quaternius low-poly (no new search this pass). | ASSET_REPLACEMENT_TRACKER.md |
 | 37 | HDRP | HDRP experiment is a partial port (single terrain layer, no custom grass/water/atmosphere); its batch-mode timings are not comparable to URP standalone. | HDRP_COMPARISON_REPORT.md |
+| 38 | Rivers | River material not visually verified: no flowing river within 1.4 km of spawn in the benchmark seeds. | Add a river-finding view over the whole map. |
+| 39 | Vegetation | Far tree impostors cost far more in the editor than in standalone; root cause not isolated. Ultra+ only. | Single merged indirect draw. |
+| 40 | First person | No arms/hands (blocked: no licensed rig); fishing rod still Quaternius. | FIRST_PERSON_PRESENTATION.md |
+| 41 | Art | Building pieces, machines, HUD styling, interaction animations not upgraded in AF6. | Next pass. |
+| 42 | Benchmark | Night settlement shows an unlit campfire (no fuel) — night readability depends on moonlight only. | Fuel the campfire in the benchmark. |
+| 43 | Vegetation | Decorative ferns resemble gatherable fibre plants (only the prompt distinguishes them). | Different fern species for decor. |

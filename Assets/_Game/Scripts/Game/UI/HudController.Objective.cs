@@ -24,6 +24,8 @@ namespace FromNothing.Game
         private void UpdateObjective()
         {
             if (_objective == null || Context.Progression == null) return;
+            // AF6: the persistent tracker is optional (pause menu); the same information stays in the handbook.
+            if (!GameSettings.Current.ShowDiscoveryPanel) { if (_objectiveKey != "hidden") { _objective.Clear(); Toggle(_objective, false); _objectiveKey = "hidden"; } return; }
             TickOreScan();
             _objectiveTimer += Time.deltaTime;
             if (_objectiveTimer < 0.5f) return;

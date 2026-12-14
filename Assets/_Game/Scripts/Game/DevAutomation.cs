@@ -44,6 +44,12 @@ namespace FromNothing.Game
             float t0 = Time.realtimeSinceStartup;
             while (NetworkSession.Instance == null && Time.realtimeSinceStartup - t0 < 30f) yield return null;
             yield return new WaitForSecondsRealtime(2f);
+            // -fnPreset <0..4>: graphics preset for this run (not saved to the player's settings file).
+            if (Arg("-fnPreset", 1) != null && int.TryParse(Arg("-fnPreset", 1), out int preset))
+            {
+                GameSettings.Current.GraphicsPreset = preset;
+                GraphicsQuality.ApplyFromSettings();
+            }
             if (Arg("-fnBench", 1) != null) yield return Bench();
             else if (Arg("-fnHost", 1) != null) yield return Host();
             else if (Arg("-fnJoin", 1) != null) yield return Join();

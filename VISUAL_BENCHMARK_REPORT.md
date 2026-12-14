@@ -159,3 +159,9 @@ grass, darker birch bark), `mf5_photogrammetry/compare_scan_props.jpg` and `comp
 framed by the new scan_near / scan_far views; normal-map fix), `mf5_lighting/*` (per-feature sweep incl. rain),
 `hdrp_experiment/compare_urp_vs_hdrp.jpg`. Honest note: in the standard fixed views the MF5 changes are modest; the
 largest visible changes are opt-in (volumetric clouds, rain/wetness) or local (scan props).
+
+## Asset Fidelity 6.0 (2026-12-14)
+New views: river (none found within 1.4 km in seeds 12345/777/4242), held_fibre, meadow_rain, settlement_night, machinery.
+Sheet `af6_final/compare_mf5_vs_af6.jpg`: forest (MF5 → AF6: leaning/young tree variants and saplings visible),
+forest floor (subtle: a decor fern), held fibre bundle, night settlement (moonlit, campfire unlit). The differences in
+fixed views are moderate.

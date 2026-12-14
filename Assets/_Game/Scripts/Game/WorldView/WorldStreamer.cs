@@ -210,6 +210,7 @@ namespace FromNothing.Game
             if (_ctx != null && _ctx.Factory != null) { _ctx.Factory.EntityAdded -= OnEntityChanged; _ctx.Factory.EntityRemoved -= OnEntityChanged; }
             GraphicsQuality.Changed -= OnQualityChanged;
             _decorDirty.Clear();
+            _farTrees.Clear(); _farPending.Clear(); while (_farDone.TryDequeue(out _)) { } _farGen++; _farRunning = 0;
             foreach (var c in _chunks.Values) DestroyChunk(c, false);
             _chunks.Clear();
             // Generation tasks still running for the old world are abandoned with their views; forget them, otherwise
@@ -225,6 +226,7 @@ namespace FromNothing.Game
             if (_poolRoot != null) Destroy(_poolRoot.gameObject);
             _farJob = null;
             if (_farMesh != null) { Destroy(_farMesh); _farMesh = null; }
+            if (_riverMat != null) { Destroy(_riverMat); _riverMat = null; }
             if (_moistureMap != null) { Destroy(_moistureMap); _moistureMap = null; Shader.SetGlobalVector(MoistureParamsId, Vector4.zero); }
             if (_farMaterial != null) { Destroy(_farMaterial); _farMaterial = null; }
             _gen = null;
@@ -264,6 +266,7 @@ namespace FromNothing.Game
             UpdateAnimals();
             RebuildDirtyDecor();
             DrawDecor(obs);
+            UpdateFarTrees(center);
         }
 
         private int Distance(ChunkCoord a, ChunkCoord b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Z - b.Z));
@@ -408,10 +411,29 @@ namespace FromNothing.Game
                 tris.Add(i00); tris.Add(i11); tris.Add(i10);
             }
             if (tris.Count == 0) return;
+            // Flow map (AF6): downhill direction of the water surface per vertex (rg) and speed from its slope (b);
+            // lakes are flat and get speed ~0. Visual only: hydrology and gameplay water levels are untouched.
+            var cols = new Color[verts.Count];
+            foreach (var kv in map)
+            {
+                int vi = kv.Key, x = vi % (res + 1), z = vi / (res + 1);
+                float W(int xx, int zz)
+                {
+                    xx = Mathf.Clamp(xx, 0, res); zz = Mathf.Clamp(zz, 0, res);
+                    float w = c.Water[c.VertexIndex(xx, zz)];
+                    return float.IsNaN(w) ? c.Water[vi] : w;
+                }
+                float gx = (W(x + 1, z) - W(x - 1, z)) / (2f * c.CellSize), gz = (W(x, z + 1) - W(x, z - 1)) / (2f * c.CellSize);
+                var dir = new Vector2(-gx, -gz);
+                float slope = dir.magnitude;
+                dir = slope > 1e-5f ? dir / slope : Vector2.zero;
+                cols[kv.Value] = new Color(dir.x * 0.5f + 0.5f, dir.y * 0.5f + 0.5f, Mathf.Clamp01(slope * 25f), 1f);
+            }
             var mesh = new Mesh { name = "InlandWater" };
             if (verts.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
             mesh.SetVertices(verts);
             mesh.SetTriangles(tris, 0);
+            mesh.SetColors(cols);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var go = new GameObject("InlandWater");
@@ -419,8 +441,28 @@ namespace FromNothing.Game
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = _ctx.Database.WaterMaterial;
+            mr.sharedMaterial = RiverMaterial;
             mr.shadowCastingMode = ShadowCastingMode.Off;
+        }
+
+        private Material _riverMat;
+        /// <summary>Freshwater variant of the water material: flow-mapped ripples, murkier green-brown body, thin
+        /// broken foam instead of the ocean shore band, no swell.</summary>
+        private Material RiverMaterial
+        {
+            get
+            {
+                if (_riverMat != null) return _riverMat;
+                _riverMat = new Material(_ctx.Database.WaterMaterial) { name = "M_RiverRuntime" };
+                _riverMat.SetFloat("_River", 1f);
+                _riverMat.SetFloat("_FoamDistance", 0.45f);
+                _riverMat.SetColor("_ScatterColor", new Color(0.07f, 0.13f, 0.10f));
+                _riverMat.SetColor("_ShallowTint", new Color(0.55f, 0.62f, 0.48f));
+                _riverMat.SetVector("_Absorption", new Vector4(0.55f, 0.32f, 0.3f, 0f));
+                _riverMat.SetFloat("_Clarity", 0.55f);
+                _riverMat.SetFloat("_DetailStrength", 0.6f);
+                return _riverMat;
+            }
         }
 
         // ------------------------------------------------------------------ features
@@ -696,11 +738,16 @@ namespace FromNothing.Game
             var pebbles = new List<Matrix4x4>(); var twigs = new List<Matrix4x4>();
             var flowerE = _ctx.Database.Visuals.Find(FeatureKind.Flower, -1);
             var flowers = new Dictionary<GameObject, List<Matrix4x4>>();
+            // AF6 forest understory: saplings (young-variant LOD1 meshes), herbs (bush meshes), ferns, mushrooms.
+            var under = new Dictionary<(Mesh, Material[]), (List<Matrix4x4> list, bool detail)>();
+            var bushE = _ctx.Database.Visuals.Find(FeatureKind.Bush, -1);
+            var fernE = _ctx.Database.Visuals.Find(FeatureKind.FiberPlant, -1);
+            var saplingPrefabs = SaplingPrefabs();
             for (int ty = 0; ty < tiles; ty++)
             for (int tx = 0; tx < tiles; tx++)
             {
                 foreach (var l in lists) l.Clear();
-                pebbles.Clear(); twigs.Clear(); flowers.Clear();
+                pebbles.Clear(); twigs.Clear(); flowers.Clear(); under.Clear();
                 float minY = float.MaxValue, maxY = float.MinValue;
                 for (int j = 0; j < per; j++)
                 for (int i = 0; i < per; i++)
@@ -772,6 +819,27 @@ namespace FromNothing.Game
                     float e = ((h >> 8) & 0xFFFF) / 65535f;
                     if (e < pPebble) pebbles.Add(Matrix4x4.TRS(pos + new Vector3(0.2f, 0f, -0.1f), Quaternion.Euler(0, u3 * 360f, (u1 - 0.5f) * 20f), Vector3.one * Mathf.Lerp(0.6f, 1.8f, u0)));
                     else if (e < pPebble + pTwig) twigs.Add(Matrix4x4.TRS(pos + new Vector3(-0.15f, 0f, 0.2f), Quaternion.Euler(0, u1 * 360f, 0), Vector3.one * Mathf.Lerp(0.6f, 1.4f, u2)));
+                    if (biome == Biome.Forest && forest > 0.3f)
+                    {
+                        float e2 = ((h >> 24) & 0xFFFF) / 65535f;
+                        float shade = forest, damp = Mathf.Lerp(0.5f, 1.2f, moist);
+                        // (rolled only on cells that also grow grass, ~1 in 3 in woodland, hence the higher rates)
+                        float pSap = 0.006f * shade, pHerb = 0.06f * shade * damp, pFern = 0.06f * shade * damp, pMush = 0.035f * shade * damp;
+                        if (e2 < pSap && saplingPrefabs.Count > 0)
+                            AddUnder(under, LodMesh(saplingPrefabs[(int)(h >> 44) % saplingPrefabs.Count]), pos, Quaternion.Euler(0, u2 * 360f, 0), Mathf.Lerp(0.38f, 0.62f, u3), false);
+                        else if (e2 < pSap + pHerb && bushE != null && bushE.Prefabs.Length > 0)
+                            AddUnder(under, DecorMesh(bushE.Prefabs[(int)(h >> 44) % bushE.Prefabs.Length]), pos, Quaternion.Euler(0, u2 * 360f, 0), Mathf.Lerp(0.3f, 0.55f, u3), true);
+                        else if (e2 < pSap + pHerb + pFern && fernE != null && fernE.Prefabs.Length > 0)
+                            AddUnder(under, DecorMesh(fernE.Prefabs[(int)(h >> 44) % fernE.Prefabs.Length]), pos, Quaternion.Euler(0, u2 * 360f, 0), Mathf.Lerp(0.55f, 0.85f, u3), true);
+                        else if (e2 < pSap + pHerb + pFern + pMush && GroundCoverMeshes.MushroomMaterials != null)
+                        {
+                            // small clusters of 1-3
+                            int count = 1 + (int)((h >> 50) % 3);
+                            for (int q = 0; q < count; q++)
+                                AddUnder(under, (GroundCoverMeshes.Mushroom, GroundCoverMeshes.MushroomMaterials, Matrix4x4.identity),
+                                         pos + new Vector3((q - 1) * 0.07f, 0, ((q * 7) % 3 - 1) * 0.06f), Quaternion.Euler((u0 - 0.5f) * 14f, u1 * 360f, 0), Mathf.Lerp(0.7f, 1.4f, (u3 + q * 0.37f) % 1f), true);
+                        }
+                    }
                     if (flowerE != null && flowerE.Prefabs.Length > 0 && biome == Biome.Grassland && cover > 0.6f
                         && GroundCoverField.Noise(wx / 37f + 5.1f, wz / 37f + 2.9f) > 0.6f && e > 0.93f)
                     {
@@ -794,6 +862,14 @@ namespace FromNothing.Game
                 }
                 AddExtra(v, tb, pebbles, GroundCoverMeshes.Pebble, PebbleMaterial);
                 AddExtra(v, tb, twigs, GroundCoverMeshes.Twig, TwigMaterial);
+                foreach (var kv in under)
+                {
+                    var (mesh, mats) = kv.Key;
+                    if (mesh == null || mats == null || kv.Value.list.Count == 0) continue;
+                    var batch = new DecorBatch { Mesh = mesh, Materials = mats, Near = true, Detail = kv.Value.detail, Bounds = tb };
+                    AddArrays(batch, kv.Value.list);
+                    v.Decor.Add(batch);
+                }
                 foreach (var kv in flowers)
                 {
                     var (mesh, mats, _) = DecorMesh(kv.Key);
@@ -803,6 +879,41 @@ namespace FromNothing.Game
                     v.Decor.Add(batch);
                 }
             }
+        }
+
+        private static void AddUnder(Dictionary<(Mesh, Material[]), (List<Matrix4x4> list, bool detail)> under,
+            (Mesh mesh, Material[] mats, Matrix4x4 local) m, Vector3 pos, Quaternion rot, float scale, bool detail)
+        {
+            if (m.mesh == null || m.mats == null) return;
+            var key = (m.mesh, m.mats);
+            if (!under.TryGetValue(key, out var e)) under[key] = e = (new List<Matrix4x4>(), detail);
+            e.list.Add(Matrix4x4.TRS(pos, rot, Vector3.one * scale) * m.local);
+        }
+
+        private List<GameObject> _saplings;
+        /// <summary>Young-tree variants (index 6) of the woodland species, used as cosmetic saplings.</summary>
+        private List<GameObject> SaplingPrefabs()
+        {
+            if (_saplings != null) return _saplings;
+            _saplings = new List<GameObject>();
+            foreach (var sp in new[] { TreeSpecies.Common, TreeSpecies.Birch, TreeSpecies.Pine })
+            {
+                var e = _ctx.Database.Visuals.Find(FeatureKind.Tree, (int)sp);
+                if (e != null && e.Prefabs.Length > 6) _saplings.Add(e.Prefabs[6]);
+            }
+            return _saplings;
+        }
+
+        private readonly Dictionary<GameObject, (Mesh, Material[], Matrix4x4)> _lodCache = new Dictionary<GameObject, (Mesh, Material[], Matrix4x4)>();
+        private (Mesh, Material[], Matrix4x4) LodMesh(GameObject prefab)
+        {
+            if (_lodCache.TryGetValue(prefab, out var c)) return c;
+            var t = prefab.transform.Find("ModelLOD1") ?? prefab.transform.Find("Model");
+            var r = t != null && t.TryGetComponent<MeshFilter>(out var mf) && t.TryGetComponent<MeshRenderer>(out var mr)
+                ? (mf.sharedMesh, mr.sharedMaterials, prefab.transform.worldToLocalMatrix * t.localToWorldMatrix)
+                : ((Mesh)null, (Material[])null, Matrix4x4.identity);
+            _lodCache[prefab] = r;
+            return r;
         }
 
         private static void AddArrays(DecorBatch batch, List<Matrix4x4> list)
@@ -874,6 +985,114 @@ namespace FromNothing.Game
                 }
             }
             return n;
+        }
+
+        // ------------------------------------------------------------------ distant tree impostors (cosmetic)
+
+        private sealed class FarTreeChunk { public readonly List<(Mesh mesh, Material[] mats, Matrix4x4[] arr)> Batches = new List<(Mesh, Material[], Matrix4x4[])>(); public Bounds Bounds; }
+        private readonly Dictionary<ChunkCoord, FarTreeChunk> _farTrees = new Dictionary<ChunkCoord, FarTreeChunk>();
+        private readonly HashSet<ChunkCoord> _farPending = new HashSet<ChunkCoord>();
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(ChunkCoord c, FeatureInstance[] f, int gen)> _farDone = new System.Collections.Concurrent.ConcurrentQueue<(ChunkCoord, FeatureInstance[], int)>();
+        private readonly Dictionary<GameObject, (Mesh mesh, Material[] mats, Matrix4x4 local)> _farMeshCache = new Dictionary<GameObject, (Mesh, Material[], Matrix4x4)>();
+        private int _farGen, _farRunning;
+        private readonly List<ChunkCoord> _farScratch = new List<ChunkCoord>();
+
+        public int FarTreeInstanceCount { get { int n = 0; foreach (var c in _farTrees.Values) foreach (var b in c.Batches) n += b.arr.Length; return n; } }
+
+        private (Mesh, Material[], Matrix4x4) FarMesh(GameObject prefab)
+        {
+            if (_farMeshCache.TryGetValue(prefab, out var c)) return c;
+            var far = prefab.transform.Find("ModelFar");
+            var r = far != null && far.TryGetComponent<MeshFilter>(out var mf) && far.TryGetComponent<MeshRenderer>(out var mr)
+                ? (mf.sharedMesh, mr.sharedMaterials, prefab.transform.worldToLocalMatrix * far.localToWorldMatrix)
+                : ((Mesh)null, (Material[])null, Matrix4x4.identity);
+            _farMeshCache[prefab] = r;
+            return r;
+        }
+
+        /// <summary>Deterministic distant forest: the generator's own tree features (same positions, species and
+        /// variants as the real trees) drawn as ~40-triangle impostor meshes, instanced per 128 m chunk, only where real
+        /// tree GameObjects are not streamed. Chopped trees (world state) are skipped. Generation runs on worker threads.</summary>
+        private void UpdateFarTrees(ChunkCoord center)
+        {
+            int radius = GraphicsQuality.Current.FarTreeChunks;
+            if (radius <= _featureRadius) { _farTrees.Clear(); return; }
+            // integrate finished jobs (one per frame)
+            if (_farDone.TryDequeue(out var done))
+            {
+                _farRunning--;
+                _farPending.Remove(done.c);
+                if (done.gen == _farGen && Distance(done.c, center) <= radius + 1) _farTrees[done.c] = BuildFarChunk(done.c, done.f);
+            }
+            // drop far-away chunks
+            _farScratch.Clear();
+            foreach (var c in _farTrees.Keys) if (Distance(c, center) > radius + 1) _farScratch.Add(c);
+            foreach (var c in _farScratch) _farTrees.Remove(c);
+            // schedule missing chunks, nearest first, max 2 concurrent jobs
+            if (_farRunning < 2)
+            {
+                ChunkCoord best = default; int bestD = int.MaxValue;
+                for (int dz = -radius; dz <= radius; dz++)
+                for (int dx = -radius; dx <= radius; dx++)
+                {
+                    var c = new ChunkCoord(center.X + dx, center.Z + dz);
+                    int dd = Math.Max(Math.Abs(dx), Math.Abs(dz));
+                    if (dd <= _featureRadius || dd >= bestD || _farTrees.ContainsKey(c) || _farPending.Contains(c) || !_gen.IsChunkInWorld(c)) continue;
+                    best = c; bestD = dd;
+                }
+                if (bestD != int.MaxValue)
+                {
+                    _farPending.Add(best); _farRunning++;
+                    var gen = _gen; int token = _farGen; var c2 = best;
+                    Task.Run(() =>
+                    {
+                        FeatureInstance[] f;
+                        try { f = gen.GenerateFeatures(c2, FeatureKind.Tree); } catch { f = Array.Empty<FeatureInstance>(); }
+                        _farDone.Enqueue((c2, f, token));
+                    });
+                }
+            }
+            // draw
+            foreach (var kv in _farTrees)
+            {
+                int dd = Distance(kv.Key, center);
+                if (dd <= _featureRadius) continue;
+                if (_chunks.TryGetValue(kv.Key, out var cv) && cv.FeaturesActive) continue; // real trees present
+                foreach (var b in kv.Value.Batches)
+                    for (int sub = 0; sub < b.mesh.subMeshCount && sub < b.mats.Length; sub++)
+                    {
+                        if (b.mats[sub] == null) continue;
+                        var rp = new RenderParams(b.mats[sub]) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, worldBounds = kv.Value.Bounds, layer = gameObject.layer };
+                        for (int i = 0; i < b.arr.Length; i += 1023)
+                            Graphics.RenderMeshInstanced(rp, b.mesh, sub, b.arr, Math.Min(1023, b.arr.Length - i), i);
+                    }
+            }
+        }
+
+        private FarTreeChunk BuildFarChunk(ChunkCoord c, FeatureInstance[] features)
+        {
+            var chunk = new FarTreeChunk();
+            var groups = new Dictionary<Mesh, (Material[] mats, List<Matrix4x4> list)>();
+            float minY = float.MaxValue, maxY = float.MinValue;
+            foreach (var f in features)
+            {
+                if (f.Kind != FeatureKind.Tree) continue;
+                // One tree in three at distance (scaled up 25 %): similar canopy coverage for a third of the geometry.
+                if (f.Id % 3UL != 0UL) continue;
+                if (_ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted) continue;
+                var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
+                if (entry == null || entry.Prefabs.Length == 0) continue;
+                var (mesh, mats, local) = FarMesh(entry.Prefabs[f.VariantSeed % entry.Prefabs.Length]);
+                if (mesh == null) continue;
+                if (!groups.TryGetValue(mesh, out var g)) groups[mesh] = g = (mats, new List<Matrix4x4>());
+                g.list.Add(Matrix4x4.TRS(f.Position, Quaternion.Euler(0, f.Yaw, 0), Vector3.one * f.Scale * entry.BaseScale * 1.25f) * local);
+                minY = Mathf.Min(minY, f.Position.y); maxY = Mathf.Max(maxY, f.Position.y);
+            }
+            float cs = _gen.Settings.ChunkSize;
+            if (minY > maxY) { minY = 0; maxY = 0; }
+            chunk.Bounds = new Bounds(new Vector3((c.X + 0.5f) * cs, (minY + maxY) * 0.5f + 10f, (c.Z + 0.5f) * cs), new Vector3(cs + 20f, maxY - minY + 40f, cs + 20f));
+            foreach (var kv in groups) chunk.Batches.Add((kv.Key, kv.Value.mats, kv.Value.list.ToArray()));
+            return chunk;
         }
 
         // ------------------------------------------------------------------ photogrammetry props (cosmetic)

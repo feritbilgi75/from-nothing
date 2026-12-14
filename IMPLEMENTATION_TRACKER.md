@@ -129,3 +129,17 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | HDRP experiment | Performed (partial) | HDRP_COMPARISON_REPORT.md |
 | Standalone, multiplayer, saves, EditMode 62/62 | Verified | TEST_REPORT.md |
 | GTAO, contact shadows, impostors, TAA tuning | Not started | KNOWN_ISSUES.md |
+
+## Update 2026-12-14 — Asset Fidelity 6.0 (ASSET_FIDELITY_6.md, branch feature/asset-fidelity-6)
+| Item | Status |
+|---|---|
+| MF5 SSR rebuild + High/Ultra+ 1080p/1440p | Verified |
+| Tree age/shape variants | Verified |
+| Forest understory | Verified |
+| Far tree impostors | Experimental (Ultra+) |
+| River flow material | Implemented, not visually verified |
+| Plant Fibre bundle | Verified |
+| Discovery panel optional | Implemented |
+| Hands, animals | Blocked |
+| Buildings, machines, HUD style, animations, GTAO, TAA | Not started |
+| EditMode 62/62, standalone, multiplayer, saves | Verified |

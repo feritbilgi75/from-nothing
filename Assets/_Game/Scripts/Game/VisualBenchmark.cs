@@ -20,7 +20,7 @@ namespace FromNothing.Game
     /// </summary>
     public sealed class VisualBenchmark : MonoBehaviour
     {
-        public struct View { public string Name; public Vector3 Position; public float Yaw, Pitch; }
+        public struct View { public string Name; public Vector3 Position; public float Yaw, Pitch; public float ForcedTime; public bool Rain; }
 
         public static VisualBenchmark Active { get; private set; }
         public static string LastReport { get; private set; } = "";
@@ -45,7 +45,9 @@ namespace FromNothing.Game
                 ("pom", p => { p.Pom = true; return p; }),
                 ("ao_off", p => { p.Ssao = false; return p; }),
                 ("shafts_off", p => { p.SunShafts = false; return p; }),
+                ("fartrees_off", p => { p.FarTreeChunks = 0; return p; }),
                 ("rain", p => p), // weather response: wetness, puddles, rain particles, fog (handled below)
+                ("base_again", p => { p.VolumetricLight = p.Ssgi = p.WaterSsr = p.VolumetricClouds = p.Pom = false; return p; }), // order-effect control
             };
             _log.AppendLine();
             _log.AppendLine("## Feature sweep (each feature alone over 'base' = all MF5 experiments off)");
@@ -56,6 +58,7 @@ namespace FromNothing.Game
                 if (v.Name != "forest" && v.Name != "coast" && v.Name != "meadow" && v.Name != "elevated") continue;
                 pl.Motor.Teleport(v.Position); pl.SetLook(v.Yaw, v.Pitch);
                 yield return new WaitForSecondsRealtime(4f);
+                _log.AppendLine($"| {v.Name} | (counts) far impostors {ctx.Streamer.FarTreeInstanceCount}, near cover {ctx.Streamer.NearCoverInstanceCount}, scans {ctx.Streamer.ScanPropCount} | | | | |");
                 var basisOff = feats[0].f(basis);
                 // Freeze the player so every feature is captured from the identical transform (no sliding on slopes).
                 var frozenPos = pl.transform.position;
@@ -63,6 +66,7 @@ namespace FromNothing.Game
                 {
                     pl.transform.position = frozenPos;
                     GraphicsQuality.Apply(preset, f(basisOff), false);
+                    if (name == "base_again") GraphicsQuality.Apply(preset, basisOff, false);
                     EnvironmentController.WeatherOverride = name == "rain"
                         ? new WeatherState { CloudCover = 0.95f, Overcast = 1f, Rain = 0.85f, Fog = 0.5f, Wetness = 1f }
                         : new WeatherState { CloudCover = 0.3f };
@@ -141,6 +145,12 @@ namespace FromNothing.Game
             var eye = target - fwd * 11f + Quaternion.Euler(0, 90, 0) * fwd * 4f;
             var d = target - eye;
             views.Add(new View { Name = "settlement", Position = Ground(ctx.Generator, eye), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 10f });
+            views.Add(new View { Name = "settlement_night", Position = Ground(ctx.Generator, eye), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 10f, ForcedTime = 0.02f });
+            // Machinery close-up: the windmill placed above (mechanical power source).
+            var mill = new Vector3(cx - 6 + 1, 0, cz + 2 + 1);
+            var meye = mill + new Vector3(5f, 0, -6f);
+            var md = mill - meye;
+            views.Add(new View { Name = "machinery", Position = Ground(ctx.Generator, meye), Yaw = Mathf.Atan2(md.x, md.z) * Mathf.Rad2Deg, Pitch = -12f });
         }
 
         /// <summary>Strafes the player 3 m sideways over 45 frames for SMAA and TAA and saves frames 15/30/45 of the
@@ -207,11 +217,13 @@ namespace FromNothing.Game
             var ctx = GameContext.Current;
             if (PlayerNetwork.Local == null) { Finish("player never spawned"); yield break; }
             SetClearWeather(true);
+            // Re-apply the active preset once the world exists (camera/light data are created with the player).
+            GraphicsQuality.Apply(GraphicsQuality.Preset, GraphicsQuality.Current, false);
             var views = FindViews(ctx.Generator, ctx.SpawnPoint);
             _log.AppendLine($"# Visual benchmark {_label} seed {_seed} (generator v{ctx.Generator.Settings.GeneratorVersion})");
             var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             var camData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(PlayerNetwork.Local.Controller.Camera);
-            _log.AppendLine($"Render target {_width}x{_height}, render scale {(urp != null ? urp.renderScale : 1f)}, AA {camData.antialiasing}/{camData.antialiasingQuality}, " +
+            _log.AppendLine($"Window {Screen.width}x{Screen.height} (measured frames render at this size), capture target {_width}x{_height}, render scale {(urp != null ? urp.renderScale : 1f)}, AA {camData.antialiasing}/{camData.antialiasingQuality}, " +
                             $"FOV {PlayerNetwork.Local.Controller.Camera.fieldOfView:F0}, preset {GraphicsQuality.Preset}, weather forced clear, {(Application.isEditor ? "editor Play Mode" : "standalone development build")} on {SystemInfo.graphicsDeviceName}.");
             _log.AppendLine();
             _log.AppendLine("| view | position | yaw/pitch | time | avg ms | p95 ms | draw calls | setpass | batches | median ms | p99 ms | 1% low fps | cpu ms | gpu ms |");
@@ -235,24 +247,30 @@ namespace FromNothing.Game
                     views.Add(new View { Name = "grass_close", Position = meadow.Position, Yaw = meadow.Yaw + 40f, Pitch = 32f });
                     views.Add(new View { Name = "held_tool", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
                     views.Add(new View { Name = "held_food", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    views.Add(new View { Name = "held_fibre", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    views.Add(new View { Name = "meadow_rain", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = meadow.Pitch, Rain = true });
                     // A real player-built settlement (host-authoritative placement) + grass suppression check.
                     yield return BuildSettlement(ctx, pl, meadow, views);
                 }
             }
-            _log.AppendLine($"Scan props in loaded chunks: {ctx.Streamer.ScanPropCount}");
+            _log.AppendLine($"Scan props in loaded chunks: {ctx.Streamer.ScanPropCount}; far tree impostors: {ctx.Streamer.FarTreeInstanceCount}; near-cover instances: {ctx.Streamer.NearCoverInstanceCount}");
             foreach (var v in views)
             {
-                bool held = v.Name == "held_tool" || v.Name == "held_food";
+                bool held = v.Name == "held_tool" || v.Name == "held_food" || v.Name == "held_fibre";
                 if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(held);
-                if (held) SelectHeld(pl, v.Name == "held_tool" ? "stone_axe" : "berries");
+                if (held) SelectHeld(pl, v.Name == "held_tool" ? "stone_axe" : v.Name == "held_fibre" ? "plant_fiber" : "berries");
+                EnvironmentController.WeatherOverride = v.Rain
+                    ? new WeatherState { CloudCover = 0.95f, Overcast = 1f, Rain = 0.85f, Fog = 0.5f, Wetness = 1f }
+                    : new WeatherState { CloudCover = 0.3f };
                 pl.Motor.Teleport(v.Position);
                 pl.SetLook(v.Yaw, v.Pitch);
                 float w0 = Time.realtimeSinceStartup;
                 while (!ctx.Streamer.IsReadyAt(v.Position) && Time.realtimeSinceStartup - w0 < 30f) yield return null;
                 // Let features / decor / far terrain stream in and shaders compile.
                 yield return new WaitForSecondsRealtime(6f);
-                foreach (float tod in _times)
+                foreach (float tod0 in (v.ForcedTime > 0f ? new[] { v.ForcedTime } : _times))
                 {
+                    float tod = tod0;
                     SetTimeOfDay(ctx, tod);
                     pl.Motor.Teleport(v.Position);
                     pl.SetLook(v.Yaw, v.Pitch);
@@ -484,6 +502,28 @@ namespace FromNothing.Game
                     var p = a + new Vector3(6f, 0, 5f);
                     var d = a - p;
                     views.Add(new View { Name = "animal", Position = Ground(gen, p), Yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Pitch = 6f });
+                }
+            }
+
+            // River valley: dry bank 5-12 m from flowing fresh water (not a lake), looking across/along the water.
+            {
+                float bestR = float.MaxValue; Vector3 bank = Vector3.zero, water = Vector3.zero;
+                Scan(gen, spawn, 1400f, (p, s) =>
+                {
+                    if (!s.FreshWater || s.Biome == Biome.Lake || s.Height > s.WaterSurface - 0.3f) return;
+                    float dsp = (p - spawn).sqrMagnitude;
+                    if (dsp >= bestR) return;
+                    for (int a = 0; a < 8; a++)
+                    {
+                        var q = p + Quaternion.Euler(0, a * 45f, 0) * Vector3.forward * 9f;
+                        var qs = gen.Sample(q.x, q.z);
+                        if (qs.Height > qs.WaterSurface + 0.4f && qs.Slope < 0.35f) { bestR = dsp; bank = q; water = p; return; }
+                    }
+                });
+                if (bestR < float.MaxValue)
+                {
+                    var dw = water - bank;
+                    views.Add(new View { Name = "river", Position = Ground(gen, bank), Yaw = Mathf.Atan2(dw.x, dw.z) * Mathf.Rad2Deg + 25f, Pitch = 8f });
                 }
             }
 

@@ -21,6 +21,9 @@ MonoBehaviour:
     - {fileID: 8454304238256173432, guid: 9e5b9d3c46eea4907b8e05d1c5a0df06, type: 3}
     - {fileID: 3237493042258197622, guid: 57c1d312e259b43239aabc77f254b788, type: 3}
     - {fileID: 2427513810996276100, guid: d35360a416cff42d097b21b06eb9d675, type: 3}
+    - {fileID: 48727016769071651, guid: dd4ad119b118a44fca6c228af9b3757b, type: 3}
+    - {fileID: 2164256390879049678, guid: 015d15e81c2224d95b033de66009a927, type: 3}
+    - {fileID: 3049172457064971759, guid: e211fcfa7caba4a36a7e96a439328fc4, type: 3}
     DepletedPrefab: {fileID: 5097696106431398745, guid: 6a2cac6bfdb6843a3bb172a0271ae0b1, type: 3}
     InstancedDecor: 0
     BaseScale: 1
@@ -32,6 +35,9 @@ MonoBehaviour:
     - {fileID: 1222727552646270206, guid: 01993a30d2c884c65804566aaff70921, type: 3}
     - {fileID: 8395644703934406148, guid: 8091d31e57f0241e0a833fcf8cecf2d3, type: 3}
     - {fileID: 8142919229609615431, guid: 5aacecf02dc2046e8abb3fe96908ad5f, type: 3}
+    - {fileID: 7984718315565766876, guid: cdd997c1442a246ecbb2d3d922869591, type: 3}
+    - {fileID: 1167857904726858528, guid: 32c89d0b9d4c94df68712dc2b0cac33e, type: 3}
+    - {fileID: 5236663507774577252, guid: aee4e56ac9e3b453385c40603bee752a, type: 3}
     DepletedPrefab: {fileID: 5097696106431398745, guid: 6a2cac6bfdb6843a3bb172a0271ae0b1, type: 3}
     InstancedDecor: 0
     BaseScale: 1
@@ -43,6 +49,9 @@ MonoBehaviour:
     - {fileID: 2029552631842225746, guid: 0d0c6fe1db42049dc959859f80b19f74, type: 3}
     - {fileID: 8169527369180958978, guid: 5bc4d27910c8f43aaad373cb917a34db, type: 3}
     - {fileID: 8365467506462929833, guid: ff657e3fa9b564e988a8609e38f5c9e3, type: 3}
+    - {fileID: 6329753735221438836, guid: bfe83815425c34ff5bf6eadcaf0051d4, type: 3}
+    - {fileID: 2376452418186314814, guid: c6ddd8bc432eb4311b053bebc8391c6c, type: 3}
+    - {fileID: 8286391691877952898, guid: 5b9800e14a6ba4506801a36c60bd49c5, type: 3}
     DepletedPrefab: {fileID: 7395197574782382109, guid: d78a66fe9800d4cfc8f5200b3be4d29e, type: 3}
     InstancedDecor: 0
     BaseScale: 1

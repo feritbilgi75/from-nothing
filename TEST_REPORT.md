@@ -46,3 +46,12 @@
 | Old saves | 20261211-013922-12345 (10 structures) and 20261212-104821-777 (48 structures) load; save folder restored byte-identical |
 | Scan placement determinism | same seed gives the same props (deterministic hash); not covered by an automated test yet |
 | Graphics preference persistence | not automated |
+
+## Asset Fidelity 6.0 regression (2026-12-14)
+| Test | Result |
+|---|---|
+| EditMode suite | 62/62 pass |
+| AF6 standalone build | builds, runs 17-view benchmark at 1080p High (seeds 12345, 777), Ultra+ sweep, 1440p |
+| Grass suppression with real structures | 0 grass in 13 footprints (both seeds); regrowth after removal |
+| Multiplayer (two AF6 instances) | identical seed, terrain hash 99C6748734A3CBE7, feature ids 573C701482E075BF (959), 5 structures, weather; client grass-in-footprint 0 |
+| Old saves | 10 and 48 structures load; save folder restored byte-identical |

@@ -205,6 +205,56 @@ namespace FromNothing.EditorTools
             }
         }
 
+        /// <summary>Plant fibre bundle (~32 cm): 46 thin, slightly curved, tapered double-sided strands of varying length
+        /// and colour (vertex colour unused; strands split between two materials: green-straw and dry straw), tied in the
+        /// middle by a twisted band. Replaces the Quaternius wheat model that read as a cereal crop.</summary>
+        public static (Mesh mesh, Material[] mats) FibreBundle()
+        {
+            var b = new Builder();
+            var rng = new System.Random(311);
+            float R(float a, float c) => a + (float)rng.NextDouble() * (c - a);
+            for (int k = 0; k < 46; k++)
+            {
+                int sub = k % 3 == 0 ? 2 : 1;                             // a third of the strands dry
+                float ang = R(0, Mathf.PI * 2), rad = Mathf.Sqrt((float)rng.NextDouble()) * 0.012f;
+                var centre = new Vector3(Mathf.Cos(ang) * rad, 0.16f, Mathf.Sin(ang) * rad);
+                float len = R(0.26f, 0.36f), w = R(0.0018f, 0.0032f);
+                var bend = new Vector3(R(-1, 1), 0, R(-1, 1)).normalized * R(0.01f, 0.05f);
+                float twist = R(0, Mathf.PI);
+                const int SEG = 6;
+                int start = b.V.Count;
+                for (int i = 0; i <= SEG; i++)
+                {
+                    float t = i / (float)SEG, u = t * 2f - 1f;                 // -1 bottom .. 1 top, tied at 0
+                    var p = centre + new Vector3(0, u * len * 0.5f, 0) + bend * (u * u) + new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * Mathf.Abs(u) * 0.018f;
+                    var side = new Vector3(Mathf.Cos(twist + u), 0, Mathf.Sin(twist + u));
+                    float ww = w * (1f - Mathf.Pow(Mathf.Abs(u), 3f) * 0.7f);
+                    var n = Vector3.Cross(side, Vector3.up).normalized;
+                    b.V.Add(p - side * ww); b.N.Add(n); b.UV.Add(new Vector2(0, t));
+                    b.V.Add(p + side * ww); b.N.Add(n); b.UV.Add(new Vector2(1, t));
+                }
+                for (int i = 0; i < SEG; i++)
+                {
+                    int a0 = start + i * 2;
+                    b.Sub[sub].AddRange(new[] { a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3, a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2 });
+                }
+            }
+            // tie: two twisted wraps around the waist
+            for (int wv = 0; wv < 2; wv++)
+            {
+                var pts = new List<Vector3>(); var rad = new List<float>();
+                for (int k = 0; k <= 12; k++) { float a = k / 12f * Mathf.PI * 2f; pts.Add(new Vector3(Mathf.Cos(a) * 0.017f, 0.16f + (wv - 0.5f) * 0.008f, Mathf.Sin(a) * 0.017f)); rad.Add(0.0028f); }
+                b.Tube(pts, rad, 4, 0, 1f, 0.05f);
+            }
+            var mesh = b.Build("Item_FibreBundle");
+            if (!AssetDatabase.IsValidFolder(OutMesh)) AssetDatabase.CreateFolder("Assets/_Game/Art/Generated", "Tools");
+            string path = $"{OutMesh}/Item_FibreBundle.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing == null) AssetDatabase.CreateAsset(mesh, path);
+            else { existing.Clear(); EditorUtility.CopySerialized(mesh, existing); Object.DestroyImmediate(mesh); mesh = existing; EditorUtility.SetDirty(existing); }
+            return (mesh, new[] { LitMat("M_FibreTie", new Color(0.36f, 0.3f, 0.2f), 0.15f), LitMat("M_FibreGreen", new Color(0.42f, 0.45f, 0.24f), 0.25f), LitMat("M_FibreDry", new Color(0.62f, 0.55f, 0.36f), 0.2f) });
+        }
+
         public static (Mesh mesh, Material[] mats) StoneAxe() => Tool("Tool_StoneAxe", true);
         public static (Mesh mesh, Material[] mats) StonePickaxe() => Tool("Tool_StonePickaxe", false);
 

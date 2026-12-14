@@ -39,6 +39,8 @@ namespace FromNothing.Game
         public int WaterReflections = -1;
         public int VolumetricClouds = -1;
         public int Parallax = -1;
+        [Tooltip("Show the persistent Next Discovery tracker on the HUD (the handbook always lists it).")]
+        public bool ShowDiscoveryPanel = true;
 
         public static GameSettings Load()
         {

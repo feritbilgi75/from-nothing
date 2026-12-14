@@ -46,3 +46,9 @@ Menu (each: Preset / Off / On, saved in `GameSettings`): **Volumetric light**, *
 clouds (experimental)**, **Screen-space GI (experimental)**, **Ground parallax (experimental)**. Ultra+ turns on
 volumetric light, water SSR and parallax by default; nothing new is on in Low–Ultra. Photogrammetry props are on from
 Medium upward. Costs: PERFORMANCE_REPORT.md (MF5 sweep).
+
+## Asset Fidelity 6.0 additions
+* **Distant tree impostors**: Ultra+ only (6 chunks ≈ 770 m), off in Low–Ultra (IMPOSTOR_EXPERIMENT_REPORT.md).
+* **Show Next Discovery panel** (pause menu toggle; the handbook keeps the information).
+* Forest understory is part of the blade ground-cover layer (Medium and above).
+* Command line (development builds): `-fnPreset <0..4>` selects the preset for automated runs without saving it.

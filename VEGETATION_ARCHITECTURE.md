@@ -56,3 +56,11 @@ grass density slider divides spacing by √density. See GRAPHICS_SETTINGS.md.
 * Tiles are now 16 m; each grass tile has a property block with its biome-weighted moisture (`_TileMoist`).
 * Grass and foliage write motion vectors (wind at current and previous frame time).
 * Foliage wind is hierarchical (trunk, branch by radial distance, leaf flutter).
+
+## Asset Fidelity 6.0 changes
+* Trees: 8 variants per woodland species (0–4 mature, 5 old with broken limb stubs, 6 young, 7 leaning/curved).
+* Understory (woodland, by density × moisture, rolled on grass cells): saplings = young-variant LOD1 meshes 0.38–0.62×,
+  forest herbs = bush meshes, decor ferns, procedural mushrooms in clusters of 1–3. Herbs/ferns/mushrooms use the
+  short detail distance; saplings the grass distance.
+* Far impostors: opaque hull + trunk (88 triangles) per tree variant, every third generator tree beyond the feature
+  radius (Ultra+).

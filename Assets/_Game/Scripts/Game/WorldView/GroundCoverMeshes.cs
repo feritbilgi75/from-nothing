@@ -24,6 +24,61 @@ namespace FromNothing.Game
         }
 
         public static Mesh Pebble { get { if (_pebble == null) _pebble = BuildPebble(); return _pebble; } }
+        private static Mesh _mushroom;
+        private static Material[] _mushroomMats;
+        /// <summary>Small woodland mushroom (stem submesh 0, cap submesh 1), ~8 cm.</summary>
+        public static Mesh Mushroom { get { if (_mushroom == null) _mushroom = BuildMushroom(); return _mushroom; } }
+        public static Material[] MushroomMaterials
+        {
+            get
+            {
+                if (_mushroomMats != null) return _mushroomMats;
+                var sh = Shader.Find("Universal Render Pipeline/Lit");
+                if (sh == null) return null;
+                var stem = new Material(sh) { name = "M_MushroomStem", enableInstancing = true };
+                stem.SetColor("_BaseColor", new Color(0.78f, 0.74f, 0.66f)); stem.SetFloat("_Smoothness", 0.25f);
+                var cap = new Material(sh) { name = "M_MushroomCap", enableInstancing = true };
+                cap.SetColor("_BaseColor", new Color(0.42f, 0.27f, 0.16f)); cap.SetFloat("_Smoothness", 0.45f);
+                return _mushroomMats = new[] { stem, cap };
+            }
+        }
+
+        private static Mesh BuildMushroom()
+        {
+            var v = new List<Vector3>(); var t0 = new List<int>(); var t1 = new List<int>();
+            const int S = 8;
+            // stem: tapered tube 0..0.06 m
+            for (int ring = 0; ring < 2; ring++)
+            for (int i = 0; i <= S; i++)
+            {
+                float a = i / (float)S * Mathf.PI * 2f, r = ring == 0 ? 0.011f : 0.008f;
+                v.Add(new Vector3(Mathf.Cos(a) * r, ring * 0.06f, Mathf.Sin(a) * r));
+            }
+            for (int i = 0; i < S; i++) { int a = i, b = i + 1, c = i + S + 1, d = i + S + 2; t0.AddRange(new[] { a, c, b, b, c, d }); }
+            // cap: shallow dome (radius 3.5 cm) + underside
+            int baseCap = v.Count;
+            const int RINGS = 4;
+            for (int ring = 0; ring <= RINGS; ring++)
+            {
+                float f = ring / (float)RINGS;
+                float rr = 0.035f * Mathf.Sin(f * Mathf.PI * 0.5f);
+                float y = 0.06f + 0.022f * Mathf.Cos(f * Mathf.PI * 0.5f) - 0.006f;
+                for (int i = 0; i <= S; i++) { float a = i / (float)S * Mathf.PI * 2f; v.Add(new Vector3(Mathf.Cos(a) * rr, y, Mathf.Sin(a) * rr)); }
+            }
+            for (int ring = 0; ring < RINGS; ring++)
+            for (int i = 0; i < S; i++)
+            {
+                int a = baseCap + ring * (S + 1) + i, b = a + 1, c = a + S + 1, d = c + 1;
+                t1.AddRange(new[] { a, b, c, b, d, c });
+            }
+            int under = v.Count; v.Add(new Vector3(0, 0.05f, 0));
+            int rim = baseCap + RINGS * (S + 1);
+            for (int i = 0; i < S; i++) t0.AddRange(new[] { under, rim + i, rim + i + 1 });
+            var m = new Mesh { name = "Mushroom", subMeshCount = 2 };
+            m.SetVertices(v); m.SetTriangles(t0, 0); m.SetTriangles(t1, 1);
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
         public static Mesh Twig { get { if (_twig == null) _twig = BuildTwig(); return _twig; } }
 
         private struct Spec { public int Blades; public float Radius, HMin, HMax, WMin, WMax, Curl, Dry, Twist; }

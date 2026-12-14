@@ -22,6 +22,8 @@ Shader "FromNothing/StylizedWater"
         _DetailStrength ("Detail normal strength", Range(0, 2)) = 0.75
         _Roughness ("Sun glint roughness", Range(0.02, 0.4)) = 0.07
         _Refraction ("Refraction strength", Range(0, 0.1)) = 0.035
+        _River ("River mode (flow map from vertex colour)", Range(0, 1)) = 0
+        _FlowSpeed ("River flow speed", Float) = 1.2
     }
 
     SubShader
@@ -55,10 +57,11 @@ Shader "FromNothing/StylizedWater"
                 half4 _ScatterColor, _ShallowTint, _FoamColor;
                 float4 _Absorption;
                 float _Clarity, _FoamDistance, _WaveHeight, _WaveLength, _WaveSpeed, _DetailStrength, _Roughness, _Refraction;
+                float _River, _FlowSpeed;
             CBUFFER_END
             float4 _FN_GlobalWind;
 
-            struct Attributes { float4 positionOS : POSITION; };
+            struct Attributes { float4 positionOS : POSITION; float4 color : COLOR; };
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
@@ -66,6 +69,7 @@ Shader "FromNothing/StylizedWater"
                 float4 screenPos  : TEXCOORD1;
                 float3 normalWS   : TEXCOORD2;
                 float crest       : TEXCOORD3;
+                float3 flow       : TEXCOORD4; // river: xz flow direction, z: speed 0..1
             };
 
             // --- Gerstner waves ---------------------------------------------------------------------------------
@@ -112,11 +116,12 @@ Shader "FromNothing/StylizedWater"
                 float3 n; float crest;
                 // Fade displacement with distance (far ocean ring has huge triangles).
                 float distFade = saturate(1.0 - (distance(ws.xz, _WorldSpaceCameraPos.xz) - 180.0) / 260.0);
-                float3 disp = Waves(ws.xz, n, crest);
+                float3 disp = Waves(ws.xz, n, crest) * (1.0 - _River * 0.85); // rivers: small ripples, no swell
                 ws += disp * distFade;
                 o.positionWS = ws;
                 o.normalWS = normalize(lerp(float3(0, 1, 0), n, distFade));
-                o.crest = crest * distFade;
+                o.crest = crest * distFade * (1.0 - _River);
+                o.flow = _River > 0.5 ? float3(v.color.rg * 2.0 - 1.0, v.color.b) : float3(0, 0, 0);
                 o.positionCS = TransformWorldToHClip(ws);
                 o.screenPos = ComputeScreenPos(o.positionCS);
                 return o;
@@ -157,6 +162,17 @@ Shader "FromNothing/StylizedWater"
 
                 float3 n = normalize(i.normalWS);
                 float2 slope = DetailSlope(i.positionWS.xz, _Time.y * _WaveSpeed, detailFade) * lerp(0.35, 1.0, saturate(1.0 - viewDist / 600.0));
+                if (_River > 0.5)
+                {
+                    // Flow map: detail normals advected along the generated watercourse (two phases blended to hide
+                    // the reset), stronger and choppier where the water runs fast.
+                    float2 fdir = i.flow.xy * (0.25 + i.flow.z) * _FlowSpeed;
+                    float ph0 = frac(_Time.y * 0.35), ph1 = frac(_Time.y * 0.35 + 0.5);
+                    float wgt = abs(1.0 - 2.0 * ph0);
+                    float2 s0 = DetailSlope(i.positionWS.xz - fdir * ph0 * 3.0, 0, detailFade);
+                    float2 s1 = DetailSlope(i.positionWS.xz - fdir * ph1 * 3.0 + 0.37, 0, detailFade);
+                    slope = lerp(s1, s0, wgt) * (0.6 + i.flow.z * 1.2);
+                }
                 n = normalize(n + float3(-slope.x, 0, -slope.y));
                 if (!front) n = -n;
 
@@ -249,6 +265,15 @@ Shader "FromNothing/StylizedWater"
                 foam = max(foam, smoothstep(0.85, 1.0, foamZone) * (0.6 + 0.4 * nB));
                 float crestFoam = saturate((i.crest - 0.82) * 6.0) * saturate((nA * 0.7 + nB * 0.5) - 0.55) * 2.0;
                 foam = saturate(foam + crestFoam * 0.6);
+                if (_River > 0.5)
+                {
+                    // Rivers: no continuous white bank outline. Foam only in broken patches where the noise allows it
+                    // and as streaks in fast water (turbulence), advected with the flow.
+                    float2 fp2 = i.positionWS.xz - i.flow.xy * _Time.y * _FlowSpeed * (0.3 + i.flow.z);
+                    float patchy = saturate((NoiseD(fp2 * 0.7).x - 0.55) * 4.0);
+                    float streak = saturate((NoiseD(fp2 * float2(2.5, 0.8)).x - 0.6) * 3.0) * saturate(i.flow.z * 2.0);
+                    foam = saturate(foam * patchy * 0.8 + streak * 0.55);
+                }
                 col = lerp(col, _FoamColor.rgb * lightCol, foam * 0.9);
 
                 col = FN_ApplyAtmosphere(col, i.positionWS);

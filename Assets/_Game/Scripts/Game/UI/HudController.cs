@@ -620,6 +620,8 @@ namespace FromNothing.Game
             AddSlider(card, "Camera shake", 0f, 1f, s.CameraShake, v => s.CameraShake = v);
             AddSlider(card, "Master volume", 0f, 1f, s.MasterVolume, v => s.MasterVolume = v);
             AddSlider(card, "Effects volume", 0f, 1f, s.EffectsVolume, v => s.EffectsVolume = v);
+            var disc = Add(card, new Toggle("Show Next Discovery panel") { value = s.ShowDiscoveryPanel }, "fn-toggle");
+            disc.RegisterValueChangedCallback(e => { s.ShowDiscoveryPanel = e.newValue; GameSettings.NotifyChanged(); });
             var invert = Add(card, new Toggle("Invert mouse Y") { value = s.InvertY }, "fn-toggle");
             invert.RegisterValueChangedCallback(e => { s.InvertY = e.newValue; GameSettings.NotifyChanged(); });
             var presets = new System.Collections.Generic.List<string> { "Low", "Medium", "High", "Ultra", "Ultra+ (experimental)" };

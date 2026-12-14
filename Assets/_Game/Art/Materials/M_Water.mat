@@ -28,10 +28,12 @@ Material:
     - _Clarity: 0.75
     - _DepthRange: 9
     - _DetailStrength: 0.45
+    - _FlowSpeed: 1.2
     - _FoamDistance: 1.1
     - _FoamNoiseScale: 0.35
     - _GlintStrength: 0.6
     - _Refraction: 0.035
+    - _River: 0
     - _Roughness: 0.07
     - _WaveHeight: 0.18
     - _WaveLength: 14

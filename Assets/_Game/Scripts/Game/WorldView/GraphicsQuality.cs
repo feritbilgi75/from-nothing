@@ -40,6 +40,8 @@ namespace FromNothing.Game
             public float LodBias;
             /// <summary>Photogrammetry decoration (ScanPropCatalog).</summary>
             public bool ScanProps;
+            /// <summary>Distant tree impostors drawn out to this many chunks (128 m) from the player (0 = off).</summary>
+            public int FarTreeChunks;
             // Maximum Fidelity 5.0 experimental features (preset defaults; each can be forced on/off in settings).
             public bool VolumetricLight, Ssgi, WaterSsr, VolumetricClouds, Pom;
         }
@@ -48,20 +50,20 @@ namespace FromNothing.Game
         {
             // Low
             new Profile { ShadowResolution = 1024, ShadowDistance = 70f, Cascades = 2, CascadeSplit = new Vector3(0.25f, 0.5f, 0.75f), SoftShadows = SoftShadowQuality.Low,
-                          Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false, LodBias = 0.6f },
+                          Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false, LodBias = 0.6f, FarTreeChunks = 0 },
             // Medium
             new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
-                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f, ScanProps = true },
+                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f, ScanProps = true, FarTreeChunks = 0 },
             // High
             new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f, ScanProps = true },
+                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f, ScanProps = true, FarTreeChunks = 0 },
             // Ultra
             new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f, ScanProps = true },
+                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f, ScanProps = true, FarTreeChunks = 0 },
             // Ultra+ (experimental, quality over frame rate): longer shadows, denser and farther grass, full-detail
             // blades to 32 m, trees keep full detail twice as far.
             new Profile { ShadowResolution = 4096, ShadowDistance = 300f, Cascades = 4, CascadeSplit = new Vector3(0.04f, 0.13f, 0.38f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f, ScanProps = true, VolumetricLight = true, WaterSsr = true, Pom = true },
+                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f, ScanProps = true, FarTreeChunks = 6, VolumetricLight = true, WaterSsr = true, Pom = true },
         };
 
         public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;

@@ -157,6 +157,17 @@ namespace FromNothing.EditorTools
                     new LOD(0.006f, new Renderer[] { mr }),
                 });
                 group.RecalculateBounds();
+                // Far impostor mesh (inactive child, outside the LODGroup): drawn instanced by WorldStreamer on distant
+                // terrain where real tree GameObjects are not streamed. Never rendered as part of this prefab.
+                var (farMesh, farMats) = TreeGenerator.Tree(species, variant, 2);
+                var oldFar = root.transform.Find("ModelFar");
+                if (oldFar != null) Object.DestroyImmediate(oldFar.gameObject);
+                var far = new GameObject("ModelFar");
+                far.transform.SetParent(root.transform, false);
+                far.transform.localPosition = model.localPosition; far.transform.localRotation = model.localRotation; far.transform.localScale = model.localScale;
+                far.AddComponent<MeshFilter>().sharedMesh = farMesh;
+                far.AddComponent<MeshRenderer>().sharedMaterials = new[] { farMats[0], TreeGenerator.FarCanopyMaterial(species) };
+                far.SetActive(false);
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
@@ -187,9 +198,9 @@ namespace FromNothing.EditorTools
         public static void BuildResourcePrefabs()
         {
             // Procedural stylized-realism trees (TreeGenerator); same keys, counts and prefab paths as before.
-            TreeFamily("Tree_Common", TreeGenerator.Species.Broadleaf, 5, ColliderKind.TrunkCapsule);
-            TreeFamily("Tree_Birch", TreeGenerator.Species.Birch, 5, ColliderKind.TrunkCapsule);
-            TreeFamily("Tree_Pine", TreeGenerator.Species.Pine, 5, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Common", TreeGenerator.Species.Broadleaf, TreeGenerator.VariantsWithAge, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Birch", TreeGenerator.Species.Birch, TreeGenerator.VariantsWithAge, ColliderKind.TrunkCapsule);
+            TreeFamily("Tree_Pine", TreeGenerator.Species.Pine, TreeGenerator.VariantsWithAge, ColliderKind.TrunkCapsule);
             TreeFamily("Tree_Palm", TreeGenerator.Species.Palm, 4, ColliderKind.TrunkCapsule);
             TreeFamily("Tree_Stump", TreeGenerator.Species.Stump, 2, ColliderKind.Box);
             RockFamily("Rock", 7, RockGenerator.RockMaterial("M_Rock_Natural", 0.12f, Color.white), 101, new Vector3(2.0f, 1.3f, 1.8f), ColliderKind.ConvexMesh, 0);
@@ -229,7 +240,9 @@ namespace FromNothing.EditorTools
             Item("stick", null, 0.9f, new Vector3(0, 20, 0), StickMesh, M("M_WoodLight"));
             Item("stone", Load(KS + "resource-stone.fbx"), 1.8f, Vector3.zero);
             Item("log", Load(KS + "tree-log.fbx"), 0.9f, new Vector3(0, 30, 0));
-            Item("plant_fiber", Load(QN + "Wheat.fbx"), 0.4f, new Vector3(0, 0, 25));
+            // Procedural fibre bundle (was a Quaternius wheat model).
+            var fibre = ToolGenerator.FibreBundle();
+            Item("plant_fiber", null, 1f, new Vector3(0, 0, 20), fibre.mesh, null, null, fibre.mats);
             // Real-scale procedural berry sprig (was an oversized low-poly cherry model).
             var berry = ToolGenerator.BerrySprig();
             Item("berries", null, 1f, new Vector3(0, 0, 15), berry.mesh, null, null, berry.mats);
