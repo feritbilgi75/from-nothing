@@ -513,7 +513,11 @@ namespace FromNothing.Game
                 float bestR = float.MaxValue; Vector3 bank = Vector3.zero, water = Vector3.zero;
                 Scan(gen, spawn, 2500f, (p, s) =>
                 {
-                    if (!s.FreshWater || s.Biome == Biome.Lake || s.Height > s.WaterSurface - 0.3f) return;
+                    // Submerged river channels are classified Biome.Lake by the generator, so detect flowing water by
+                    // the slope of the water surface instead of by biome (lakes are flat).
+                    if (!s.FreshWater || s.Height > s.WaterSurface - 0.3f) return;
+                    var sa = gen.Sample(p.x + 6f, p.z); var sb = gen.Sample(p.x, p.z + 6f);
+                    if (Mathf.Max(Mathf.Abs(sa.WaterSurface - s.WaterSurface), Mathf.Abs(sb.WaterSurface - s.WaterSurface)) / 6f < 0.0015f) return;
                     float dsp = (p - spawn).sqrMagnitude;
                     if (dsp >= bestR) return;
                     for (int a = 0; a < 8; a++)

@@ -74,6 +74,7 @@ Shader "FromNothing/TerrainPBR"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "FN_Atmosphere.hlsl"
+            #include "FN_Canopy.hlsl"
             #include "FN_GroundCover.hlsl"
             #pragma multi_compile_fragment _ FN_TERRAIN_POM
 
@@ -309,7 +310,7 @@ Shader "FromNothing/TerrainPBR"
                 s.metallic = 0;
                 s.specular = 0;
                 s.smoothness = saturate(1 - arm.g);
-                s.occlusion = arm.r;
+                s.occlusion = arm.r * FN_CanopySky(i.positionWS);
                 s.alpha = 1;
                 s.normalTS = half3(0, 0, 1);
 

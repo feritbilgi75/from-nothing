@@ -84,6 +84,7 @@ Shader "FromNothing/Foliage"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "FN_Atmosphere.hlsl"
+            #include "FN_Canopy.hlsl"
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Varyings
@@ -132,7 +133,7 @@ Shader "FromNothing/Foliage"
                 SurfaceData s = (SurfaceData)0;
                 s.albedo = albedo;
                 s.smoothness = lerp(_Smoothness, 0.55, _FN_Weather.w * 0.6); // wet leaves: glossier
-                s.occlusion = lerp(0.6h, 1.0h, i.color.g);
+                s.occlusion = lerp(0.6h, 1.0h, i.color.g) * lerp(1.0h, FN_CanopySky(i.positionWS), 0.6h);
                 s.alpha = 1;
                 s.normalTS = half3(0, 0, 1);
                 half4 c = UniversalFragmentPBR(inputData, s);

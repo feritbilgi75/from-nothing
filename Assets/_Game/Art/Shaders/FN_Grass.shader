@@ -94,6 +94,7 @@ Shader "FromNothing/Grass"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             #include "FN_Atmosphere.hlsl"
+            #include "FN_Canopy.hlsl"
 
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 tangentOS : TANGENT; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V
@@ -148,7 +149,7 @@ Shader "FromNothing/Grass"
                 half3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 half ndl = saturate(dot(n, main.direction)) * 0.85h + 0.15h * saturate(dot(n, main.direction) * 0.5h + 0.5h);
                 half3 direct = main.color * main.shadowAttenuation * ndl * ao.directAmbientOcclusion;
-                half3 ambient = (SampleSH(n) + SampleSH(-n) * 0.3) * ao.indirectAmbientOcclusion; // sky light through thin blades
+                half3 ambient = (SampleSH(n) + SampleSH(-n) * 0.3) * ao.indirectAmbientOcclusion * FN_CanopySky(i.positionWS); // sky light through thin blades
                 half back = pow(saturate(dot(V, -main.direction)), 5.0h) * 0.7h + saturate(dot(-n, main.direction)) * 0.2h;
                 half3 trans = main.color * main.shadowAttenuation * back * _Translucency * h * albedo * 2.0;
                 half3 H = normalize(main.direction + V);
