@@ -25,3 +25,19 @@ biggest remaining fidelity gaps — were not upgraded (blocked or not reached).
 Regression: EditMode 62/62; AF6 standalone build; host/client identical (seed, terrain hash, 959 feature ids, structures,
 weather, client grass suppression 0); old saves with 10 and 48 structures load; user save folder restored
 byte-identical. Existing worlds show different tree *meshes* (8 variants instead of 5) — ids and yields unchanged.
+
+## Ready-made asset integration (second AF6 pass, 2026-12-14)
+Tracker: ASSET_INTEGRATION_TRACKER.md (candidates, licences, decisions, manual acquisition list).
+
+| Item | Category | Evidence |
+|---|---|---|
+| Batch integration utility (`ThirdPartyIntegrator`: importer settings, URP PBR/foliage materials, map packing, validation report) + download scripts | Verified | `Docs/Benchmarks/asset_validation.md` (67 prefabs, 0 problems) |
+| Vegetation comparison scene (procedural vs Conifers BOTD, Essential Nature Pack, Poly Haven plants) | Verified | `Docs/Benchmarks/af6_vegetation/*_row.png`, `*_close.png` |
+| Trees: no replacement (no meaningful improvement; BOTD needs its own CTI shader/wind stack; ENP trees stylised; Tree10 URP-incompatible) | Decided, documented | comparison shots |
+| Understory and riverbank plants: Poly Haven fern/shrub/nettle/weed scans + ENP Mugwort/Viola/Laurel/Eurya, density by biome and moisture | Verified in gameplay views | `af6_vegetation/veg2_*_forest*.jpg`, `*_riverbank*.jpg` |
+| Iron axe / iron pickaxe: CC0 2k PBR models | Verified held in first person | `af6_vegetation/veg2_s12345_held_iron_*.jpg` |
+| Riverbank benchmark view | Verified (finds coastal/inland riverbank biome); flowing river still not found within 2.5 km in seeds 12345/777 | veg2 reports |
+| Scan pivot fix (tilted source transforms) | Verified | comparison shots |
+
+Graphics development is frozen after this milestone; the next milestone is **Survival & Civilization 7.0**
+(technological progression, farming, animal husbandry, resource processing, mechanical automation).

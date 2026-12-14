@@ -176,5 +176,104 @@
       1509.2801377177238
     ],
     "resolution": "1k"
+  },
+  {
+    "id": "fern_02",
+    "name": "Fern 02",
+    "authors": {
+      "Rob Tuytel": "scanning",
+      "Rico Cilliers": "modeling"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/fern_02",
+    "polycount": 6232,
+    "dimensions_mm": [
+      1972.5302457809448,
+      1724.0281701087952,
+      427.6947118341923
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "shrub_02",
+    "name": "Shrub 02",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/shrub_02",
+    "polycount": 52317,
+    "dimensions_mm": [
+      5340.904712677002,
+      2060.703456401825,
+      2070.5229938030243
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "shrub_03",
+    "name": "Shrub 03",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/shrub_03",
+    "polycount": 16955,
+    "dimensions_mm": [
+      1366.9319450855255,
+      151.20302885770798,
+      402.78380597010255
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "shrub_04",
+    "name": "Shrub 04",
+    "authors": {
+      "Rico Cilliers": "All"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/shrub_04",
+    "polycount": 47813,
+    "dimensions_mm": [
+      746.7864416539669,
+      186.9201734662056,
+      280.6698549538851
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "nettle_plant",
+    "name": "Nettle Plant",
+    "authors": {
+      "Rob Tuytel": "Photography",
+      "Rico Cilliers": "modeling"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/nettle_plant",
+    "polycount": 46195,
+    "dimensions_mm": [
+      1084.1034203767776,
+      94.6834422647953,
+      218.78226287662983
+    ],
+    "resolution": "1k"
+  },
+  {
+    "id": "weed_plant_02",
+    "name": "Weed Plant 02",
+    "authors": {
+      "Rob Tuytel": "Photography",
+      "Rico Cilliers": "Modeling"
+    },
+    "license": "CC0 1.0",
+    "source": "https://polyhaven.com/a/weed_plant_02",
+    "polycount": 17062,
+    "dimensions_mm": [
+      2125.253051519394,
+      290.9194082021713,
+      75.0729264691472
+    ],
+    "resolution": "1k"
   }
 ]

@@ -181,3 +181,220 @@ MonoBehaviour:
     MaxScale: 0.75
     Sink: 0.35
     Radius: 2.0613542
+  - Id: fern_02_a
+    Prefab: {fileID: 7181378291593301918, guid: 2e0da5c2748494abbbe056587a843ff0, type: 3}
+    Category: 8
+    MinScale: 1.3
+    MaxScale: 2
+    Sink: 0.02
+    Radius: 0.3067107
+  - Id: fern_02_b
+    Prefab: {fileID: 7352383614044525670, guid: 21bebc4fc749f418088bc82dddf629e8, type: 3}
+    Category: 8
+    MinScale: 1.3
+    MaxScale: 2
+    Sink: 0.02
+    Radius: 0.4948737
+  - Id: fern_02_c
+    Prefab: {fileID: 2355817240010950800, guid: 0b62abd9635ee4fd49582ecfefe96402, type: 3}
+    Category: 8
+    MinScale: 1.3
+    MaxScale: 2
+    Sink: 0.02
+    Radius: 0.4371629
+  - Id: fern_02_d
+    Prefab: {fileID: 4836556616705022188, guid: 10da1785c161b46ceaf77a44e48969b3, type: 3}
+    Category: 8
+    MinScale: 1.3
+    MaxScale: 2
+    Sink: 0.02
+    Radius: 0.29663926
+  - Id: shrub_02_a
+    Prefab: {fileID: 2142254581624681050, guid: 83a1a062776554d91aed051f594ef2f9, type: 3}
+    Category: 9
+    MinScale: 0.6
+    MaxScale: 1
+    Sink: 0.03
+    Radius: 0.744132
+  - Id: shrub_02_b
+    Prefab: {fileID: 4011059187928906262, guid: ae5628f9b224b47f584dca6dc07c5f0a, type: 3}
+    Category: 9
+    MinScale: 0.6
+    MaxScale: 1
+    Sink: 0.03
+    Radius: 0.83826494
+  - Id: shrub_02_c
+    Prefab: {fileID: 4542962485613995677, guid: 0128c4f5b4c1143d7bbbf86041721455, type: 3}
+    Category: 9
+    MinScale: 0.6
+    MaxScale: 1
+    Sink: 0.03
+    Radius: 1.030352
+  - Id: shrub_02_d
+    Prefab: {fileID: 4601066986627625537, guid: e609337893c7f4c0a8094aebdd009a14, type: 3}
+    Category: 9
+    MinScale: 0.6
+    MaxScale: 1
+    Sink: 0.03
+    Radius: 0.73837066
+  - Id: shrub_03_a
+    Prefab: {fileID: 7148098127501418594, guid: 2b8c13bf472744d61adef99530daeb71, type: 3}
+    Category: 10
+    MinScale: 1.6
+    MaxScale: 2.4
+    Sink: 0.02
+    Radius: 0.10031192
+  - Id: shrub_03_b
+    Prefab: {fileID: 5403010714113895524, guid: ae3cec6471d01474292a26b7655acf95, type: 3}
+    Category: 10
+    MinScale: 1.6
+    MaxScale: 2.4
+    Sink: 0.02
+    Radius: 0.09215154
+  - Id: shrub_03_c
+    Prefab: {fileID: 2315995864312425853, guid: a2e8f0b5d5be34f73a87e35341da5dcf, type: 3}
+    Category: 10
+    MinScale: 1.6
+    MaxScale: 2.4
+    Sink: 0.02
+    Radius: 0.056577962
+  - Id: shrub_03_d
+    Prefab: {fileID: 8032355080884695117, guid: c90aa4729999742f4941fa42e5c2ebbc, type: 3}
+    Category: 10
+    MinScale: 1.6
+    MaxScale: 2.4
+    Sink: 0.02
+    Radius: 0.05638624
+  - Id: shrub_04_a
+    Prefab: {fileID: 7740397779583380652, guid: d5e02203a88ac4a9ebd69f73f56ab6be, type: 3}
+    Category: 10
+    MinScale: 1.8
+    MaxScale: 2.6
+    Sink: 0.02
+    Radius: 0.06793253
+  - Id: shrub_04_b
+    Prefab: {fileID: 8914560070097138521, guid: bf435099dd6044b149171d461e3e093e, type: 3}
+    Category: 10
+    MinScale: 1.8
+    MaxScale: 2.6
+    Sink: 0.02
+    Radius: 0.083210185
+  - Id: shrub_04_c
+    Prefab: {fileID: 793289352431652782, guid: 4d4eb8d9bc1e843f28e9465582e3178e, type: 3}
+    Category: 10
+    MinScale: 1.8
+    MaxScale: 2.6
+    Sink: 0.02
+    Radius: 0.08428501
+  - Id: shrub_04_d
+    Prefab: {fileID: 6971620912149255297, guid: fcc8af32178d24af0b122b41ed7919a4, type: 3}
+    Category: 10
+    MinScale: 1.8
+    MaxScale: 2.6
+    Sink: 0.02
+    Radius: 0.10892403
+  - Id: nettle_plant_medium_a
+    Prefab: {fileID: 7413701242919963435, guid: 839e8affe67204e25bd04a244923da9e, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.044531677
+  - Id: nettle_plant_medium_b
+    Prefab: {fileID: 6748414747890730924, guid: 18d0056dda5654605a8919f1be144cfc, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.03308244
+  - Id: nettle_plant_small_a
+    Prefab: {fileID: 4145146573010664820, guid: a3c05a5cf70df4ec3be81c9e551268c6, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.032096293
+  - Id: nettle_plant_small_b
+    Prefab: {fileID: 2104634539319917237, guid: c5a64e08fa31b488ebe260d6681dedf4, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.029862884
+  - Id: nettle_plant_tall_a
+    Prefab: {fileID: 7842691146695611538, guid: a44dca488d0344e098264b46635e5bf3, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.051795628
+  - Id: nettle_plant_tall_b
+    Prefab: {fileID: 4478013067841763360, guid: a23e308a7a98240e4ae3a71a6fea5081, type: 3}
+    Category: 10
+    MinScale: 3.2
+    MaxScale: 4.2
+    Sink: 0.02
+    Radius: 0.047341745
+  - Id: weed_plant_02_a
+    Prefab: {fileID: 3859713789271493565, guid: a2720426231f9404da5d1685894283b6, type: 3}
+    Category: 10
+    MinScale: 1.5
+    MaxScale: 2.2
+    Sink: 0.01
+    Radius: 0.14545977
+  - Id: weed_plant_02_b
+    Prefab: {fileID: 3776351966744770507, guid: 332eaed265cd64281a39c1b9d1134f5f, type: 3}
+    Category: 10
+    MinScale: 1.5
+    MaxScale: 2.2
+    Sink: 0.01
+    Radius: 0.09926809
+  - Id: weed_plant_02_c
+    Prefab: {fileID: 2906112493232580331, guid: a7059e431f4244a8a9e7ec51baf5fac3, type: 3}
+    Category: 10
+    MinScale: 1.5
+    MaxScale: 2.2
+    Sink: 0.01
+    Radius: 0.07172577
+  - Id: weed_plant_02_d
+    Prefab: {fileID: 225691383625752982, guid: f49809e37839d409b9e07887db9bc3d4, type: 3}
+    Category: 10
+    MinScale: 1.5
+    MaxScale: 2.2
+    Sink: 0.01
+    Radius: 0.077032655
+  - Id: weed_plant_02_e
+    Prefab: {fileID: 9149645762364431406, guid: f93f31af966c0420aa2f4a2572f8d24c, type: 3}
+    Category: 10
+    MinScale: 1.5
+    MaxScale: 2.2
+    Sink: 0.01
+    Radius: 0.05962493
+  - Id: enp_Mugwort
+    Prefab: {fileID: 7944125220625427551, guid: fa94edaca72a37b408d701f2a6ef2348, type: 3}
+    Category: 10
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.02
+    Radius: 0.85492516
+  - Id: enp_ViolaGrypoceras
+    Prefab: {fileID: 6321549689827405548, guid: ffcf65a7fba2bf34d8a3030e12523ebc, type: 3}
+    Category: 10
+    MinScale: 0.8
+    MaxScale: 1.1
+    Sink: 0.02
+    Radius: 0.43958473
+  - Id: enp_JapaneseLaurel
+    Prefab: {fileID: 660150108920504687, guid: 21c5ef842797d234baa651f2aa0c5cd7, type: 3}
+    Category: 9
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.02
+    Radius: 1.1607218
+  - Id: enp_JapaneseEurya
+    Prefab: {fileID: 4098682636338160445, guid: d6f226d39c561d94ba0cab51fe723f85, type: 3}
+    Category: 9
+    MinScale: 0.8
+    MaxScale: 1.2
+    Sink: 0.02
+    Radius: 1.1607227

@@ -1171,6 +1171,7 @@ namespace FromNothing.Game
                 int near = ax < 0.5f ? (az < 0.5f ? i00 : i01) : (az < 0.5f ? i10 : i11);
                 var biome = d.Biomes[near];
                 float forest = d.Forest != null ? d.Forest[near] : 0f;
+                float scanMoist = d.Moisture != null ? Mathf.Clamp01(d.Moisture[near]) : 0.5f;
                 cats.Clear();
                 switch (biome)
                 {
@@ -1180,11 +1181,18 @@ namespace FromNothing.Game
                             cats.Add((ScanPropCatalog.Category.MossRock, 0.03f)); cats.Add((ScanPropCatalog.Category.Stump, 0.02f));
                             cats.Add((ScanPropCatalog.Category.Log, 0.012f)); cats.Add((ScanPropCatalog.Category.Branches, 0.08f));
                             cats.Add((ScanPropCatalog.Category.Roots, 0.01f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f));
+                            cats.Add((ScanPropCatalog.Category.Fern, 0.2f * (0.5f + scanMoist))); cats.Add((ScanPropCatalog.Category.Shrub, 0.05f));
+                            cats.Add((ScanPropCatalog.Category.Herb, 0.08f * (0.3f + scanMoist)));
                         }
-                        else { cats.Add((ScanPropCatalog.Category.Branches, 0.03f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f)); }
+                        else
+                        {
+                            cats.Add((ScanPropCatalog.Category.Branches, 0.03f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f));
+                            cats.Add((ScanPropCatalog.Category.Shrub, 0.07f)); cats.Add((ScanPropCatalog.Category.Fern, 0.06f)); cats.Add((ScanPropCatalog.Category.Herb, 0.05f));
+                        }
                         break;
                     case Biome.Grassland:
-                        cats.Add((ScanPropCatalog.Category.Boulder, 0.006f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.04f)); break;
+                        cats.Add((ScanPropCatalog.Category.Boulder, 0.006f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.03f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.04f));
+                        cats.Add((ScanPropCatalog.Category.Shrub, 0.015f)); cats.Add((ScanPropCatalog.Category.Herb, 0.04f * scanMoist)); break;
                     case Biome.Highland: case Biome.Mountain:
                         cats.Add((ScanPropCatalog.Category.Boulder, 0.03f)); cats.Add((ScanPropCatalog.Category.MossRock, 0.03f));
                         cats.Add((ScanPropCatalog.Category.SmallRock, 0.07f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.07f)); break;
@@ -1193,7 +1201,9 @@ namespace FromNothing.Game
                     case Biome.Beach:
                         cats.Add((ScanPropCatalog.Category.Pebble, 0.05f)); cats.Add((ScanPropCatalog.Category.SmallRock, 0.015f)); cats.Add((ScanPropCatalog.Category.Log, 0.004f)); break;
                     case Biome.Riverbank: case Biome.Wetland:
-                        cats.Add((ScanPropCatalog.Category.SmallRock, 0.05f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.08f)); cats.Add((ScanPropCatalog.Category.Log, 0.008f)); break;
+                        // Bank vegetation: shrubs, nettles/weeds and ferns soften the water's edge (AF6).
+                        cats.Add((ScanPropCatalog.Category.SmallRock, 0.04f)); cats.Add((ScanPropCatalog.Category.Pebble, 0.06f)); cats.Add((ScanPropCatalog.Category.Log, 0.008f));
+                        cats.Add((ScanPropCatalog.Category.Shrub, 0.16f)); cats.Add((ScanPropCatalog.Category.Herb, 0.3f)); cats.Add((ScanPropCatalog.Category.Fern, 0.1f)); break;
                 }
                 float acc = 0f; ScanPropCatalog.Category? pick = null;
                 foreach (var (c, p) in cats) { acc += p; if (u2 < acc) { pick = c; break; } }

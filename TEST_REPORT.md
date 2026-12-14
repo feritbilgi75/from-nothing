@@ -55,3 +55,13 @@
 | Grass suppression with real structures | 0 grass in 13 footprints (both seeds); regrowth after removal |
 | Multiplayer (two AF6 instances) | identical seed, terrain hash 99C6748734A3CBE7, feature ids 573C701482E075BF (959), 5 structures, weather; client grass-in-footprint 0 |
 | Old saves | 10 and 48 structures load; save folder restored byte-identical |
+
+## AF6 ready-made asset pass (2026-12-14, AF6b build)
+| Test | Result |
+|---|---|
+| EditMode suite | 62/62 pass |
+| Asset validation (`ThirdPartyIntegrator.Validate`) | 67 prefabs, 0 problems |
+| Standalone 1080p High (20 views incl. riverbank, held iron axe/pickaxe) and Ultra+ | runs; numbers in PERFORMANCE_REPORT.md |
+| Grass suppression with real structures | 0 grass in 13 footprints |
+| Multiplayer (two AF6b instances) | identical: terrain hash 99C6748734A3CBE7, feature ids 573C701482E075BF (959), 5 structures; client grass-in-footprint 0 |
+| Old saves | 10 and 48 structures load; save folder restored byte-identical |

@@ -62,3 +62,12 @@ No new third-party assets. Blade grass, pebbles and twigs are generated in code;
 
 ## Maximum Fidelity 5.0 (2026-12-14)
 11 CC0 Poly Haven photogrammetry models and 2 CC0 displacement maps — see PHOTOGRAMMETRY_ASSET_TRACKER.md for ids, authors, URLs and polycounts (`Assets/ThirdParty/PolyHaven/polyhaven_models.json`).
+
+## Asset Fidelity 6.0 — ready-made assets (2026-12-14)
+| Asset | Author / source | Licence | Path | Use |
+|---|---|---|---|---|
+| Survival Tools (Hatchet, Pickaxe, Hammer, 2k PBR) | Gar5546x, https://opengameart.org/content/survival-tools | CC0 1.0 | `Assets/ThirdParty/OpenGameArt/SurvivalTools/` | iron_axe, iron_pickaxe item/held models (hammer unused yet) |
+| fern_02, shrub_02, shrub_03, shrub_04, nettle_plant, weed_plant_02 | Poly Haven (authors in `polyhaven_models.json`) | CC0 1.0 | `Assets/ThirdParty/PolyHaven/Models/` | cosmetic understory and bank plants |
+| Essential Nature Pack (Mugwort, ViolaGrypoceras, JapaneseLaurel, JapaneseEurya used) | Polyeler, Unity Asset Store | Unity Asset Store EULA (Standard) | `Assets/Polyeler/` (imported by the developer) | cosmetic understory and bank plants |
+| Conifers [BOTD], Realistic Tree 10 | Forst; Unity Asset Store | Unity Asset Store EULA | `Assets/Forst/`, `Assets/Tree10/` (imported by the developer) | evaluated only, not used in the game |
+Asset Store content may be used in the game but not redistributed as source; keep the repository private.

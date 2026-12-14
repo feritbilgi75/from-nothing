@@ -45,3 +45,6 @@
 | 41 | Art | Building pieces, machines, HUD styling, interaction animations not upgraded in AF6. | Next pass. |
 | 42 | Benchmark | Night settlement shows an unlit campfire (no fuel) — night readability depends on moonlight only. | Fuel the campfire in the benchmark. |
 | 43 | Vegetation | Decorative ferns resemble gatherable fibre plants (only the prompt distinguishes them). | Different fern species for decor. |
+| 44 | Vegetation | Plant scans have no wind sway (mesh scale 0.01×100 makes FN_Foliage height-based sway ~0; leaf flutter only). | Normalise import scale or add a per-material sway scale. |
+| 45 | Vegetation | Conifers [BOTD] tall-tree LOD rendered red leaves in the editor comparison; not investigated (pack not used). | Only if BOTD is adopted. |
+| 46 | Assets | Free URP Riverside Plants & Trees not in the project (manual Asset Store acquisition). | Developer import, then reference in ScanPropBuilder. |

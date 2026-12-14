@@ -18,8 +18,10 @@ RES = "1k"
 MODELS = [
     "rock_moss_set_01", "rock_moss_set_02", "rock_07", "rock_09", "stone_01", "boulder_01",
     "tree_stump_01", "tree_stump_02", "dead_tree_trunk", "dry_branches_medium_01", "root_cluster_01",
+    # Asset Fidelity 6.0: understory and riverbank plants (alpha-cut foliage scans)
+    "fern_02", "shrub_02", "shrub_03", "shrub_04", "nettle_plant", "weed_plant_02",
 ]
-MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao"}
+MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough", "AO": "ao", "Alpha": "alpha"}
 
 
 def get(url, tries=4):

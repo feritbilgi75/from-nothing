@@ -1,0 +1,73 @@
+# Third-party asset validation
+
+67 prefabs, 0 with problems.
+
+| prefab | LOD0 tris | size (m) | problems |
+|---|---|---|---|
+| Scan_boulder_01 | 66122 | 1.27×1.00×1.83 |  |
+| Scan_dead_tree_trunk | 101802 | 3.05×0.29×0.28 |  |
+| Scan_dry_branches_medium_01_a | 5933 | 0.32×0.34×1.30 |  |
+| Scan_dry_branches_medium_01_b | 5254 | 0.15×0.14×1.04 |  |
+| Scan_dry_branches_medium_01_c | 5616 | 0.13×0.14×0.78 |  |
+| Scan_fern_02_a | 784 | 0.55×0.29×0.61 |  |
+| Scan_fern_02_b | 2384 | 0.99×0.43×0.89 |  |
+| Scan_fern_02_c | 2248 | 0.87×0.35×0.77 |  |
+| Scan_fern_02_d | 816 | 0.57×0.21×0.59 |  |
+| Scan_nettle_plant_medium_a | 5896 | 0.08×0.13×0.09 |  |
+| Scan_nettle_plant_medium_b | 5664 | 0.07×0.10×0.07 |  |
+| Scan_nettle_plant_small_a | 3592 | 0.06×0.06×0.04 |  |
+| Scan_nettle_plant_small_b | 1088 | 0.06×0.02×0.04 |  |
+| Scan_nettle_plant_tall_a | 6984 | 0.10×0.22×0.09 |  |
+| Scan_nettle_plant_tall_b | 8080 | 0.08×0.19×0.09 |  |
+| Scan_rock_07 | 14844 | 0.17×0.14×0.32 |  |
+| Scan_rock_09 | 12416 | 0.07×0.03×0.14 |  |
+| Scan_rock_moss_set_01_rock01 | 11000 | 2.24×1.47×3.37 |  |
+| Scan_rock_moss_set_01_rock02 | 10996 | 2.66×1.26×3.26 |  |
+| Scan_rock_moss_set_01_rock03 | 5000 | 2.11×1.10×2.08 |  |
+| Scan_rock_moss_set_01_rock04 | 10589 | 2.13×1.77×1.96 |  |
+| Scan_rock_moss_set_01_rock05 | 16548 | 1.82×1.21×3.00 |  |
+| Scan_rock_moss_set_01_rock06 | 8994 | 2.13×1.26×2.76 |  |
+| Scan_rock_moss_set_02_rock07 | 9826 | 1.69×0.74×1.22 |  |
+| Scan_rock_moss_set_02_rock08 | 8000 | 1.21×0.53×0.98 |  |
+| Scan_rock_moss_set_02_rock09 | 7894 | 1.63×0.61×1.01 |  |
+| Scan_rock_moss_set_02_rock10 | 8000 | 2.20×0.77×1.55 |  |
+| Scan_rock_moss_set_02_rock11 | 8000 | 1.95×1.31×1.53 |  |
+| Scan_rock_moss_set_02_rock12 | 7999 | 1.58×0.74×1.44 |  |
+| Scan_rock_moss_set_02_rock13 | 7928 | 2.09×1.26×1.14 |  |
+| Scan_root_cluster_01 | 225261 | 4.12×1.51×2.68 |  |
+| Scan_shrub_02_a | 7590 | 1.33×1.75×1.49 |  |
+| Scan_shrub_02_b | 5242 | 1.68×1.59×1.48 |  |
+| Scan_shrub_02_c | 9234 | 2.02×1.94×2.06 |  |
+| Scan_shrub_02_d | 5188 | 1.31×1.58×1.48 |  |
+| Scan_shrub_03_a | 2385 | 0.20×0.40×0.15 |  |
+| Scan_shrub_03_b | 2134 | 0.18×0.35×0.12 |  |
+| Scan_shrub_03_c | 1790 | 0.10×0.30×0.11 |  |
+| Scan_shrub_03_d | 1978 | 0.11×0.26×0.09 |  |
+| Scan_shrub_04_a | 3726 | 0.14×0.20×0.11 |  |
+| Scan_shrub_04_b | 6589 | 0.14×0.21×0.17 |  |
+| Scan_shrub_04_c | 6177 | 0.16×0.28×0.17 |  |
+| Scan_shrub_04_d | 10835 | 0.22×0.27×0.19 |  |
+| Scan_shrub_sorrel_01_a | 353 | 0.04×0.06×0.06 |  |
+| Scan_shrub_sorrel_01_b | 414 | 0.07×0.05×0.06 |  |
+| Scan_shrub_sorrel_01_c | 284 | 0.04×0.03×0.04 |  |
+| Scan_shrub_sorrel_01_d | 990 | 0.06×0.05×0.05 |  |
+| Scan_shrub_sorrel_01_e | 503 | 0.06×0.05×0.05 |  |
+| Scan_shrub_sorrel_01_f | 355 | 0.03×0.02×0.05 |  |
+| Scan_shrub_sorrel_01_g | 71 | 0.02×0.04×0.02 |  |
+| Scan_shrub_sorrel_01_h | 71 | 0.02×0.04×0.03 |  |
+| Scan_shrub_sorrel_01_i | 63 | 0.03×0.04×0.02 |  |
+| Scan_shrub_sorrel_01_j | 67 | 0.02×0.05×0.02 |  |
+| Scan_shrub_sorrel_01_k | 148 | 0.02×0.06×0.01 |  |
+| Scan_stone_01 | 53520 | 0.15×0.07×0.09 |  |
+| Scan_tree_stump_01 | 41046 | 1.43×0.57×1.59 |  |
+| Scan_tree_stump_02 | 62345 | 1.52×0.52×1.39 |  |
+| Scan_weed_plant_02_a | 2967 | 0.22×0.07×0.29 |  |
+| Scan_weed_plant_02_b | 2273 | 0.19×0.07×0.20 |  |
+| Scan_weed_plant_02_c | 1766 | 0.14×0.05×0.14 |  |
+| Scan_weed_plant_02_d | 1928 | 0.15×0.04×0.11 |  |
+| Scan_weed_plant_02_e | 2182 | 0.12×0.04×0.06 |  |
+| Item_iron_axe | 860 | 0.05×0.55×0.21 |  |
+| Item_iron_pickaxe | 2008 | 0.05×0.75×0.72 |  |
+| Item_stone_axe | 128 | 0.05×0.59×0.15 |  |
+| Item_stone_pickaxe | 128 | 0.05×0.59×0.24 |  |
+| Item_plant_fiber | 192 | 0.21×0.37×0.11 |  |

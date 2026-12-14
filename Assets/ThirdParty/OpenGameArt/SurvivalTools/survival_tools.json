@@ -1,0 +1,17 @@
+{
+  "name": "Survival Tools",
+  "author": "Gar5546x",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/survival-tools",
+  "sha256": "2fec98c0295afcdd7a069949f7322757b237f4984f54829d56440c74f44bca25",
+  "files": [
+    "Hatchet.fbx",
+    "Pickaxe.fbx",
+    "Hammer.fbx",
+    "SurvivalTools_Base_Color.png",
+    "SurvivalTools_Normal.png",
+    "SurvivalTools_Metallic.png",
+    "SurvivalTools_Roughness.png",
+    "SurvivalTools_Mixed_AO.png"
+  ]
+}

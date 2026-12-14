@@ -27,7 +27,7 @@ Transform:
   m_GameObject: {fileID: 540353383527128944}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.0031391624, y: -0.069952965, z: -0.142302}
+  m_LocalPosition: {x: -0.0031391606, y: 0.0019071698, z: 0.017836511}
   m_LocalScale: {x: 100, y: 100.00003, z: 100.00003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -117,7 +117,7 @@ Transform:
   m_GameObject: {fileID: 5025877350598298859}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.0031391624, y: -0.069952965, z: -0.142302}
+  m_LocalPosition: {x: -0.0031391606, y: 0.0019071698, z: 0.017836511}
   m_LocalScale: {x: 100, y: 100.00003, z: 100.00003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -207,7 +207,7 @@ Transform:
   m_GameObject: {fileID: 5092125693894961255}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.0031391624, y: -0.069952965, z: -0.142302}
+  m_LocalPosition: {x: -0.0031391606, y: 0.0019071698, z: 0.017836511}
   m_LocalScale: {x: 100, y: 100.00003, z: 100.00003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -297,7 +297,7 @@ Transform:
   m_GameObject: {fileID: 7475988512543069067}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -0.0031391624, y: -0.069952965, z: -0.142302}
+  m_LocalPosition: {x: -0.0031391606, y: 0.0019071698, z: 0.017836511}
   m_LocalScale: {x: 100, y: 100.00003, z: 100.00003}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -404,8 +404,8 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7715699520746554096}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0.000017181039, y: 0.000015810132, z: -0.16016154}
-  m_Size: 0.3205544
+  m_LocalReferencePoint: {x: 0.000017181039, y: 0.071875945, z: -0.000023044646}
+  m_Size: 0.32055444
   m_FadeMode: 0
   m_AnimateCrossFading: 0
   m_LastLODIsBillboard: 0

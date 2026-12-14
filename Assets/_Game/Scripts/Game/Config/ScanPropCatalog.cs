@@ -8,7 +8,7 @@ namespace FromNothing.Game
     [CreateAssetMenu(menuName = "From Nothing/Scan Prop Catalog", fileName = "ScanPropCatalog")]
     public sealed class ScanPropCatalog : ScriptableObject
     {
-        public enum Category { MossRock = 0, Boulder = 1, SmallRock = 2, Pebble = 3, Stump = 4, Log = 5, Branches = 6, Roots = 7 }
+        public enum Category { MossRock = 0, Boulder = 1, SmallRock = 2, Pebble = 3, Stump = 4, Log = 5, Branches = 6, Roots = 7, Fern = 8, Shrub = 9, Herb = 10 }
 
         [Serializable]
         public sealed class Entry

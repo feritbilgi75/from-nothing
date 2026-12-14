@@ -1,0 +1,22 @@
+- FN Common 1: height 9.7 m
+- FN Common 5 (old): height 10.2 m
+- FN Birch 1: height 9.4 m
+- ENP SawtoothOak: height 6.0 m
+- ENP PlaneTree: height 10.7 m
+- ENP CherryBlossom: height 11.0 m
+- FN Pine 1: height 13.0 m
+- FN Pine 5 (old): height 14.3 m
+- BOTD Tall: height 28.1 m
+- BOTD Medium: height 19.4 m
+- ENP Pine: height 13.4 m
+- ENP JapaneseCedar: height 18.2 m
+- FN Bush: height 1.3 m
+- FN FiberPlant: height 0.7 m
+- PH fern_02: height 0.6 m
+- PH shrub_02: height 1.4 m
+- PH nettle x3: height 0.7 m
+- PH shrub_04 x2.5: height 0.7 m
+- ENP Mugwort: height 0.7 m
+- ENP JapaneseLaurel: height 1.0 m
+- ENP Viola: height 0.6 m
+- ENP FallenLeaves: height 0.1 m

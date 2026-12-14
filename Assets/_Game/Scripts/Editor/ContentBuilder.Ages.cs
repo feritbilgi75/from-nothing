@@ -238,6 +238,19 @@ namespace FromNothing.EditorTools
             return ItemPrefabs[id];
         }
 
+        private static bool ThirdPartyItem(string id, string fbx, float size, float yaw)
+        {
+            var mat = ThirdPartyIntegrator.SurvivalToolsMaterial();
+            string path = $"{ThirdPartyIntegrator.SurvivalTools}/{fbx}";
+            if (mat == null || Load(path) == null) return false;
+            ThirdPartyIntegrator.ConfigureModel(path, false);
+            var root = new GameObject("Item_" + id);
+            var model = FitModel(path, new Vector3(size, size, size), null, root.transform, 1f, yaw, true);
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.sharedMaterials = new[] { mat };
+            ItemPrefabs[id] = SavePrefab(root, $"{PrefabItems}/Item_{id}.prefab");
+            return true;
+        }
+
         private static GameObject OreItem(string id, string ore)
         {
             var root = new GameObject("Item_" + id);
@@ -276,8 +289,10 @@ namespace FromNothing.EditorTools
             ModelItem("sheep", QANI + "Sheep.fbx", null, 0.6f);
             ModelItem("cow", QANI + "Cow.fbx", null, 0.7f);
             ModelItem("gear", KFAC + "cog-a.fbx", FactoryKit, 0.4f);
-            ModelItem("iron_axe", KS + "tool-axe-upgraded.fbx", null, 0.65f, 90f);
-            ModelItem("iron_pickaxe", KS + "tool-pickaxe-upgraded.fbx", null, 0.65f, 90f);
+            // Asset Fidelity 6.0: CC0 OpenGameArt "Survival Tools" (2k PBR iron hatchet / pickaxe) when fetched
+            // (Tools/AssetPipeline/opengameart_survival_tools.py); Kenney models otherwise.
+            if (!ThirdPartyItem("iron_axe", "Hatchet.fbx", 0.55f, 90f)) ModelItem("iron_axe", KS + "tool-axe-upgraded.fbx", null, 0.65f, 90f);
+            if (!ThirdPartyItem("iron_pickaxe", "Pickaxe.fbx", 0.75f, 90f)) ModelItem("iron_pickaxe", KS + "tool-pickaxe-upgraded.fbx", null, 0.65f, 90f);
             foreach (var (id, ore) in new[] { ("copper_ore", "Copper"), ("tin_ore", "Tin"), ("iron_ore", "Iron"), ("coal", "Coal"), ("clay", "Clay"), ("quartz", "Quartz") }) OreItem(id, ore);
             ProcItem("charcoal", k => { k.Box(M("M_Charcoal"), new Vector3(0, 0.06f, 0), new Vector3(0.22f, 0.12f, 0.18f), 12f); k.Box(M("M_Charcoal"), new Vector3(0.08f, 0.15f, 0.02f), new Vector3(0.12f, 0.08f, 0.1f), 40f); });
             ProcItem("brick", k => k.Box(M("M_Brick"), new Vector3(0, 0.05f, 0), new Vector3(0.24f, 0.1f, 0.12f)));

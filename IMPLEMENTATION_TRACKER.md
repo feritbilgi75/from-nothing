@@ -143,3 +143,6 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Hands, animals | Blocked |
 | Buildings, machines, HUD style, animations, GTAO, TAA | Not started |
 | EditMode 62/62, standalone, multiplayer, saves | Verified |
+| Ready-made assets: iron tools (CC0), understory/bank plants (Poly Haven CC0 + ENP), integration utility, comparison scene | Verified |
+| Tree replacement | Rejected after comparison (ASSET_INTEGRATION_TRACKER.md) |
+| Graphics development | **Frozen** — next milestone: Survival & Civilization 7.0 |

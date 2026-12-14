@@ -42,7 +42,7 @@ LODGroup:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 20776861569595456}
   serializedVersion: 3
-  m_LocalReferencePoint: {x: 0, y: -0.000000059604645, z: -0.6075728}
+  m_LocalReferencePoint: {x: 0, y: 0.37239712, z: 0}
   m_Size: 1.6930082
   m_FadeMode: 0
   m_AnimateCrossFading: 0
@@ -102,7 +102,7 @@ Transform:
   m_GameObject: {fileID: 7835961315600003692}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: -0.045720793, y: -0.05318004, z: -0.60260856}
+  m_LocalPosition: {x: -0.045720816, y: 0.31921715, z: 0.0049642324}
   m_LocalScale: {x: 67.89861, y: 67.8986, z: 67.8986}
   m_ConstrainProportionsScale: 0
   m_Children: []

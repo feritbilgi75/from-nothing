@@ -248,6 +248,8 @@ namespace FromNothing.Game
                     views.Add(new View { Name = "held_tool", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
                     views.Add(new View { Name = "held_food", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
                     views.Add(new View { Name = "held_fibre", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    views.Add(new View { Name = "held_iron_axe", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
+                    views.Add(new View { Name = "held_iron_pickaxe", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = 12f });
                     views.Add(new View { Name = "meadow_rain", Position = meadow.Position, Yaw = meadow.Yaw, Pitch = meadow.Pitch, Rain = true });
                     // A real player-built settlement (host-authoritative placement) + grass suppression check.
                     yield return BuildSettlement(ctx, pl, meadow, views);
@@ -256,9 +258,10 @@ namespace FromNothing.Game
             _log.AppendLine($"Scan props in loaded chunks: {ctx.Streamer.ScanPropCount}; far tree impostors: {ctx.Streamer.FarTreeInstanceCount}; near-cover instances: {ctx.Streamer.NearCoverInstanceCount}");
             foreach (var v in views)
             {
-                bool held = v.Name == "held_tool" || v.Name == "held_food" || v.Name == "held_fibre";
+                bool held = v.Name.StartsWith("held_");
                 if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(held);
-                if (held) SelectHeld(pl, v.Name == "held_tool" ? "stone_axe" : v.Name == "held_fibre" ? "plant_fiber" : "berries");
+                if (held) SelectHeld(pl, v.Name == "held_tool" ? "stone_axe" : v.Name == "held_fibre" ? "plant_fiber"
+                    : v.Name == "held_iron_axe" ? "iron_axe" : v.Name == "held_iron_pickaxe" ? "iron_pickaxe" : "berries");
                 EnvironmentController.WeatherOverride = v.Rain
                     ? new WeatherState { CloudCover = 0.95f, Overcast = 1f, Rain = 0.85f, Fog = 0.5f, Wetness = 1f }
                     : new WeatherState { CloudCover = 0.3f };
@@ -508,7 +511,7 @@ namespace FromNothing.Game
             // River valley: dry bank 5-12 m from flowing fresh water (not a lake), looking across/along the water.
             {
                 float bestR = float.MaxValue; Vector3 bank = Vector3.zero, water = Vector3.zero;
-                Scan(gen, spawn, 1400f, (p, s) =>
+                Scan(gen, spawn, 2500f, (p, s) =>
                 {
                     if (!s.FreshWater || s.Biome == Biome.Lake || s.Height > s.WaterSurface - 0.3f) return;
                     float dsp = (p - spawn).sqrMagnitude;
@@ -524,6 +527,26 @@ namespace FromNothing.Game
                 {
                     var dw = water - bank;
                     views.Add(new View { Name = "river", Position = Ground(gen, bank), Yaw = Mathf.Atan2(dw.x, dw.z) * Mathf.Rad2Deg + 25f, Pitch = 8f });
+                }
+            }
+
+            // Riverbank / wetland vegetation (AF6 bank plants): nearest dry riverbank or wetland sample, looking downhill.
+            {
+                float bestB = float.MaxValue; Vector3 bankP = Vector3.zero;
+                Scan(gen, spawn, 2500f, (p, s) =>
+                {
+                    if ((s.Biome != Biome.Riverbank && s.Biome != Biome.Wetland) || s.Height < s.WaterSurface + 0.3f || s.Slope > 0.3f) return;
+                    float dsp = (p - spawn).sqrMagnitude;
+                    if (dsp < bestB) { bestB = dsp; bankP = p; }
+                });
+                if (bestB < float.MaxValue)
+                {
+                    var c = gen.Sample(bankP.x, bankP.z);
+                    var e = gen.Sample(bankP.x + 6f, bankP.z);
+                    var n = gen.Sample(bankP.x, bankP.z + 6f);
+                    var down = new Vector3(c.Height - e.Height, 0f, c.Height - n.Height);
+                    float yaw = down.sqrMagnitude > 1e-4f ? Mathf.Atan2(down.x, down.z) * Mathf.Rad2Deg : 0f;
+                    views.Add(new View { Name = "riverbank", Position = Ground(gen, bankP - down.normalized * 4f), Yaw = yaw, Pitch = 10f });
                 }
             }
 

@@ -21,7 +21,7 @@ namespace FromNothing.EditorTools
         private const string OutMats = "Assets/_Game/Art/Materials/Scan";
         private const string CatalogPath = "Assets/_Game/Prefabs/Resources/FN/ScanPropCatalog.asset";
 
-        private struct Spec { public string Model; public ScanPropCatalog.Category Cat; public float Min, Max, Sink; public bool Collider; }
+        private struct Spec { public string Model; public ScanPropCatalog.Category Cat; public float Min, Max, Sink; public bool Collider, Plant; }
 
         private static readonly Spec[] Specs =
         {
@@ -36,6 +36,15 @@ namespace FromNothing.EditorTools
             new Spec { Model = "dead_tree_trunk", Cat = ScanPropCatalog.Category.Log, Min = 0.9f, Max = 1.3f, Sink = 0.25f, Collider = true },
             new Spec { Model = "dry_branches_medium_01", Cat = ScanPropCatalog.Category.Branches, Min = 0.8f, Max = 1.2f, Sink = 0.05f },
             new Spec { Model = "root_cluster_01", Cat = ScanPropCatalog.Category.Roots, Min = 0.5f, Max = 0.75f, Sink = 0.35f },
+            // Asset Fidelity 6.0: understory and riverbank plants (alpha-cut scans, FromNothing/Foliage material).
+            // Scan heights: fern 0.2-0.43 m, shrub_02 1.6-1.9 m, nettle 0.06-0.22 m, shrub_03/04 0.2-0.4 m,
+            // weed rosettes 0.05-0.07 m, sorrel 0.03-0.06 m (small specimens) - herbs are scaled to mature sizes.
+            new Spec { Model = "fern_02", Cat = ScanPropCatalog.Category.Fern, Min = 1.3f, Max = 2.0f, Sink = 0.02f, Plant = true },
+            new Spec { Model = "shrub_02", Cat = ScanPropCatalog.Category.Shrub, Min = 0.6f, Max = 1.0f, Sink = 0.03f, Plant = true },
+            new Spec { Model = "shrub_03", Cat = ScanPropCatalog.Category.Herb, Min = 1.6f, Max = 2.4f, Sink = 0.02f, Plant = true },
+            new Spec { Model = "shrub_04", Cat = ScanPropCatalog.Category.Herb, Min = 1.8f, Max = 2.6f, Sink = 0.02f, Plant = true },
+            new Spec { Model = "nettle_plant", Cat = ScanPropCatalog.Category.Herb, Min = 3.2f, Max = 4.2f, Sink = 0.02f, Plant = true },
+            new Spec { Model = "weed_plant_02", Cat = ScanPropCatalog.Category.Herb, Min = 1.5f, Max = 2.2f, Sink = 0.01f, Plant = true },
         };
 
         [MenuItem("From Nothing/Content/Build Scan Props")]
@@ -49,16 +58,41 @@ namespace FromNothing.EditorTools
                 string dir = $"{Src}/{spec.Model}";
                 string fbx = $"{dir}/{spec.Model}.fbx";
                 ConfigureImporter(fbx);
-                var mat = Material(spec.Model, dir);
+                var mat = spec.Plant
+                    ? ThirdPartyIntegrator.FoliageMaterial($"M_Plant_{spec.Model}", $"{dir}/{spec.Model}_diff.jpg", $"{dir}/{spec.Model}_alpha.jpg", 0.4f)
+                    : Material(spec.Model, dir);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
                 if (model == null) { Debug.LogWarning("Scan missing: " + fbx); continue; }
-                var filters = model.GetComponentsInChildren<MeshFilter>(true);
-                bool hasLods = filters.Length > 1 && System.Array.TrueForAll(filters, f => f.name.Contains("_LOD"));
-                if (hasLods)
-                    entries.Add(MakePrefab(spec, spec.Model, Sorted(filters), mat));
-                else
-                    foreach (var f in filters)
-                        entries.Add(MakePrefab(spec, f.name, new[] { f }, mat));
+                // Group meshes by name without the _LODn suffix: "x_LOD0..3" is one prop with LODs, while
+                // "x_a_LOD0", "x_b_LOD0" (plant scans) are separate variants.
+                var groups = new SortedDictionary<string, List<MeshFilter>>(System.StringComparer.Ordinal);
+                foreach (var f in model.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    int k = f.name.LastIndexOf("_LOD", System.StringComparison.Ordinal);
+                    string key = k > 0 ? f.name.Substring(0, k) : f.name;
+                    if (!groups.TryGetValue(key, out var l)) groups[key] = l = new List<MeshFilter>();
+                    l.Add(f);
+                }
+                foreach (var g in groups)
+                    entries.Add(MakePrefab(spec, groups.Count == 1 && g.Value.Count > 1 ? spec.Model : g.Key, Sorted(g.Value.ToArray()), mat));
+            }
+            // Ready-made understory from the Essential Nature Pack (Unity Asset Store, imported by the developer into
+            // Assets/Polyeler): low-poly URP plants with their own LODGroups, used as-is when present.
+            foreach (var (file, c, min, max) in new[]
+            {
+                ("Mugwort", ScanPropCatalog.Category.Herb, 0.8f, 1.2f), ("ViolaGrypoceras", ScanPropCatalog.Category.Herb, 0.8f, 1.1f),
+                ("JapaneseLaurel", ScanPropCatalog.Category.Shrub, 0.8f, 1.2f), ("JapaneseEurya", ScanPropCatalog.Category.Shrub, 0.8f, 1.2f),
+            })
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Polyeler/EssentialNaturePack/Prefabs/{file}.prefab");
+                if (prefab == null) continue;
+                var bounds = new Bounds(); bool first = true;
+                foreach (var r in prefab.GetComponentsInChildren<Renderer>()) { if (first) { bounds = r.bounds; first = false; } else bounds.Encapsulate(r.bounds); }
+                entries.Add(new ScanPropCatalog.Entry
+                {
+                    Id = "enp_" + file, Prefab = prefab, Category = c, MinScale = min, MaxScale = max, Sink = 0.02f,
+                    Radius = Mathf.Max(bounds.size.x, bounds.size.z) * 0.5f,
+                });
             }
             var cat = AssetDatabase.LoadAssetAtPath<ScanPropCatalog>(CatalogPath);
             if (cat == null) { cat = ScriptableObject.CreateInstance<ScanPropCatalog>(); AssetDatabase.CreateAsset(cat, CatalogPath); }
@@ -135,11 +169,21 @@ namespace FromNothing.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(outPath);
         }
 
+        private static Bounds WorldBounds(Transform t, Mesh m)
+        {
+            var bb = m.bounds;
+            var r = new Bounds(t.TransformPoint(bb.center), Vector3.zero);
+            for (int k = 0; k < 8; k++)
+                r.Encapsulate(t.TransformPoint(bb.center + Vector3.Scale(bb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1))));
+            return r;
+        }
+
         private static ScanPropCatalog.Entry MakePrefab(Spec spec, string name, MeshFilter[] lods, Material mat)
         {
             var mesh0 = lods[0].sharedMesh;
             var b = mesh0.bounds;
             var root = new GameObject($"Scan_{name}");
+            Bounds pivot = default;
             var renderers = new List<Renderer>();
             for (int i = 0; i < lods.Length; i++)
             {
@@ -149,12 +193,14 @@ namespace FromNothing.EditorTools
                 // Pivot: centre of the footprint, bottom of the mesh (in the source mesh's local frame).
                 child.transform.localRotation = src.transform.localRotation;
                 child.transform.localScale = src.transform.lossyScale;
-                var centre = child.transform.TransformVector(new Vector3(b.center.x, b.min.y, b.center.z));
-                child.transform.localPosition = -centre;
                 child.AddComponent<MeshFilter>().sharedMesh = src.sharedMesh;
                 var mr = child.AddComponent<MeshRenderer>();
+                // Pivot from the rotated, scaled mesh in prop space (bounds of LOD0, shared by all LODs): footprint
+                // centre at ground level. Works for scans whose source transforms are tilted (plant sets).
+                if (i == 0) { child.transform.localPosition = Vector3.zero; pivot = WorldBounds(child.transform, mesh0); }
+                child.transform.localPosition = -new Vector3(pivot.center.x, pivot.min.y, pivot.center.z);
                 mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.On;
+                mr.shadowCastingMode = spec.Plant && i > 0 ? ShadowCastingMode.Off : ShadowCastingMode.On;
                 renderers.Add(mr);
             }
             var group = root.AddComponent<LODGroup>();
@@ -165,7 +211,7 @@ namespace FromNothing.EditorTools
                 for (int i = 0; i < renderers.Count; i++) levels[i] = new LOD(i < h.Length ? h[i] : 0.01f, new[] { renderers[i] });
                 group.SetLODs(levels);
             }
-            else group.SetLODs(new[] { new LOD(spec.Cat == ScanPropCatalog.Category.Pebble ? 0.01f : 0.004f, renderers.ToArray()) });
+            else group.SetLODs(new[] { new LOD(spec.Plant ? 0.02f : spec.Cat == ScanPropCatalog.Category.Pebble ? 0.01f : 0.004f, renderers.ToArray()) });
             group.RecalculateBounds();
             var size = Vector3.Scale(b.size, lods[0].transform.lossyScale);
             var worldSize = renderers[0].bounds.size;
