@@ -37,7 +37,7 @@ namespace FromNothing.Realism
             for (int x = 0; x < res; x++)
             {
                 float wx = origin + (x + 0.5f) * px, wz = origin + (z + 0.5f) * px;
-                px4[z * res + x] = new Color(cover[z * res + x], (RefWorld.Height(wx, wz) + 64f) / 256f, 0f, 1f);
+                px4[z * res + x] = new Color(cover[z * res + x], RefWorld.Height(wx, wz), 0f, 1f);
             }
             _map.SetPixels(px4); _map.Apply();
             Shader.SetGlobalTexture("_FN_CanopyMap", _map);

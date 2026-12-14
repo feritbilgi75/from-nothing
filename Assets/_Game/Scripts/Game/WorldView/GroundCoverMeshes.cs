@@ -96,9 +96,30 @@ namespace FromNothing.Game
             _ => new Spec { Blades = 26, Radius = 0.3f, HMin = 0.7f, HMax = 1.3f, WMin = 0.009f, WMax = 0.015f, Curl = 0.12f, Dry = 0.3f, Twist = 0.3f },
         };
 
+        /// <summary>Fundamental Realism: photographic grass-clump cards (Poly Haven grass_medium_01 atlas) instead of
+        /// procedural blades. Same patch radius/heights per kind, so placement density and suppression are unchanged.</summary>
+        public static bool PhotoCards = true;
+
+        // Clump billboards in the atlas (pixel rects in a 1024 image, top-left origin).
+        private static readonly RectInt[] Clumps =
+        {
+            new RectInt(200, 765, 270, 127), new RectInt(602, 778, 236, 107), new RectInt(22, 898, 176, 102),
+            new RectInt(248, 908, 260, 92), new RectInt(592, 888, 206, 112),
+        };
+
         private static void Build()
         {
             _lod0 = new Mesh[KindCount]; _lod1 = new Mesh[KindCount];
+            if (PhotoCards)
+            {
+                for (int k = 0; k < KindCount; k++)
+                {
+                    var s = SpecFor((Kind)k);
+                    _lod0[k] = BuildCards(s, k, 5, 3, $"GrassCards_{(Kind)k}_LOD0");
+                    _lod1[k] = BuildCards(s, k, 3, 2, $"GrassCards_{(Kind)k}_LOD1");
+                }
+                return;
+            }
             for (int k = 0; k < KindCount; k++)
             {
                 var s = SpecFor((Kind)k);
@@ -107,6 +128,45 @@ namespace FromNothing.Game
                 // wider blades keep the sward's coverage at distance).
                 _lod1[k] = BuildPatch(s, 0.45f, 2.8f, 1, 7919 + k * 31, $"Grass_{(Kind)k}_LOD1");
             }
+        }
+
+        /// <summary>A patch of photographic clumps: each clump is 'planes' vertical cards crossing at equal angles,
+        /// normals bent toward up (the sward shades like a canopy), colour.r = wind phase, colour.g = 1 (no crown AO).</summary>
+        private static Mesh BuildCards(Spec s, int kind, int clumps, int planes, string name)
+        {
+            var r = new System.Random(4211 + kind * 97);
+            float R(float a, float b) => a + (float)r.NextDouble() * (b - a);
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>(); var uv = new List<Vector2>();
+            float hScale = kind == (int)Kind.Reed ? 1.25f : 1f;
+            for (int q = 0; q < clumps; q++)
+            {
+                var rect = Clumps[(kind * 2 + q * 3) % Clumps.Length];
+                float h = R(Mathf.Max(0.16f, s.HMin), Mathf.Max(0.22f, s.HMax)) * 1.15f * hScale;
+                float w = h * rect.width / rect.height * (kind == (int)Kind.Reed ? 0.55f : 1f);
+                float rad = s.Radius * 0.95f * Mathf.Sqrt((float)r.NextDouble());
+                float ang = R(0, Mathf.PI * 2f);
+                var centre = new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad);
+                float rot = R(0, Mathf.PI);
+                float u0 = rect.x / 1024f, u1 = (rect.x + rect.width) / 1024f, vb = 1f - (rect.y + rect.height) / 1024f, vt = 1f - rect.y / 1024f;
+                float phase = (float)r.NextDouble();
+                for (int p = 0; p < planes; p++)
+                {
+                    float a = rot + p * Mathf.PI / planes;
+                    var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (w * 0.5f);
+                    var face = Vector3.Cross(dir.normalized, Vector3.up);
+                    var nn = (face * 0.35f + Vector3.up).normalized;
+                    int b0 = v.Count;
+                    v.Add(centre - dir + Vector3.down * 0.03f); v.Add(centre + dir + Vector3.down * 0.03f); v.Add(centre + dir + Vector3.up * h); v.Add(centre - dir + Vector3.up * h);
+                    for (int i = 0; i < 4; i++) n.Add(nn);
+                    uv.Add(new Vector2(u0, vb)); uv.Add(new Vector2(u1, vb)); uv.Add(new Vector2(u1, vt)); uv.Add(new Vector2(u0, vt));
+                    c.Add(new Color(phase, 1f, 0.5f, 1f)); c.Add(new Color(phase, 1f, 0.5f, 1f)); c.Add(new Color(phase, 1f, 0.5f, 1f)); c.Add(new Color(phase, 1f, 0.5f, 1f));
+                    t.Add(b0); t.Add(b0 + 2); t.Add(b0 + 1); t.Add(b0); t.Add(b0 + 3); t.Add(b0 + 2);
+                }
+            }
+            var m = new Mesh { name = name };
+            m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetColors(c); m.SetTriangles(t, 0);
+            m.RecalculateTangents(); m.RecalculateBounds();
+            return m;
         }
 
         private static Mesh BuildPatch(Spec s, float bladeFraction, float widthMul, int segments, int seed, string name)

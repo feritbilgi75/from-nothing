@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using FromNothing.Core;
 using FromNothing.World;
+using FromNothing.Gameplay;
 using Unity.Profiling;
 using UnityEngine;
 
@@ -107,6 +108,33 @@ namespace FromNothing.Game
             if (def == null) return buildId + ": unknown";
             foreach (var c in def.Cost) if (c.Item != null) DevTools.Give(c.Item.Id, c.Count);
             return DevTools.Place(buildId, x, z, rot);
+        }
+
+        /// <summary>Fells the nearest tree through the authoritative server gather path and checks depletion and the
+        /// localized canopy-field update (Fundamental Realism production integration).</summary>
+        private IEnumerator HarvestTest(GameContext ctx, PlayerController pl)
+        {
+            var server = NetworkSession.Instance != null ? NetworkSession.Instance.Server : null;
+            if (server == null || ctx.Streamer == null) { _log.AppendLine("Harvest test: skipped (no host session)"); yield break; }
+            PlayerRecord p = null; foreach (var r in server.Players) { p = r; break; }
+            if (p == null || !ctx.Streamer.NearestStandingTree(pl.transform.position, out var tree)) { _log.AppendLine("Harvest test: no tree"); yield break; }
+            pl.Motor.Teleport(tree.Position + new Vector3(1.6f, 0f, 0f));
+            DevTools.Give("stone_axe", 1);
+            yield return new WaitForSecondsRealtime(1.5f);
+            int slot = -1;
+            for (int i = 0; i < p.Inventory.SlotCount; i++) if (!p.Inventory[i].IsEmpty && ctx.Database.Items.Get(p.Inventory[i].ItemId)?.Id == "stone_axe") { slot = i; break; }
+            float before = ctx.Streamer.CanopyCoverAt(tree.Position);
+            int hits = 0; GatherStatus last = default;
+            for (; hits < 60; hits++)
+            {
+                var o = server.Gather(p, tree.Id, tree.Chunk, tree.Position + new Vector3(1.6f, 0f, 0f), slot);
+                last = o.Status;
+                if (o.Status == GatherStatus.Depleted || !o.Success) break;
+            }
+            yield return new WaitForSecondsRealtime(4f); // fall animation + canopy re-stamp on a worker thread
+            bool depleted = ctx.WorldState.TryGet(tree.Id, out var st) && st.Depleted;
+            float after = ctx.Streamer.CanopyCoverAt(tree.Position);
+            _log.AppendLine($"Harvest test: tree {tree.Id} slot {slot} hits {hits + 1} last {last} depleted={depleted}; canopy cover at the trunk {before:F2} -> {after:F2}");
         }
 
         private IEnumerator BuildSettlement(GameContext ctx, PlayerController pl, View meadow, List<View> views)
@@ -315,6 +343,7 @@ namespace FromNothing.Game
             }
             if (pl.ViewModel != null) pl.ViewModel.gameObject.SetActive(true);
             if (Sweep) yield return FeatureSweep(ctx, pl, views);
+            yield return HarvestTest(ctx, pl);
             if (Motion)
             {
                 var meadow = views.Find(x => x.Name == "forest");

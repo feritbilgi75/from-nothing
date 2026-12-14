@@ -53,17 +53,17 @@ namespace FromNothing.Game
                           Ssao = false, GroundCoverSpacing = 0f, GroundCoverDistance = 0f, SimpleWater = true, DecorDistance = 70f, SunShafts = false, LodBias = 0.6f, FarTreeChunks = 0 },
             // Medium
             new Profile { ShadowResolution = 2048, ShadowDistance = 120f, Cascades = 3, CascadeSplit = new Vector3(0.12f, 0.38f, 0.75f), SoftShadows = SoftShadowQuality.Medium,
-                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f, ScanProps = true, FarTreeChunks = 0 },
+                          Ssao = true, GroundCoverSpacing = 1.3f, GroundCoverDistance = 42f, GrassLod0Distance = 8f, SimpleWater = false, DecorDistance = 95f, SunShafts = false, LodBias = 0.9f, ScanProps = true, FarTreeChunks = 3 },
             // High
             new Profile { ShadowResolution = 4096, ShadowDistance = 180f, Cascades = 4, CascadeSplit = new Vector3(0.067f, 0.2f, 0.47f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.2f, ScanProps = true, FarTreeChunks = 0 },
+                          Ssao = true, GroundCoverSpacing = 0.9f, GroundCoverDistance = 60f, GrassLod0Distance = 14f, SimpleWater = false, DecorDistance = 110f, SunShafts = true, LodBias = 1.0f, ScanProps = true, FarTreeChunks = 5 },
             // Ultra
             new Profile { ShadowResolution = 4096, ShadowDistance = 230f, Cascades = 4, CascadeSplit = new Vector3(0.05f, 0.16f, 0.42f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f, ScanProps = true, FarTreeChunks = 0 },
+                          Ssao = true, GroundCoverSpacing = 0.72f, GroundCoverDistance = 80f, GrassLod0Distance = 22f, SimpleWater = false, DecorDistance = 140f, SunShafts = true, LodBias = 1.6f, ScanProps = true, FarTreeChunks = 7 },
             // Ultra+ (experimental, quality over frame rate): longer shadows, denser and farther grass, full-detail
             // blades to 32 m, trees keep full detail twice as far.
             new Profile { ShadowResolution = 4096, ShadowDistance = 300f, Cascades = 4, CascadeSplit = new Vector3(0.04f, 0.13f, 0.38f), SoftShadows = SoftShadowQuality.High,
-                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f, ScanProps = true, FarTreeChunks = 6, VolumetricLight = true, WaterSsr = true, Pom = true },
+                          Ssao = true, GroundCoverSpacing = 0.6f, GroundCoverDistance = 100f, GrassLod0Distance = 32f, SimpleWater = false, DecorDistance = 160f, SunShafts = true, LodBias = 2.2f, ScanProps = true, FarTreeChunks = 9, VolumetricLight = true, WaterSsr = true, Pom = true },
         };
 
         public static GraphicsPreset Preset { get; private set; } = GraphicsPreset.High;
@@ -144,6 +144,8 @@ namespace FromNothing.Game
         public static void Apply(GraphicsPreset preset, Profile p, bool notify)
         {
             QualitySettings.lodBias = p.LodBias > 0f ? p.LodBias : 1f;
+            TreeDetail.UseFull = preset == GraphicsPreset.UltraPlus; // Ultra+: authored full-detail bark on the nearest tree LOD
+            foreach (var td in UnityEngine.Object.FindObjectsByType<TreeDetail>(FindObjectsInactive.Include)) td.Refresh();
             Preset = preset;
             Current = p;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;

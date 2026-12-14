@@ -13,8 +13,8 @@ half FN_CanopySky(float3 positionWS)
     float2 uv = (positionWS.xz - _FN_CanopyParams.xy) * _FN_CanopyParams.z;
     if (any(uv < 0.0) || any(uv > 1.0)) return 1.0h;
     float4 m = SAMPLE_TEXTURE2D_LOD(_FN_CanopyMap, sampler_FN_CanopyMap, uv, 0);
-    // r = canopy cover, g = ground height (normalised by params in b/a): points high inside/above the crowns see the sky
-    float above = saturate((positionWS.y - (m.g * 256.0 - 64.0) - _FN_CanopyHeight.x) / max(_FN_CanopyHeight.y, 0.01));
+    // r = canopy cover, g = ground height (m): points high inside/above the crowns see the sky
+    float above = saturate((positionWS.y - m.g - _FN_CanopyHeight.x) / max(_FN_CanopyHeight.y, 0.01));
     return (half)(1.0 - m.r * _FN_CanopyParams.w * (1.0 - above));
 }
 #endif

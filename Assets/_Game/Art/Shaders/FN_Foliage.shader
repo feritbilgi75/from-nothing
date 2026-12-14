@@ -75,6 +75,8 @@ Shader "FromNothing/Foliage"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -111,6 +113,9 @@ Shader "FromNothing/Foliage"
             half4 Frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
+                #ifdef LOD_FADE_CROSSFADE
+                LODFadeCrossFade(i.positionCS);
+                #endif
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 clip(tex.a - _Cutoff);
                 // colour.g = inner-crown darkening (self occlusion), colour.b = hue variation
@@ -203,11 +208,20 @@ Shader "FromNothing/Foliage"
             #pragma target 3.5
             #pragma vertex DVert
             #pragma fragment DFrag
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
             #pragma multi_compile_instancing
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
             V DVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); return o; }
-            half DFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
+            half DFrag(V i) : SV_Target {
+                #ifdef LOD_FADE_CROSSFADE
+                LODFadeCrossFade(i.positionCS);
+                #endif
+                #ifdef LOD_FADE_CROSSFADE
+                LODFadeCrossFade(i.positionCS);
+                #endif
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return i.positionCS.z; }
             ENDHLSL
         }
 
@@ -220,11 +234,17 @@ Shader "FromNothing/Foliage"
             #pragma target 3.5
             #pragma vertex NVert
             #pragma fragment NFrag
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
             #pragma multi_compile_instancing
             struct A { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct V { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
             V NVert(A v) { UNITY_SETUP_INSTANCE_ID(v); V o; float3 ws = FoliageWind(CoverShrink(v.positionOS.xyz), TransformObjectToWorld(CoverShrink(v.positionOS.xyz)), v.color.r); o.positionCS = TransformWorldToHClip(ws); o.uv = TRANSFORM_TEX(v.uv, _BaseMap); o.n = TransformObjectToWorldNormal(v.normalOS); return o; }
-            half4 NFrag(V i) : SV_Target { clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return half4(NormalizeNormalPerPixel(i.n), 0); }
+            half4 NFrag(V i) : SV_Target {
+                #ifdef LOD_FADE_CROSSFADE
+                LODFadeCrossFade(i.positionCS);
+                #endif
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - _Cutoff); return half4(NormalizeNormalPerPixel(i.n), 0); }
             ENDHLSL
         }
 
@@ -239,6 +259,8 @@ Shader "FromNothing/Foliage"
             #pragma target 3.5
             #pragma vertex MVert
             #pragma fragment MFrag
+            #pragma multi_compile _ LOD_FADE_CROSSFADE
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/LODCrossFade.hlsl"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/MotionVectorsCommon.hlsl"
             struct A { float4 positionOS : POSITION; half4 color : COLOR; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };

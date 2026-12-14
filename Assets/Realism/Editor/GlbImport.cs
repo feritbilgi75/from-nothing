@@ -1,3 +1,4 @@
+// Reference-scene copy (Assembly-CSharp-Editor; the production copy is Assets/_Game/Scripts/Editor/GlbImport.cs).
 // FROM NOTHING - Fundamental Realism experiment. Pipeline-agnostic glTF 2.0 binary (.glb) importer for static meshes:
 // writes the embedded textures as files and each node's mesh as a Mesh asset (right-handed glTF -> Unity: x mirrored,
 // winding reversed, v flipped). Used for the FoliMesh starter trees (LOD0-3 per species). No package dependency, so the

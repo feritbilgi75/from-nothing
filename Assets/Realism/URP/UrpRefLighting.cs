@@ -7,6 +7,19 @@ namespace FromNothing.Realism
     /// its time/weather overrides, exactly as gameplay does.</summary>
     public sealed class UrpRefLighting : RefLighting
     {
+        private void Awake()
+        {
+            // -refPreset 0..4: graphics preset for the capture (applied to the game's GraphicsQuality, not saved)
+            var a = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++)
+                if (a[i] == "-refPreset" && int.TryParse(a[i + 1], out int p))
+                {
+                    GameSettings.Current.GraphicsPreset = p;
+                    GraphicsQuality.ApplyFromSettings();
+                }
+        }
+
+        public override string Describe() => $"UrpRefLighting, preset {GraphicsQuality.Preset}";
         public override void Apply(string preset)
         {
             EnvironmentController.TimeOfDayOverride = TimeOfDay(preset);

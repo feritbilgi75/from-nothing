@@ -63,6 +63,9 @@ namespace FromNothing.Game
 
         private GameContext _ctx;
         private IWorldGenerator _gen;
+        private CanopyField _canopy;
+        private readonly Dictionary<GameObject, float> _crownRadius = new Dictionary<GameObject, float>();
+        private readonly List<CanopyField.Tree> _canopyTrees = new List<CanopyField.Tree>();
         private Transform _observer;
         private readonly Dictionary<ChunkCoord, ChunkView> _chunks = new Dictionary<ChunkCoord, ChunkView>();
         private readonly Dictionary<ulong, FeatureView> _views = new Dictionary<ulong, FeatureView>();
@@ -83,6 +86,7 @@ namespace FromNothing.Game
             End();
             _ctx = ctx;
             _gen = ctx.Generator;
+            _canopy = new CanopyField(_gen);
             _ctx.WorldState.NodeChanged += OnNodeChanged;
             if (_ctx.Factory != null) { _ctx.Factory.EntityAdded += OnEntityChanged; _ctx.Factory.EntityRemoved += OnEntityChanged; }
             GraphicsQuality.Changed += OnQualityChanged;
@@ -229,6 +233,7 @@ namespace FromNothing.Game
             if (_riverMat != null) { Destroy(_riverMat); _riverMat = null; }
             if (_moistureMap != null) { Destroy(_moistureMap); _moistureMap = null; Shader.SetGlobalVector(MoistureParamsId, Vector4.zero); }
             if (_farMaterial != null) { Destroy(_farMaterial); _farMaterial = null; }
+            _canopy?.Dispose(); _canopy = null;
             _gen = null;
             _ctx = null;
             _lastCenter = new ChunkCoord(int.MinValue, int.MinValue);
@@ -267,6 +272,64 @@ namespace FromNothing.Game
             RebuildDirtyDecor();
             DrawDecor(obs);
             UpdateFarTrees(center);
+            if (_canopy != null)
+            {
+                _canopy.Strength = GraphicsQuality.Preset >= GraphicsPreset.Medium ? 0.55f : 0f;
+                _canopy.Tick(obs, CanopyTrees);
+            }
+        }
+
+        public float CanopyCoverAt(Vector3 p) => _canopy != null ? _canopy.CoverAt(p) : -1f;
+
+        /// <summary>Nearest standing (not depleted) tree feature in the built chunks (tests / benchmark).</summary>
+        public bool NearestStandingTree(Vector3 p, out FeatureInstance tree)
+        {
+            tree = default; float best = float.MaxValue;
+            foreach (var v in _chunks.Values)
+            {
+                if (!v.Built || v.Data == null || !v.FeaturesActive) continue;
+                foreach (var f in v.Data.Features)
+                {
+                    if (f.Kind != FeatureKind.Tree) continue;
+                    if (_ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted) continue;
+                    float d = (f.Position - p).sqrMagnitude;
+                    if (d < best) { best = d; tree = f; }
+                }
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>Standing trees (with crown radius) of the built chunks inside a rectangle, for the canopy field.</summary>
+        private List<CanopyField.Tree> CanopyTrees(Vector2 min, Vector2 max)
+        {
+            var list = new List<CanopyField.Tree>(2048);
+            foreach (var v in _chunks.Values)
+            {
+                if (!v.Built || v.Data == null) continue;
+                foreach (var f in v.Data.Features)
+                {
+                    if (f.Kind != FeatureKind.Tree) continue;
+                    if (f.Position.x < min.x - 8f || f.Position.x > max.x + 8f || f.Position.z < min.y - 8f || f.Position.z > max.y + 8f) continue;
+                    if (_ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted) continue;
+                    float r = CrownRadius(f);
+                    if (r > 0f) list.Add(new CanopyField.Tree { Pos = new Vector2(f.Position.x, f.Position.z), Radius = r });
+                }
+            }
+            return list;
+        }
+
+        private float CrownRadius(in FeatureInstance f)
+        {
+            var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
+            if (entry == null || entry.Prefabs.Length == 0) return 0f;
+            var prefab = entry.Prefabs[f.VariantSeed % entry.Prefabs.Length];
+            if (!_crownRadius.TryGetValue(prefab, out float r))
+            {
+                var lg = prefab.GetComponent<LODGroup>();
+                r = lg != null ? lg.size * 0.36f : 3f;
+                _crownRadius[prefab] = r;
+            }
+            return r * f.Scale * entry.BaseScale;
         }
 
         private int Distance(ChunkCoord a, ChunkCoord b) => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Z - b.Z));
@@ -373,6 +436,7 @@ namespace FromNothing.Game
             v.Go = go;
             v.Bounds = new Bounds(data.Origin + mesh.bounds.center, mesh.bounds.size);
             v.Built = true;
+            _canopy?.MarkAllDirty();
 
             _ctx.FeatureLookup.Prime(v.Coord, data.Features);
             BuildDecor(v);
@@ -421,9 +485,11 @@ namespace FromNothing.Game
                 {
                     xx = Mathf.Clamp(xx, 0, res); zz = Mathf.Clamp(zz, 0, res);
                     float w = c.Water[c.VertexIndex(xx, zz)];
-                    return float.IsNaN(w) ? c.Water[vi] : w;
+                    return float.IsNaN(w) ? verts[kv.Value].y : w; // margin vertices have no water level of their own
                 }
                 float gx = (W(x + 1, z) - W(x - 1, z)) / (2f * c.CellSize), gz = (W(x, z + 1) - W(x, z - 1)) / (2f * c.CellSize);
+                if (float.IsNaN(gx) || float.IsInfinity(gx)) gx = 0f;
+                if (float.IsNaN(gz) || float.IsInfinity(gz)) gz = 0f;
                 var dir = new Vector2(-gx, -gz);
                 float slope = dir.magnitude;
                 dir = slope > 1e-5f ? dir / slope : Vector2.zero;
@@ -455,11 +521,14 @@ namespace FromNothing.Game
                 if (_riverMat != null) return _riverMat;
                 _riverMat = new Material(_ctx.Database.WaterMaterial) { name = "M_RiverRuntime" };
                 _riverMat.SetFloat("_River", 1f);
-                _riverMat.SetFloat("_FoamDistance", 0.45f);
-                _riverMat.SetColor("_ScatterColor", new Color(0.07f, 0.13f, 0.10f));
-                _riverMat.SetColor("_ShallowTint", new Color(0.55f, 0.62f, 0.48f));
-                _riverMat.SetVector("_Absorption", new Vector4(0.55f, 0.32f, 0.3f, 0f));
-                _riverMat.SetFloat("_Clarity", 0.55f);
+                // Fundamental Realism (configuration B): clear shallow fresh water, visible bed, darker body, faint
+                // local foam only (no milky tint, no white bank outline).
+                _riverMat.SetFloat("_FoamDistance", 0.12f);
+                _riverMat.SetColor("_FoamColor", new Color(0.8f, 0.83f, 0.82f, 0.6f));
+                _riverMat.SetColor("_ScatterColor", new Color(0.035f, 0.07f, 0.05f));
+                _riverMat.SetColor("_ShallowTint", new Color(0.34f, 0.4f, 0.3f));
+                _riverMat.SetVector("_Absorption", new Vector4(0.42f, 0.24f, 0.22f, 0f));
+                _riverMat.SetFloat("_Clarity", 0.85f);
                 _riverMat.SetFloat("_DetailStrength", 0.6f);
                 return _riverMat;
             }
@@ -582,6 +651,7 @@ namespace FromNothing.Game
                 var f = view.Feature;
                 if (f.Kind == FeatureKind.Tree)
                 {
+                    _canopy?.MarkDirty(f.Position, CrownRadius(f) + 1f); // newly exposed ground gets its sky light back
                     _ctx.Audio?.Play(SfxId.TreeFall, f.Position);
                     // Keep the falling tree, spawn the stump immediately underneath.
                     _views.Remove(id);
@@ -931,7 +1001,17 @@ namespace FromNothing.Game
         }
 
         private Material _grassMat, _pebbleMat, _twigMat;
-        private Material GrassMaterial => _grassMat != null ? _grassMat : (_grassMat = Resources.Load<Material>("FN/M_GrassBlades"));
+        // Fundamental Realism: photographic clump cards (M_GrassCards, FromNothing/Foliage) when present; blade grass otherwise.
+        private Material GrassMaterial
+        {
+            get
+            {
+                if (_grassMat != null) return _grassMat;
+                _grassMat = GroundCoverMeshes.PhotoCards ? Resources.Load<Material>("FN/M_GrassCards") : null;
+                if (_grassMat == null) { GroundCoverMeshes.PhotoCards = false; _grassMat = Resources.Load<Material>("FN/M_GrassBlades"); }
+                return _grassMat;
+            }
+        }
         private Material PebbleMaterial => _pebbleMat != null ? _pebbleMat : (_pebbleMat = FirstMaterial(FeatureKind.LooseStone));
         private Material TwigMaterial => _twigMat != null ? _twigMat : (_twigMat = FirstMaterial(FeatureKind.LooseStick));
 
@@ -1077,15 +1157,14 @@ namespace FromNothing.Game
             foreach (var f in features)
             {
                 if (f.Kind != FeatureKind.Tree) continue;
-                // One tree in three at distance (scaled up 25 %): similar canopy coverage for a third of the geometry.
-                if (f.Id % 3UL != 0UL) continue;
+                // Every tree: the distant representation is the tree's own impostor (2 triangles, Fundamental Realism).
                 if (_ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted) continue;
                 var entry = _ctx.Database.Visuals.Find(f.Kind, f.Species);
                 if (entry == null || entry.Prefabs.Length == 0) continue;
                 var (mesh, mats, local) = FarMesh(entry.Prefabs[f.VariantSeed % entry.Prefabs.Length]);
                 if (mesh == null) continue;
                 if (!groups.TryGetValue(mesh, out var g)) groups[mesh] = g = (mats, new List<Matrix4x4>());
-                g.list.Add(Matrix4x4.TRS(f.Position, Quaternion.Euler(0, f.Yaw, 0), Vector3.one * f.Scale * entry.BaseScale * 1.25f) * local);
+                g.list.Add(Matrix4x4.TRS(f.Position, Quaternion.Euler(0, f.Yaw, 0), Vector3.one * f.Scale * entry.BaseScale) * local);
                 minY = Mathf.Min(minY, f.Position.y); maxY = Mathf.Max(maxY, f.Position.y);
             }
             float cs = _gen.Settings.ChunkSize;

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_birch_Impostor
+  m_Shader: {fileID: 4800000, guid: 1d29394412ce4481f9bcab0c697089d9, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AlbedoAtlas:
+        m_Texture: {fileID: 2800000, guid: baa8fac8780924e4d8b6023a41d7ff54, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalAtlas:
+        m_Texture: {fileID: 2800000, guid: 70de746be5dd14761bd7fa9f21093a19, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Brightness: 1.1
+    - _Cutoff: 0.45
+    - _Translucency: 0.35
+    m_Colors:
+    - _Grid: {r: 4, g: 2, b: 8, a: 0}
+    - _Size: {r: 21.023268, g: 21.023268, b: -0.010248184, a: 0}
+    - _TranslucencyColor: {r: 0.672, g: 0.88000005, b: 0.32000002, a: 1.6}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

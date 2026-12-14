@@ -15,7 +15,7 @@ using UnityEngine.Rendering;
 
 namespace FromNothing.Realism.EditorTools
 {
-    public enum RefConfig { A, B, C }
+    public enum RefConfig { A, B, C, B2 }
 
     public interface IRefContent
     {
@@ -41,8 +41,8 @@ namespace FromNothing.Realism.EditorTools
     {
         public const string Gen = "Assets/Realism/Generated";
         public const string FoliMeshDir = "Assets/Realism/FoliMesh";
-        public const string GrassAtlas = "Assets/Realism/Textures/grass_medium_01_BaseA.png";
-        public const string GrassNormal = "Assets/Realism/Textures/grass_medium_01_nor_gl.png";
+        public const string GrassAtlas = "Assets/_Game/Art/Realism/Grass/grass_medium_01_BaseA.png";
+        public const string GrassNormal = "Assets/_Game/Art/Realism/Grass/grass_medium_01_nor_gl.png";
 
         public static IRefContent Content()
         {
@@ -58,6 +58,7 @@ namespace FromNothing.Realism.EditorTools
         [MenuItem("From Nothing/Realism/Build Reference A (AF6 URP)")] public static void MenuA() => Build(RefConfig.A);
         [MenuItem("From Nothing/Realism/Build Reference B (redesigned URP)")] public static void MenuB() => Build(RefConfig.B);
         [MenuItem("From Nothing/Realism/Build Reference C (HDRP)")] public static void MenuC() => Build(RefConfig.C);
+        [MenuItem("From Nothing/Realism/Build Reference B2 (optimised production B)")] public static void MenuB2() => Build(RefConfig.B2);
 
         public static string ScenePath(RefConfig c) => $"Assets/Realism/Scenes/Ref_{c}.unity";
 
@@ -90,18 +91,19 @@ namespace FromNothing.Realism.EditorTools
             var trees = RefWorld.Trees();
             var treesRoot = new GameObject("Trees").transform; treesRoot.SetParent(root.transform);
             Dictionary<RefWorld.Species, GameObject> authored = null;
-            if (cfg != RefConfig.A) authored = FoliMeshTrees(content, cfg, log);
+            if (cfg == RefConfig.B || cfg == RefConfig.C) authored = FoliMeshTrees(content, cfg, log);
             foreach (var p in trees)
             {
                 var s = (RefWorld.Species)p.Kind;
                 GameObject go;
-                if (cfg == RefConfig.A)
+                if (cfg == RefConfig.A || cfg == RefConfig.B2)
                 {
                     var prefab = content.GameTree(s, p.Variant);
                     if (prefab == null) continue;
                     go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, treesRoot);
                     PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-                    foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) UnityEngine.Object.DestroyImmediate(mb);
+                    foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
+                        if (mb.GetType().Name != "TreeDetail") UnityEngine.Object.DestroyImmediate(mb); // keep the LOD-detail switch
                 }
                 else
                 {
@@ -120,13 +122,13 @@ namespace FromNothing.Realism.EditorTools
             var far = new GameObject("FarForest").AddComponent<RefDecor>();
             far.transform.SetParent(root.transform);
             far.Layer = RefDecor.Source.FarTrees; far.MaxDistance = 3000f; far.CellSize = 64f; far.Shadows = ShadowCastingMode.Off;
-            far.Kinds = cfg == RefConfig.A ? content.GameFarTrees() : FarKinds(authored);
+            far.Kinds = cfg == RefConfig.A || cfg == RefConfig.B2 ? content.GameFarTrees() : FarKinds(authored);
 
             // forest floor, rocks, roots, stream stones
             Props(root, content, cfg, log);
             Cabin(root, content, cfg);
 
-            if (cfg == RefConfig.B) root.AddComponent<RefCanopy>();
+            if (cfg == RefConfig.B || cfg == RefConfig.B2) root.AddComponent<RefCanopy>();
             content.Finish(cfg, root);
             EditorSceneManager.SaveScene(scene, ScenePath(cfg));
             log.AppendLine("saved " + ScenePath(cfg));

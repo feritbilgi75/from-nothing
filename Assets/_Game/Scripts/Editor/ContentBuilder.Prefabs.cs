@@ -134,6 +134,8 @@ namespace FromNothing.EditorTools
         /// colliders and FeatureView are untouched, so gameplay, IDs and saves are unaffected.</summary>
         private static GameObject AddTreeLod(string path, TreeGenerator.Species species, int variant)
         {
+            // Fundamental Realism (approved configuration B): authored trees with LODs + impostor replace the visuals.
+            if (RealismTrees.Supports(species)) return RealismTrees.Apply(path, species, variant);
             var (lodMesh, mats) = TreeGenerator.Tree(species, variant, 1);
             var root = PrefabUtility.LoadPrefabContents(path);
             try

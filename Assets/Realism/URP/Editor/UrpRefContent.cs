@@ -46,7 +46,7 @@ namespace FromNothing.Realism.EditorTools
             var data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             data.renderPostProcessing = true;
             data.renderShadows = true;
-            if (c == RefConfig.B) RedesignLook(post.GetComponent<Volume>(), ec, sun.GetComponent<Light>());
+            if (c == RefConfig.B || c == RefConfig.B2) RedesignLook(post.GetComponent<Volume>(), ec, sun.GetComponent<Light>());
         }
 
         private static void SceneManagerMove(GameObject g, UnityEngine.SceneManagement.Scene s) => UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(g, s);
@@ -102,7 +102,7 @@ namespace FromNothing.Realism.EditorTools
             m.SetVector("_Absorption", new Vector4(0.55f, 0.32f, 0.3f, 0f));
             m.SetFloat("_Clarity", 0.55f);
             m.SetFloat("_DetailStrength", 0.6f);
-            if (c == RefConfig.B)
+            if (c == RefConfig.B || c == RefConfig.B2)
             {
                 // clearer shallow stream: darker body, less milky tint, bed visible
                 m.SetColor("_ShallowTint", new Color(0.34f, 0.4f, 0.3f));
@@ -154,6 +154,7 @@ namespace FromNothing.Realism.EditorTools
 
         public Material GrassCards(RefConfig c, Texture2D atlas, Texture2D normal)
         {
+            if (c == RefConfig.B2) return Resources.Load<Material>("FN/M_GrassCards"); // production material
             var m = Asset($"M_{c}_GrassCards", Shader.Find("FromNothing/Foliage"));
             m.SetTexture("_BaseMap", atlas);
             m.SetColor("_BaseColor", Color.white);
@@ -198,7 +199,9 @@ namespace FromNothing.Realism.EditorTools
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Game/Prefabs/Resources/Tree_{fam[i]}_1.prefab");
                 var far = prefab.transform.Find("ModelFar");
-                r[i] = new RefDecor.Kind { Mesh = far.GetComponent<MeshFilter>().sharedMesh, Materials = far.GetComponent<MeshRenderer>().sharedMaterials, Scale = 1.25f };
+                var mats = far.GetComponent<MeshRenderer>().sharedMaterials;
+                bool impostor = mats.Length > 0 && mats[0] != null && mats[0].shader.name == "FromNothing/TreeImpostor";
+                r[i] = new RefDecor.Kind { Mesh = far.GetComponent<MeshFilter>().sharedMesh, Materials = mats, Scale = impostor ? far.localScale.x : 1.25f };
             }
             return r;
         }
