@@ -146,3 +146,11 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Ready-made assets: iron tools (CC0), understory/bank plants (Poly Haven CC0 + ENP), integration utility, comparison scene | Verified |
 | Tree replacement | Rejected after comparison (ASSET_INTEGRATION_TRACKER.md) |
 | Graphics development | **Frozen** — next milestone: Survival & Civilization 7.0 |
+
+## Update 2026-12-15 — Survival & Civilization 7.0, first increment (SURVIVAL_CIVILIZATION_7.md)
+| Item | Status |
+|---|---|
+| Stone axe / pickaxe / stick / stone / log from CC0 scans; campfire model | Implemented, verified |
+| Real-data end-to-end civilization tests (stone age -> water-wheel sawmill) | Tested (68/68) |
+| Station assets (chest, workbench, furnace, anvil, kiln) | Next |
+| Scripted in-game playthrough bot | Next |

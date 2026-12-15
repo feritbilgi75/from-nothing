@@ -71,3 +71,6 @@ No new third-party assets. Blade grass, pebbles and twigs are generated in code;
 | Essential Nature Pack (Mugwort, ViolaGrypoceras, JapaneseLaurel, JapaneseEurya used) | Polyeler, Unity Asset Store | Unity Asset Store EULA (Standard) | `Assets/Polyeler/` (imported by the developer) | cosmetic understory and bank plants |
 | Conifers [BOTD], Realistic Tree 10 | Forst; Unity Asset Store | Unity Asset Store EULA | `Assets/Forst/`, `Assets/Tree10/` (imported by the developer) | evaluated only, not used in the game |
 Asset Store content may be used in the game but not redistributed as source; keep the repository private.
+
+## Survival & Civilization 7.0 (2026-12-15)
+No new third-party downloads. Primitive items and the campfire are assembled from already-imported CC0 Poly Haven scans (rock_09, stone_01, dry_branches_medium_01) and textures (pine_bark, rough_wood, thatch_roof_angled, brown_mud_02). OpenGameArt "stone axe" (CC-BY 3.0 / GPL, .blend only) evaluated and rejected.

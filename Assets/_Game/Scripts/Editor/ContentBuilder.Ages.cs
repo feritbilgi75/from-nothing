@@ -366,7 +366,7 @@ namespace FromNothing.EditorTools
             ModelBuildable("doorway_steel", new Vector3Int(2, 3, 1), KFAC + "structure-doorway.fbx", FactoryKit, false, 1f, 0f);
 
             // ---- Stations & storage
-            ModelBuildable("campfire", new Vector3Int(1, 1, 1), KS + "campfire-pit.fbx", null, true);
+            Buildable("campfire", new Vector3Int(1, 1, 1), r => CampfireModel(r.transform), true);
             ModelBuildable("workbench", new Vector3Int(2, 1, 1), KS + "workbench.fbx", null, true);
             ModelBuildable("kiln", new Vector3Int(2, 2, 2), KFAC + "hopper-round.fbx", FactoryKit, true);
             ModelBuildable("furnace", new Vector3Int(2, 2, 2), KFAC + "machine-window.fbx", FactoryKit, true);

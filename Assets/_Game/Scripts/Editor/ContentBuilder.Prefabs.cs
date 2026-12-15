@@ -254,6 +254,8 @@ namespace FromNothing.EditorTools
             Item("stone_axe", null, 0.95f, new Vector3(0, 90, 0), axe.mesh, null, null, axe.mats);
             var pick = ToolGenerator.StonePickaxe();
             Item("stone_pickaxe", null, 0.95f, new Vector3(0, 90, 0), pick.mesh, null, null, pick.mats);
+            // Survival & Civilization 7.0: photogrammetry-based primitive items (same ids / prefabs).
+            RealismItems();
         }
     }
 }
