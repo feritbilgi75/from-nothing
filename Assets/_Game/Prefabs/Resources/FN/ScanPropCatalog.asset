@@ -293,48 +293,6 @@ MonoBehaviour:
     MaxScale: 2.6
     Sink: 0.02
     Radius: 0.10892403
-  - Id: nettle_plant_medium_a
-    Prefab: {fileID: 7413701242919963435, guid: 839e8affe67204e25bd04a244923da9e, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.044531677
-  - Id: nettle_plant_medium_b
-    Prefab: {fileID: 6748414747890730924, guid: 18d0056dda5654605a8919f1be144cfc, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.03308244
-  - Id: nettle_plant_small_a
-    Prefab: {fileID: 4145146573010664820, guid: a3c05a5cf70df4ec3be81c9e551268c6, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.032096293
-  - Id: nettle_plant_small_b
-    Prefab: {fileID: 2104634539319917237, guid: c5a64e08fa31b488ebe260d6681dedf4, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.029862884
-  - Id: nettle_plant_tall_a
-    Prefab: {fileID: 7842691146695611538, guid: a44dca488d0344e098264b46635e5bf3, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.051795628
-  - Id: nettle_plant_tall_b
-    Prefab: {fileID: 4478013067841763360, guid: a23e308a7a98240e4ae3a71a6fea5081, type: 3}
-    Category: 10
-    MinScale: 3.2
-    MaxScale: 4.2
-    Sink: 0.02
-    Radius: 0.047341745
   - Id: weed_plant_02_a
     Prefab: {fileID: 3859713789271493565, guid: a2720426231f9404da5d1685894283b6, type: 3}
     Category: 10

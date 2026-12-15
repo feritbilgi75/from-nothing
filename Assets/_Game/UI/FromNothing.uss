@@ -176,7 +176,25 @@
 .fn-hint { font-size: 11px; color: var(--fn-ink-soft); margin-top: 8px; white-space: normal; }
 
 /* ---------- Pause / settings ---------- */
-.fn-pause-card { width: 460px; }
+/* Pause / settings / confirm: cards never exceed the visible panel; only the body scrolls. */
+.fn-pause-card { width: 420px; max-width: 92%; max-height: 94%; flex-shrink: 1; }
+.fn-card-scroll { flex-shrink: 1; flex-grow: 0; }
+.fn-menu-button { margin-top: 6px; min-height: 44px; }
+.fn-settings-card { width: 760px; max-width: 94%; height: 86%; max-height: 94%; flex-direction: column; }
+.fn-settings-head { flex-shrink: 0; }
+.fn-settings-tabs { flex-direction: row; flex-wrap: wrap; margin-bottom: 8px; }
+.fn-settings-tabs .fn-tab { margin-bottom: 4px; }
+.fn-settings-body { flex-grow: 1; flex-shrink: 1; min-height: 60px; margin: 4px 0 8px 0; padding-right: 6px; }
+.fn-settings-foot { flex-shrink: 0; flex-direction: row; align-items: center; justify-content: space-between; border-top-width: 1px; border-color: var(--fn-parchment-dark); padding-top: 8px; }
+.fn-settings-note { flex-shrink: 1; margin-right: 12px; }
+.fn-section-label { font-size: 15px; -unity-font-style: bold; color: var(--fn-wood-dark); margin: 12px 0 4px 0; }
+.fn-binding-row { flex-direction: row; justify-content: space-between; padding: 3px 2px; border-bottom-width: 1px; border-color: rgba(120, 90, 60, 0.2); }
+.fn-binding-action { color: var(--fn-ink); font-size: 13px; }
+.fn-binding-keys { color: var(--fn-wood-dark); font-size: 13px; -unity-font-style: bold; }
+.fn-confirm-card { width: 440px; max-width: 92%; }
+.fn-confirm-text { white-space: normal; font-size: 16px; color: var(--fn-ink); margin-bottom: 14px; }
+.fn-confirm-row { flex-direction: row; justify-content: flex-end; }
+.fn-confirm-row .fn-button { margin-left: 8px; min-width: 120px; }
 .fn-slider { margin: 2px 0 6px 0; }
 .fn-slider > Label { color: var(--fn-ink); font-size: 13px; min-width: 150px; }
 .fn-slider .unity-base-slider__tracker { background-color: var(--fn-parchment-dark); border-color: var(--fn-wood); border-radius: 3px; }
@@ -271,3 +289,5 @@
 .fn-book-pagenum { -unity-text-align: middle-center; font-size: 13px; color: var(--fn-ink-soft); }
 .fn-recipe-where--open { color: #4F7A3A; }
 .fn-recipe-where--locked { color: #A0522D; }
+.fn-nature-icon { width: 72px; height: 72px; min-width: 72px; margin-right: 10px; -unity-background-scale-mode: scale-to-fit; }
+.fn-nature-text { flex-shrink: 1; flex-grow: 1; }

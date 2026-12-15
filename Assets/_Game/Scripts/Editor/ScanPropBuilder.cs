@@ -21,7 +21,7 @@ namespace FromNothing.EditorTools
         private const string OutMats = "Assets/_Game/Art/Materials/Scan";
         private const string CatalogPath = "Assets/_Game/Prefabs/Resources/FN/ScanPropCatalog.asset";
 
-        private struct Spec { public string Model; public ScanPropCatalog.Category Cat; public float Min, Max, Sink; public bool Collider, Plant; }
+        private struct Spec { public string Model; public ScanPropCatalog.Category Cat; public float Min, Max, Sink; public bool Collider, Plant, NoDecor; }
 
         private static readonly Spec[] Specs =
         {
@@ -43,7 +43,8 @@ namespace FromNothing.EditorTools
             new Spec { Model = "shrub_02", Cat = ScanPropCatalog.Category.Shrub, Min = 0.6f, Max = 1.0f, Sink = 0.03f, Plant = true },
             new Spec { Model = "shrub_03", Cat = ScanPropCatalog.Category.Herb, Min = 1.6f, Max = 2.4f, Sink = 0.02f, Plant = true },
             new Spec { Model = "shrub_04", Cat = ScanPropCatalog.Category.Herb, Min = 1.8f, Max = 2.6f, Sink = 0.02f, Plant = true },
-            new Spec { Model = "nettle_plant", Cat = ScanPropCatalog.Category.Herb, Min = 3.2f, Max = 4.2f, Sink = 0.02f, Plant = true },
+            // Nettle = the gatherable Fibrous Plant (ContentBuilder.FibrePlants); prefabs are built but never scattered as decoration.
+            new Spec { Model = "nettle_plant", Cat = ScanPropCatalog.Category.Herb, Min = 3.2f, Max = 4.2f, Sink = 0.02f, Plant = true, NoDecor = true },
             new Spec { Model = "weed_plant_02", Cat = ScanPropCatalog.Category.Herb, Min = 1.5f, Max = 2.2f, Sink = 0.01f, Plant = true },
         };
 
@@ -74,7 +75,10 @@ namespace FromNothing.EditorTools
                     l.Add(f);
                 }
                 foreach (var g in groups)
-                    entries.Add(MakePrefab(spec, groups.Count == 1 && g.Value.Count > 1 ? spec.Model : g.Key, Sorted(g.Value.ToArray()), mat));
+                {
+                    var e = MakePrefab(spec, groups.Count == 1 && g.Value.Count > 1 ? spec.Model : g.Key, Sorted(g.Value.ToArray()), mat);
+                    if (!spec.NoDecor) entries.Add(e);
+                }
             }
             // Ready-made understory from the Essential Nature Pack (Unity Asset Store, imported by the developer into
             // Assets/Polyeler): low-poly URP plants with their own LODGroups, used as-is when present.

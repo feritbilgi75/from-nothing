@@ -212,6 +212,7 @@ namespace FromNothing.EditorTools
             TreeFamily("BerryBush", TreeGenerator.Species.BerryBush, 2, ColliderKind.Box, FoliageLayer);
             TreeFamily("BerryBush_Picked", TreeGenerator.Species.BerryBushPicked, 1, ColliderKind.Box, FoliageLayer);
             TreeFamily("FiberPlant", TreeGenerator.Species.Fern, 5, ColliderKind.Box, FoliageLayer);
+            if (ScansAvailable) FibrePlants(); // SC7: nettle identity, distinct from decorative ferns
             TreeFamily("Grass", TreeGenerator.Species.Grass, 4, ColliderKind.None, 0, false);
             TreeFamily("Flower", TreeGenerator.Species.Flower, 4, ColliderKind.None, 0, false);
 

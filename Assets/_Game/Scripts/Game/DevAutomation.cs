@@ -26,7 +26,7 @@ namespace FromNothing.Game
         {
             if (Application.isEditor) return;
             var a = Environment.GetCommandLineArgs();
-            if (!a.Any(x => x == "-fnBench" || x == "-fnHost" || x == "-fnJoin" || x == "-fnLoad")) return;
+            if (!a.Any(x => x == "-fnBench" || x == "-fnUi" || x == "-fnHost" || x == "-fnJoin" || x == "-fnLoad")) return;
             var go = new GameObject("DevAutomation");
             DontDestroyOnLoad(go);
             go.AddComponent<DevAutomation>();
@@ -51,6 +51,7 @@ namespace FromNothing.Game
                 GraphicsQuality.ApplyFromSettings();
             }
             if (Arg("-fnBench", 1) != null) yield return Bench();
+            else if (Arg("-fnUi", 1) != null) yield return Ui();
             else if (Arg("-fnHost", 1) != null) yield return Host();
             else if (Arg("-fnJoin", 1) != null) yield return Join();
             else if (Arg("-fnLoad", 1) != null) yield return Load();
@@ -67,6 +68,16 @@ namespace FromNothing.Game
             VisualBenchmark.Sweep = Environment.GetCommandLineArgs().Contains("-fnSweep");
             var b = VisualBenchmark.Run(seed, dir, label, times, Screen.width, Screen.height);
             while (!b.Done) yield return null;
+        }
+
+        /// <summary>-fnUi seed outDir: UiGameplayCheck in a fresh host world (viewmodel, fibre plant, pause menu sizes).</summary>
+        private IEnumerator Ui()
+        {
+            NetworkSession.Instance.StartHost(ulong.Parse(Arg("-fnUi", 1)), NetworkSession.DefaultPort);
+            while (PlayerNetwork.Local == null) yield return null;
+            yield return new WaitForSecondsRealtime(3f);
+            yield return UiGameplayCheck.Run(Arg("-fnUi", 2));
+            NetworkSession.Instance.Leave();
         }
 
         private IEnumerator Host()

@@ -9,7 +9,8 @@
         "FromNothing.Items",
         "FromNothing.Gameplay",
         "FromNothing.Simulation",
-        "FromNothing.Persistence"
+        "FromNothing.Persistence",
+        "FromNothing.Game"
     ],
     "includePlatforms": [
         "Editor"

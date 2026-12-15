@@ -31,3 +31,5 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 0}
+  Recognise: 

@@ -38,5 +38,11 @@ namespace FromNothing.Gameplay
         public string HuntToolTag;
         public ItemAmount[] HuntYield = Array.Empty<ItemAmount>();
         public bool CanHunt => !string.IsNullOrEmpty(HuntToolTag);
+
+        [Header("Handbook (presentation only)")]
+        [Tooltip("Rendered from the gameplay model by the content build.")]
+        public Sprite Illustration;
+        [Tooltip("How to recognise this node in the world (shape first, not colour).")]
+        [TextArea] public string Recognise;
     }
 }

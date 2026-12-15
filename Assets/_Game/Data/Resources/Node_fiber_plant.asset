@@ -33,3 +33,6 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 21300000, guid: 4d91e1d80e3c447f18290bf95fcea6fd, type: 3}
+  Recognise: 'Stinging nettle: a patch of tall, straight stems (knee to waist high)
+    with paired, saw-edged leaves. Ferns, which spread low and flat, are only scenery.'

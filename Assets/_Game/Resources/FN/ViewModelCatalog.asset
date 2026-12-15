@@ -1,0 +1,184 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfc61e9ece200478f9717a8470e361ea, type: 3}
+  m_Name: ViewModelCatalog
+  m_EditorClassIdentifier: FromNothing.Game::FromNothing.Game.ViewModelCatalog
+  Profiles:
+  - ItemId: stone_axe
+    Pose: 0
+    Use: 0
+    Position: {x: 0.36, y: -0.52, z: 0.44}
+    Euler: {x: 10, y: -70, z: 12}
+    Length: 0
+    Grip: 0.12
+    EquipSeconds: 0.28
+  - ItemId: iron_axe
+    Pose: 0
+    Use: 0
+    Position: {x: 0.36, y: -0.52, z: 0.44}
+    Euler: {x: 10, y: 110, z: 12}
+    Length: 0
+    Grip: 0.12
+    EquipSeconds: 0.28
+  - ItemId: stone_pickaxe
+    Pose: 0
+    Use: 1
+    Position: {x: 0.36, y: -0.52, z: 0.44}
+    Euler: {x: 10, y: -70, z: 12}
+    Length: 0
+    Grip: 0.12
+    EquipSeconds: 0.28
+  - ItemId: iron_pickaxe
+    Pose: 0
+    Use: 1
+    Position: {x: 0.36, y: -0.52, z: 0.44}
+    Euler: {x: 10, y: -70, z: 12}
+    Length: 0.62
+    Grip: 0.12
+    EquipSeconds: 0.28
+  - ItemId: fishing_rod
+    Pose: 1
+    Use: 2
+    Position: {x: 0.26, y: -0.36, z: 0.32}
+    Euler: {x: 48, y: -10, z: 14}
+    Length: 1.15
+    Grip: 0.06
+    EquipSeconds: 0.28
+  - ItemId: stick
+    Pose: 2
+    Use: 4
+    Position: {x: 0.26, y: -0.3, z: 0.42}
+    Euler: {x: 55, y: -20, z: 20}
+    Length: 0
+    Grip: 0.3
+    EquipSeconds: 0.28
+  - ItemId: log
+    Pose: 2
+    Use: 4
+    Position: {x: 0.34, y: -0.4, z: 0.7}
+    Euler: {x: 0, y: -25, z: -8}
+    Length: 0
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: plank
+    Pose: 2
+    Use: 4
+    Position: {x: 0.24, y: -0.4, z: 0.55}
+    Euler: {x: 10, y: -20, z: 0}
+    Length: 0
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: stone
+    Pose: 2
+    Use: 4
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: plant_fiber
+    Pose: 2
+    Use: 4
+    Position: {x: 0.22, y: -0.26, z: 0.4}
+    Euler: {x: 20, y: -20, z: 10}
+    Length: 0.3
+    Grip: 0.3
+    EquipSeconds: 0.28
+  - ItemId: cordage
+    Pose: 2
+    Use: 4
+    Position: {x: 0.22, y: -0.24, z: 0.4}
+    Euler: {x: 0, y: -20, z: 0}
+    Length: 0.16
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: berries
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: raw_fish
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: cooked_fish
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: raw_meat
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: cooked_meat
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: carrot
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: bread
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: milk
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.18
+    Grip: 0.5
+    EquipSeconds: 0.28
+  - ItemId: wheat
+    Pose: 3
+    Use: 3
+    Position: {x: 0.2, y: -0.19, z: 0.36}
+    Euler: {x: 0, y: -25, z: 0}
+    Length: 0.4
+    Grip: 0.5
+    EquipSeconds: 0.28
+  Fallback:
+    ItemId: 
+    Pose: 2
+    Use: 4
+    Position: {x: 0.24, y: -0.28, z: 0.45}
+    Euler: {x: 0, y: -20, z: 0}
+    Length: 0.28
+    Grip: 0.5
+    EquipSeconds: 0.28

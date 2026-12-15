@@ -33,3 +33,6 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 21300000, guid: 298a21d749874499583c925035a62e79, type: 3}
+  Recognise: Large grey boulders standing proud of the ground. Mossy half-buried
+    rocks are only scenery.

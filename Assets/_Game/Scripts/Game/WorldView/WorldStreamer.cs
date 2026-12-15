@@ -282,7 +282,10 @@ namespace FromNothing.Game
         public float CanopyCoverAt(Vector3 p) => _canopy != null ? _canopy.CoverAt(p) : -1f;
 
         /// <summary>Nearest standing (not depleted) tree feature in the built chunks (tests / benchmark).</summary>
-        public bool NearestStandingTree(Vector3 p, out FeatureInstance tree)
+        public bool NearestStandingTree(Vector3 p, out FeatureInstance tree) => NearestStanding(p, FeatureKind.Tree, out tree);
+
+        /// <summary>Nearest non-depleted feature of a kind in the built chunks.</summary>
+        public bool NearestStanding(Vector3 p, FeatureKind kind, out FeatureInstance tree)
         {
             tree = default; float best = float.MaxValue;
             foreach (var v in _chunks.Values)
@@ -290,7 +293,7 @@ namespace FromNothing.Game
                 if (!v.Built || v.Data == null || !v.FeaturesActive) continue;
                 foreach (var f in v.Data.Features)
                 {
-                    if (f.Kind != FeatureKind.Tree) continue;
+                    if (f.Kind != kind) continue;
                     if (_ctx.WorldState.TryGet(f.Id, out var st) && st.Depleted) continue;
                     float d = (f.Position - p).sqrMagnitude;
                     if (d < best) { best = d; tree = f; }
@@ -811,7 +814,8 @@ namespace FromNothing.Game
             // AF6 forest understory: saplings (young-variant LOD1 meshes), herbs (bush meshes), ferns, mushrooms.
             var under = new Dictionary<(Mesh, Material[]), (List<Matrix4x4> list, bool detail)>();
             var bushE = _ctx.Database.Visuals.Find(FeatureKind.Bush, -1);
-            var fernE = _ctx.Database.Visuals.Find(FeatureKind.FiberPlant, -1);
+            // SC7 fix: the gatherable Fibrous Plant model is never reused as non-interactive understory decoration.
+            FeatureVisualCatalog.Entry fernE = null;
             var saplingPrefabs = SaplingPrefabs();
             for (int ty = 0; ty < tiles; ty++)
             for (int tx = 0; tx < tiles; tx++)

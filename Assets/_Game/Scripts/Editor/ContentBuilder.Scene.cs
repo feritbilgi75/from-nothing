@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using FromNothing.Game;
+using FromNothing.Gameplay;
 using FromNothing.Items;
+using FromNothing.World;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using Unity.Netcode.Transports.UTP;
@@ -324,6 +326,16 @@ namespace FromNothing.EditorTools
             var jobs = new List<(UnityEngine.Object owner, GameObject model, string path)>();
             foreach (var item in db.Items) if (item != null && item.WorldModel != null) jobs.Add((item, item.WorldModel, $"{IconDir}/Icon_{item.Id}.png"));
             foreach (var b in db.Buildables) if (b != null && b.Prefab != null) jobs.Add((b, b.Prefab, $"{IconDir}/Icon_b_{b.Id}.png"));
+            // Handbook "Nature" illustrations of gatherable nodes, rendered from the same prefabs the world spawns.
+            var rc = AssetDatabase.LoadAssetAtPath<ResourceCatalog>($"{DataDir}/ResourceCatalog.asset");
+            var vis = AssetDatabase.LoadAssetAtPath<FeatureVisualCatalog>($"{DataDir}/FeatureVisualCatalog.asset");
+            if (rc != null && vis != null)
+                foreach (var n in rc.Nodes)
+                {
+                    if (n == null || n.Kind == FeatureKind.WildAnimal) continue;
+                    var e = vis.Find(n.Kind, n.Species) ?? vis.Entries.FirstOrDefault(x => x.Kind == n.Kind && x.Prefabs != null && x.Prefabs.Length > 0);
+                    if (e != null && e.Prefabs != null && e.Prefabs.Length > 0 && e.Prefabs[0] != null) jobs.Add((n, e.Prefabs[0], $"{IconDir}/Icon_n_{n.Id}.png"));
+                }
             foreach (var job in jobs)
             {
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(job.model);
@@ -365,6 +377,7 @@ namespace FromNothing.EditorTools
                 if (sprite == null) Debug.LogError($"[ContentBuilder] Icon sprite missing after import: {path}");
                 if (job.owner is ItemDefinition idef) idef.Icon = sprite;
                 else if (job.owner is BuildableDefinition bdef) bdef.Icon = sprite;
+                else if (job.owner is ResourceNodeDefinition ndef) ndef.Illustration = sprite;
                 EditorUtility.SetDirty(job.owner);
             }
             cam.targetTexture = null;

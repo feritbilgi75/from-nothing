@@ -35,3 +35,5 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 21300000, guid: a49e7241c2223480fa790dcb8c5a26b9, type: 3}
+  Recognise: Any standing tree. Fell it with an axe; saplings and stumps give nothing.

@@ -31,3 +31,5 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 21300000, guid: a30696b702a3a4303916ff589d2d9d10, type: 3}
+  Recognise: A loose, hand-sized grey stone sitting on top of the ground.

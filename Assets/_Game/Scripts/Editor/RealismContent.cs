@@ -60,7 +60,7 @@ namespace FromNothing.EditorTools
             ContentBuilder.BuildResourcePrefabs(); ContentBuilder.BuildAgeResourcePrefabs();
             ContentBuilder.BuildItemPrefabs(); ContentBuilder.BuildAgeItemPrefabs();
             ContentBuilder.BuildBuildablePrefabs(); ContentBuilder.BuildData(); ContentBuilder.BuildNetworkPrefabs();
-            ContentBuilder.RenderIcons(); ContentBuilder.BuildData();
+            ContentBuilder.RenderIcons(); ContentBuilder.BuildData(); ViewModelTools.BuildCatalog();
             AssetDatabase.SaveAssets();
             log.AppendLine("content rebuilt (tree prefabs use RealismTrees)");
             Debug.Log(log.ToString());

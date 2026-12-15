@@ -154,3 +154,10 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Real-data end-to-end civilization tests (stone age -> water-wheel sawmill) | Tested (68/68) |
 | Station assets (chest, workbench, furnace, anvil, kiln) | Next |
 | Scripted in-game playthrough bot | Next |
+
+## Update 2026-12-16 — Gameplay polish (GAMEPLAY_POLISH.md)
+| Item | Status |
+|---|---|
+| Data-driven first-person ViewModelCatalog; stone axe orientation/scale; chop/mine/eat animations; near-wall retract; FOV-independent framing | Implemented, verified (standalone) |
+| Responsive pause menu + tabbed scrolling settings + confirmations, 8 window sizes | Implemented, verified (40/40) |
+| Fibrous Plant = nettle patch, no identical decoration; key-aware prompts; handbook Nature page | Implemented, verified |

@@ -33,3 +33,6 @@ MonoBehaviour:
   ToolWearPerHit: 1
   HuntToolTag: 
   HuntYield: []
+  Illustration: {fileID: 21300000, guid: 9cfd979010a254af193dda6bb9f09ae6, type: 3}
+  Recognise: A rounded bush hung with dark berry clusters; picked bushes stay bare
+    until they regrow.

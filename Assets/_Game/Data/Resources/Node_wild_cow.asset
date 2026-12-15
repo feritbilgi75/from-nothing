@@ -33,3 +33,5 @@ MonoBehaviour:
   HuntYield:
   - Item: {fileID: 11400000, guid: 14589c4d237894e00bbce0d8a9faed42, type: 2}
     Count: 5
+  Illustration: {fileID: 0}
+  Recognise: 

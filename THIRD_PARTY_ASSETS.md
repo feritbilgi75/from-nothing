@@ -74,3 +74,6 @@ Asset Store content may be used in the game but not redistributed as source; kee
 
 ## Survival & Civilization 7.0 (2026-12-15)
 No new third-party downloads. Primitive items and the campfire are assembled from already-imported CC0 Poly Haven scans (rock_09, stone_01, dry_branches_medium_01) and textures (pine_bark, rough_wood, thatch_roof_angled, brown_mud_02). OpenGameArt "stone axe" (CC-BY 3.0 / GPL, .blend only) evaluated and rejected.
+
+## Gameplay polish (2026-12-16)
+No new downloads. Gatherable Fibrous Plant now uses the already-imported CC0 Poly Haven nettle_plant scans (excluded from decorative scattering).

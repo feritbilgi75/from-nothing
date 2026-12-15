@@ -35,3 +35,5 @@ MonoBehaviour:
     Count: 3
   - Item: {fileID: 11400000, guid: be34403c3c3d540eda0b9aaddd3ca42d, type: 2}
     Count: 2
+  Illustration: {fileID: 0}
+  Recognise: 

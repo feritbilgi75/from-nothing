@@ -59,7 +59,7 @@ namespace FromNothing.Game
                 return;
             }
             if (_rig != null && _rig.Current != FishingRig.State.Hidden) _rig.Hide();
-            if (_fishing != Fishing.None) { _fishing = Fishing.None; FishingState = null; }
+            _fishing = Fishing.None; FishingState = null; // no rod: clear the cast hint (it stayed on screen after switching items)
 
             // Eat held food.
             if (secondaryPressed && held != null && (held.Nutrition > 0f || held.Hydration > 0f) && _eatCooldown <= 0f)
@@ -134,10 +134,10 @@ namespace FromNothing.Game
                     bool opens = IsDrinkSource(ev) || d.HasInventory || d.IsController || d.IsMonitor || d.Transport == FromNothing.Items.TransportRole.Filter || d.Transport == FromNothing.Items.TransportRole.Inserter;
                     if (opens)
                     {
-                        PromptKey = "E";
+                        PromptKey = GameInput.InteractKey;
                         Prompt = (IsDrinkSource(ev) ? $"Drink from {d.DisplayName}" : $"Open {d.DisplayName}") + "  ·  hold X to pick up";
                     }
-                    else { PromptKey = "X"; Prompt = $"Hold to pick up {d.DisplayName}"; }
+                    else { PromptKey = GameInput.DeconstructKey; Prompt = $"Hold to pick up {d.DisplayName}"; }
                     return;
                 }
                 var view = hit.distance <= Reach ? hit.collider.GetComponentInParent<FeatureView>() : null;
@@ -145,15 +145,21 @@ namespace FromNothing.Game
                 {
                     Target = view;
                     var def = view.Definition;
-                    if (def.Interaction == NodeInteraction.Pickup) { PromptKey = "E"; Prompt = $"{def.Verb} {def.DisplayName}"; }
-                    else if (def.CanHunt && held != null && held.Tool.HasTag(def.HuntToolTag)) { PromptKey = "LMB"; Prompt = $"Hunt {def.DisplayName}"; }
+                    if (def.Interaction == NodeInteraction.Pickup) { PromptKey = GameInput.InteractKey; Prompt = $"{def.Verb} {def.DisplayName}"; }
+                    else if (def.CanHunt && held != null && held.Tool.HasTag(def.HuntToolTag)) { PromptKey = GameInput.PrimaryKey; Prompt = $"Hunt {def.DisplayName}"; }
                     else if (def.CanHunt && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
                     { PromptKey = null; Prompt = $"{def.DisplayName} · hold {Article(def.HuntToolTag)} to hunt, or food to tame"; }
                     else if (!string.IsNullOrEmpty(def.RequiredToolTag) && def.HandDamage <= 0f && (held == null || !held.Tool.HasTag(def.RequiredToolTag)))
                     { PromptKey = null; Prompt = $"{def.DisplayName} · needs {Article(def.RequiredToolTag)}"; }
-                    else { PromptKey = "LMB"; Prompt = $"{def.Verb} {def.DisplayName}"; }
+                    else { PromptKey = GameInput.PrimaryKey; Prompt = $"{def.Verb} {def.DisplayName}"; }
                     if (_ctx?.WorldState != null && _ctx.WorldState.TryGet(view.Feature.Id, out var st) && !st.Depleted)
                         TargetHealth01 = Mathf.Clamp01(st.Health / def.MaxHealth);
+                    return;
+                }
+                if (view != null && view.Definition != null && view.ShowingDepleted)
+                {
+                    // Depleted node: say so (no key) instead of showing nothing, so the player knows it will regrow.
+                    PromptKey = null; Prompt = $"{view.Definition.DisplayName} · already gathered, regrowing";
                     return;
                 }
             }
@@ -168,7 +174,7 @@ namespace FromNothing.Game
                     if (s.Height < s.WaterSurface - 0.1f)
                     {
                         _waterInReach = true; _fresh = s.FreshWater || s.Biome == Biome.Lake; _waterPoint = p;
-                        PromptKey = "E";
+                        PromptKey = GameInput.InteractKey;
                         Prompt = _fresh ? "Drink fresh water" : "Sea water (salty)";
                     }
                 }

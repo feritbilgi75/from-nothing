@@ -45,6 +45,7 @@ namespace FromNothing.EditorTools
             BuildNetworkPrefabs();
             BuildScene();
             RenderIcons();
+            ViewModelTools.BuildCatalog();
             BuildData(); // re-run so definitions pick up freshly rendered icons
             AssetDatabase.SaveAssets();
             Debug.Log("[ContentBuilder] Rebuild complete.");

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FromNothing.Gameplay;
 using FromNothing.Items;
 using FromNothing.Simulation;
 using UnityEngine;
@@ -30,7 +31,7 @@ namespace FromNothing.Game
             _hbSearch = Add(_hbNav, new TextField { value = "" }, "fn-field");
             _hbSearch.textEdition.placeholder = "Search…";
             _hbSearch.RegisterValueChangedCallback(_ => { _hbSection = string.IsNullOrWhiteSpace(_hbSearch.value) ? "Progress" : "Search"; RefreshHandbook(); });
-            foreach (var s in new[] { "Progress", "Items", "Machines", "Engineering" })
+            foreach (var s in new[] { "Progress", "Nature", "Items", "Machines", "Engineering" })
             {
                 string sec = s;
                 MakeButton(_hbNav, s, () => { _hbSection = sec; _hbSearch.SetValueWithoutNotify(""); RefreshHandbook(); }, "fn-button-small");
@@ -50,6 +51,7 @@ namespace FromNothing.Game
             _hbPage.Clear();
             switch (_hbSection)
             {
+                case "Nature": NaturePage(); break;
                 case "Items": ItemsPage(null); break;
                 case "Machines": MachinesPage(null); break;
                 case "Engineering": EngineeringPage(); break;
@@ -214,6 +216,27 @@ namespace FromNothing.Game
             ItemsPage(q);
             Add(_hbPage, new Label("Machines & structures"), "fn-h2");
             MachinesPage(q);
+        }
+    
+        /// <summary>What the land offers: every gatherable node with its in-game look (rendered from the world model),
+        /// how to recognise it and what it yields. Recipes and progression stay for the player to discover.</summary>
+        private void NaturePage()
+        {
+            Add(_hbPage, new Label("Nature"), "fn-section-label");
+            Add(_hbPage, new Label("Things you can gather by hand or with tools. Look for the shape: plants and rocks that do not match these are scenery."), "fn-muted");
+            foreach (var n in Context.Database.Resources.Nodes)
+            {
+                if (n == null || n.Kind == FromNothing.World.FeatureKind.WildAnimal) continue;
+                var row = Add(_hbPage, new VisualElement(), "fn-recipe");
+                var icon = Add(row, new VisualElement(), "fn-nature-icon");
+                if (n.Illustration != null) icon.style.backgroundImage = new StyleBackground(n.Illustration);
+                var col = Add(row, new VisualElement(), "fn-nature-text");
+                Add(col, new Label(n.DisplayName), "fn-binding-keys");
+                if (!string.IsNullOrEmpty(n.Recognise)) Add(col, new Label(n.Recognise), "fn-muted");
+                var yields = n.DepletionYield.Concat(n.PerHitYield).Where(y => y.Item != null).Select(y => y.Item.DisplayName).Distinct();
+                string how = n.Interaction == NodeInteraction.Pickup ? $"{GameInput.InteractKey}: {n.Verb.ToLowerInvariant()} by hand" : $"{GameInput.PrimaryKey}: {n.Verb.ToLowerInvariant()}" + (string.IsNullOrEmpty(n.RequiredToolTag) ? "" : $" (needs a {n.RequiredToolTag})");
+                Add(col, new Label($"{how} · gives {string.Join(", ", yields)}"), "fn-muted");
+            }
         }
     }
 }

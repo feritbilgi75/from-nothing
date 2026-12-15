@@ -266,6 +266,16 @@ namespace FromNothing.EditorTools
             nodes.Add(DefineNode("wild_cow", "Wild Cattle", FeatureKind.WildAnimal, (int)AnimalSpecies.Cow, NodeInteraction.Hit, "Tame (offer food)", 60f, "feed", 0f, null, A(1, "cow"), 1800f, false, true));
             nodes[nodes.Count - 1].HuntToolTag = "axe"; nodes[nodes.Count - 1].HuntYield = A(5, "raw_meat");
             nodes.Add(DefineNode("wild_boar", "Wild Boar", FeatureKind.WildAnimal, (int)AnimalSpecies.Pig, NodeInteraction.Hit, "Hunt", 60f, "axe", 0f, null, A(4, "raw_meat"), 1500f, false));
+            var recognise = new Dictionary<string, string>
+            {
+                ["tree"] = "Any standing tree. Fell it with an axe; saplings and stumps give nothing.",
+                ["rock"] = "Large grey boulders standing proud of the ground. Mossy half-buried rocks are only scenery.",
+                ["berry_bush"] = "A rounded bush hung with dark berry clusters; picked bushes stay bare until they regrow.",
+                ["fiber_plant"] = "Stinging nettle: a patch of tall, straight stems (knee to waist high) with paired, saw-edged leaves. Ferns, which spread low and flat, are only scenery.",
+                ["loose_stick"] = "A single straight stick lying on the ground (not a heap of brushwood).",
+                ["loose_stone"] = "A loose, hand-sized grey stone sitting on top of the ground.",
+            };
+            foreach (var n in nodes) if (n != null && recognise.TryGetValue(n.Id, out var txt)) { n.Recognise = txt; EditorUtility.SetDirty(n); }
             var catalog = Asset<ResourceCatalog>($"{DataDir}/ResourceCatalog.asset");
             catalog.SetContent(nodes);
             EditorUtility.SetDirty(catalog);

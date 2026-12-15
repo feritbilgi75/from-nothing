@@ -202,6 +202,65 @@ namespace FromNothing.EditorTools
             return SaveMesh(m);
         }
 
+        // ------------------------------------------------------------------ gatherable plants
+
+        /// <summary>
+        /// Gatherable Fibrous Plant = stinging nettle (Poly Haven CC0 scan), the classic primitive fibre plant: tall upright
+        /// stems with paired serrated leaves, a silhouette no decorative plant shares (nettle is excluded from scan decor,
+        /// and the old fern model is no longer scattered as understory). Prefab paths/GUIDs, collider layer and the
+        /// FeatureView stay the same, so feature ids, saves and the resource definition are untouched.
+        /// </summary>
+        private static void FibrePlants()
+        {
+            if (!ResourcePrefabs.TryGetValue("FiberPlant", out var plants)) return;
+            // Each node is a small nettle patch (nettles grow in clonal stands): 3-4 stems, 0.9-1.25 m, so the plant reads
+            // from a distance by its tall upright silhouette, not by colour.
+            // tall / medium stems only: the small scans are basal rosettes whose leaves become oversized when scaled up
+            string[] all = { "nettle_plant_tall_a", "nettle_plant_medium_a", "nettle_plant_tall_b", "nettle_plant_medium_b" };
+            var rng = new System.Random(4242);
+            for (int i = 0; i < plants.Length; i++)
+            {
+                string path = AssetDatabase.GetAssetPath(plants[i]);
+                var root = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    foreach (var n in new[] { "Model", "ModelLOD1" })
+                    { var old = root.transform.Find(n); if (old != null) Object.DestroyImmediate(old.gameObject); }
+                    var oldLg = root.GetComponent<LODGroup>(); if (oldLg != null) Object.DestroyImmediate(oldLg);
+                    var model = new GameObject("Model").transform;
+                    model.SetParent(root.transform, false);
+                    int stems = 3 + (i % 2);
+                    for (int sIdx = 0; sIdx < stems; sIdx++)
+                    {
+                        var scan = AssetDatabase.LoadAssetAtPath<GameObject>($"{ScanDir}/Scan_{all[(i * 2 + sIdx) % all.Length]}.prefab");
+                        if (scan == null) { Debug.LogWarning("Nettle scan missing"); return; }
+                        var go = (GameObject)PrefabUtility.InstantiatePrefab(scan);
+                        PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                        foreach (var c in go.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                        go.transform.SetParent(model, false);
+                        go.transform.localScale = Vector3.one;
+                        go.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 8f - 4f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 8f - 4f);
+                        var sb = WorldBoundsOf(go);
+                        float h = sIdx == 0 ? 1.2f : 0.85f + (float)rng.NextDouble() * 0.35f;
+                        go.transform.localScale = Vector3.one * (h / Mathf.Max(0.01f, sb.size.y));
+                        float a = sIdx * 2.4f + i, r = sIdx == 0 ? 0f : 0.16f + (float)rng.NextDouble() * 0.12f;
+                        go.transform.localPosition = new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
+                        sb = WorldBoundsOf(go);
+                        go.transform.position += Vector3.up * (root.transform.position.y - sb.min.y - 0.02f);
+                    }
+                    foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = root.layer;
+                    foreach (var r in model.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                    var b = WorldBoundsOf(model.gameObject);
+                    var box = root.GetComponent<BoxCollider>() ?? root.AddComponent<BoxCollider>();
+                    // easy to target: covers the clump, slightly wider than the leaves
+                    box.center = root.transform.InverseTransformPoint(b.center);
+                    box.size = new Vector3(Mathf.Max(0.45f, b.size.x * 0.8f), b.size.y, Mathf.Max(0.45f, b.size.z * 0.8f));
+                    PrefabUtility.SaveAsPrefabAsset(root, path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(root); }
+            }
+        }
+
         // ------------------------------------------------------------------ items
 
         /// <summary>Replaces the Model child of an existing item prefab (GUID kept) with a new assembly.</summary>
@@ -234,7 +293,7 @@ namespace FromNothing.EditorTools
             Place(haft, Quaternion.Euler(-90f, 0f, 0f), Vector3.one * 0.6f / 1.04f, new Vector3(0f, 0f, 0f), new Vector3(0.5f, 0f, 0.5f));
             var hb = WorldBoundsOf(haft);
             float top = hb.max.y - a.position.y;
-            var headCentre = new Vector3(axe ? -0.04f : -0.01f, top - 0.06f, 0f);
+            var headCentre = new Vector3(axe ? -0.055f : -0.01f, top - 0.06f, 0f);
             var head = ScanPart("rock_09", a);
             // rock_09: 0.07 (x) x 0.03 (y, thin) x 0.14 (z, long) m. Long axis -> X (blade direction), thin -> Z.
             if (axe) Place(head, Quaternion.LookRotation(Vector3.right, Vector3.forward), Vector3.one * 1.15f, headCentre, Vector3.one * 0.5f);
