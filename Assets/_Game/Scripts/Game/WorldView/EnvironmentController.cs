@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace FromNothing.Game
 {
@@ -45,6 +46,13 @@ namespace FromNothing.Game
 
         [Header("Ambient (trilight) scale relative to sky")]
         public float AmbientSkyScale = 1.6f;
+        [Tooltip("Night ambient fill added on top of the very dark night sky colour. NOTE: RenderSettings ambient colours are\n" +
+                 "gamma-space (converted to linear by Unity), so 0.15 here is ~0.02 linear.")]
+        public Color NightAmbient = new Color(0.2f, 0.235f, 0.32f);
+        [Tooltip("Eye adaptation at night: post exposure (EV) added at full night, scaled by the Night visibility setting. 0 by day.")]
+        public float NightExposure = 1.0f;
+        private Volume _nightVolume;
+        private ColorAdjustments _nightGrade;
         public float GroundBounce = 0.16f;
 
         [Header("Aerial perspective")]
@@ -115,6 +123,34 @@ namespace FromNothing.Game
             return new Vector3(east, up, north).normalized;
         }
 
+        /// <summary>
+        /// Night eye adaptation through a dedicated high-priority global volume that only overrides post exposure (the
+        /// production grade sets 0 EV), so the whole night scene — moonlit ground, shadowed forest and fires alike — is
+        /// lifted proportionally instead of flattening it with ambient light. 0 EV by day.
+        /// </summary>
+        private void ApplyNightExposure(float ev)
+        {
+            if (_nightVolume == null)
+            {
+                var go = new GameObject("NightAdaptationVolume");
+                go.transform.SetParent(transform, false);
+                _nightVolume = go.AddComponent<Volume>();
+                _nightVolume.isGlobal = true;
+                _nightVolume.priority = 50f;
+                _nightVolume.sharedProfile = ScriptableObject.CreateInstance<VolumeProfile>();
+                _nightGrade = _nightVolume.sharedProfile.Add<ColorAdjustments>(true);
+                foreach (var p in _nightGrade.parameters) p.overrideState = false;
+                _nightGrade.postExposure.overrideState = true;
+            }
+            _nightGrade.postExposure.value = ev;
+            _nightVolume.weight = ev > 0.001f ? 1f : 0f;
+        }
+
+        /// <summary>Diagnostics: night factor of the last evaluation (0 day .. 1 night).</summary>
+        public float LastNight { get; private set; }
+        /// <summary>Diagnostics / tests: evaluate lighting for a time of day with clear weather.</summary>
+        public void EvaluateAt(float tod) => Evaluate(tod, new WeatherState { CloudCover = 0.3f }, WindStrength, true);
+
         private void Evaluate(float tod, WeatherState w, float wind, bool driveLight)
         {
             Vector3 sunDir = SunDirection(tod);
@@ -125,6 +161,7 @@ namespace FromNothing.Game
 
             float day = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.10f, 0.10f, se));       // 0 night .. 1 day (civil twilight)
             float night = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.16f, -0.02f, se));
+            LastNight = night;
             float golden = Mathf.Clamp01(1f - Mathf.Abs(se - 0.04f) / 0.28f) * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.08f, 0.02f, se));
             float overcast = w.Overcast;
 
@@ -138,12 +175,18 @@ namespace FromNothing.Game
             float sunI = SunIntensity * sunLum * horizonFade * (1f - overcast * 0.82f) * (1f - w.Rain * 0.1f);
 
             bool useMoon = se < -0.035f;
-            float moonUp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, moonDir.y));
-            float moonI = MoonIntensity * night * moonUp * (1f - overcast * 0.85f);
+            float nightVis = Mathf.Clamp(GameSettings.Current != null ? GameSettings.Current.NightBrightness : 1f, 0.5f, 2f);
+            // Night readability: the moonlight never fully disappears while the moon is low (dusk / dawn, when the old
+            // curve left a black gap), and it comes from at least ~17 deg so terrain and trunks are lit, not grazed.
+            float moonUp = Mathf.Max(0.45f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.25f, moonDir.y)));
+            // "dark" = not day: covers civil twilight too (the old night curve left 19:00 / 05:00 with neither sun nor moon)
+            float dark = 1f - day;
+            float moonI = MoonIntensity * Mathf.Max(night, dark * 0.8f) * moonUp * (1f - overcast * 0.85f) * nightVis;
+            Vector3 moonLightDir = moonDir.y < 0.3f ? new Vector3(moonDir.x, 0.3f, moonDir.z).normalized : moonDir;
 
             if (Sun != null && driveLight)
             {
-                Vector3 lightDir = useMoon ? moonDir : sunDir;
+                Vector3 lightDir = useMoon ? moonLightDir : sunDir;
                 Sun.transform.rotation = Quaternion.LookRotation(-lightDir, Vector3.up);
                 Sun.useColorTemperature = false;
                 Sun.color = useMoon ? new Color(0.62f, 0.72f, 1f) : Color.Lerp(sunColor, new Color(0.92f, 0.95f, 1f), overcast * 0.7f);
@@ -194,8 +237,12 @@ namespace FromNothing.Game
             // --- ambient: sky dome (upper), horizon (equator), ground bounce from the lit ground.
             float bounce = GroundBounce * (sunI * Mathf.Max(se, 0f) + moonI * Mathf.Max(moonDir.y, 0f) * 0.5f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = zenith * AmbientSkyScale + horizon * 0.15f;
-            RenderSettings.ambientEquatorColor = horizon * AmbientSkyScale * 0.85f;
+            // Cool night fill (airglow + starlight + moonlit sky): keeps silhouettes readable without lifting daytime.
+            Color nightFill = NightAmbient * dark * nightVis * (1f - overcast * 0.4f);
+            RenderSettings.ambientSkyColor = zenith * AmbientSkyScale + horizon * 0.15f + nightFill;
+            RenderSettings.ambientEquatorColor = horizon * AmbientSkyScale * 0.85f + nightFill * 0.8f;
+            CanopyField.TimeScale = Mathf.Lerp(1f, 0.35f, dark);
+            if (Application.isPlaying) ApplyNightExposure(NightExposure * dark * Mathf.Lerp(0.5f, 1.25f, (nightVis - 0.5f) / 1.5f));
             RenderSettings.ambientGroundColor = new Color(0.42f, 0.38f, 0.28f) * bounce + horizon * 0.08f;
             // Built-in fog only affects URP/Lit materials; match it to the haze so they blend with our shaders.
             RenderSettings.fog = true;

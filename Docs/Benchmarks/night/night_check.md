@@ -1,0 +1,31 @@
+# Night survival check (standalone, real request paths)
+- PASS torch crafted by hand from 1 stick + 2 fibre (sticks 4->3, fibre 6->4)
+- place campfire at (2975, 2, 2916) r0: Ok
+- PASS campfire burns after logs are put in (fuel 19.9s, logs left inside 1)
+- PASS torch cannot be lit away from a fire
+- PASS torch lit at the campfire (right-click path)
+- active fire lights 2, flames 2
+- PASS torch burns its fuel (durability 300 -> 285 in ~14 s)
+- torch: max 300 s of flame = 6 in-game hours
+- PASS torch put out (right-click path)
+- PASS no fuel used while out
+- place standing_torch at (2979, 3, 2914) r0: Ok
+- PASS standing torch burns with sticks inside
+- place bedroll at (2973, 2, 2918) r0: Ok
+- PASS bedroll placed
+- place crop_plot at (2981, 3, 2920) r0: Ok
+- PASS sleeping at 13:00 is refused with a reason (NotNight)
+- bed prompt at 22:00: [E] Sleep
+- PASS exactly one skip
+- PASS woke at 06:00 (22:00 + 7.94 h = 6.00; clock now 6.05, a few real seconds later)
+- PASS day counter 1 -> 2
+- PASS player is awake again
+- PASS vitals: stamina full, hunger 98->93, health unchanged 100->100
+- PASS woke beside the bed on free ground (1.30 m)
+- catch-up: 794 steps in 5.2 ms on the host
+- PASS crop plot grew overnight (1 seed -> 3 wheat, 2 seeds), no more than the seed allows
+- PASS standing torch burned its 2 sticks overnight and went out (fuel 3s -> 0s)
+- PASS a second request now is refused (no double skip)
+- PASS world saved after the night 
+worldId=20261216-002329-12345
+RESULT failures=0

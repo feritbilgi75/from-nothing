@@ -45,6 +45,14 @@ MonoBehaviour:
     Length: 0.62
     Grip: 0.12
     EquipSeconds: 0.28
+  - ItemId: torch
+    Pose: 2
+    Use: 4
+    Position: {x: 0.3, y: -0.36, z: 0.46}
+    Euler: {x: 14, y: 0, z: 8}
+    Length: 0
+    Grip: 0.2
+    EquipSeconds: 0.28
   - ItemId: fishing_rod
     Pose: 1
     Use: 2

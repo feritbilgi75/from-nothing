@@ -10,7 +10,7 @@ namespace FromNothing.Game
     /// Replicates the world definition (seed + generator version) and modifications to clients.
     /// The static base world is regenerated locally from the seed; only changes travel over the network.
     /// </summary>
-    public sealed class WorldSync : NetworkBehaviour
+    public sealed partial class WorldSync : NetworkBehaviour
     {
         private const int SnapshotBatch = 1500;
 
@@ -46,6 +46,7 @@ namespace FromNothing.Game
                 SpawnPoint.Value = _serverSpawn;
                 _ctx.WorldState.NodeChanged += OnServerNodeChanged;
                 NetworkManager.OnClientConnectedCallback += SendSnapshot;
+                HookSleepServer(true);
                 return;
             }
             var s = WorldGenSettings.Default(Seed.Value);
@@ -71,11 +72,13 @@ namespace FromNothing.Game
             {
                 if (_ctx != null && _ctx.WorldState != null) _ctx.WorldState.NodeChanged -= OnServerNodeChanged;
                 if (NetworkManager != null) NetworkManager.OnClientConnectedCallback -= SendSnapshot;
+                HookSleepServer(false);
             }
         }
 
         private void Update()
         {
+            if (IsSpawned && IsServer) UpdateSleepServer();
             if (!IsSpawned || IsServer || _ctx == null) return;
             _ctx.WorldTime += Time.deltaTime;
             if (System.Math.Abs(_ctx.WorldTime - WorldTime.Value) > 2.0) _ctx.WorldTime = WorldTime.Value;

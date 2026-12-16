@@ -195,24 +195,24 @@ namespace FromNothing.Game
             {
                 int n = Mathf.Min(Batch, all.Count - start);
                 var ids = new ulong[n]; var status = new byte[n]; var progress = new float[n]; var power = new float[n]; var rpm = new float[n];
-                var fluid = new float[n]; var battery = new float[n]; var enabled = new bool[n];
+                var fluid = new float[n]; var battery = new float[n]; var enabled = new bool[n]; var fuel = new float[n]; var lit = new bool[n];
                 var beltCounts = new byte[n];
                 var beltItems = new List<int>(); var beltPos = new List<float>();
                 for (int i = 0; i < n; i++)
                 {
                     var e = all[start + i];
                     ids[i] = e.Id; status[i] = (byte)e.Status; progress[i] = e.Progress; power[i] = e.PowerFactor; rpm[i] = e.Rpm;
-                    fluid[i] = e.FluidIn + e.FluidOut; battery[i] = e.BatteryCharge; enabled[i] = e.Enabled;
+                    fluid[i] = e.FluidIn + e.FluidOut; battery[i] = e.BatteryCharge; enabled[i] = e.Enabled; fuel[i] = e.FuelRemaining; lit[i] = e.Lit;
                     beltCounts[i] = (byte)e.Belt.Count;
                     foreach (var b in e.Belt) { beltItems.Add(b.ItemId); beltPos.Add(b.Position); }
                 }
-                StateRpc(ids, status, progress, power, rpm, fluid, battery, enabled, beltCounts, beltItems.ToArray(), beltPos.ToArray());
+                StateRpc(ids, status, progress, power, rpm, fluid, battery, enabled, fuel, lit, beltCounts, beltItems.ToArray(), beltPos.ToArray());
             }
         }
 
         [Rpc(SendTo.NotServer, Delivery = RpcDelivery.Unreliable)]
         private void StateRpc(ulong[] ids, byte[] status, float[] progress, float[] power, float[] rpm, float[] fluid, float[] battery, bool[] enabled,
-            byte[] beltCounts, int[] beltItems, float[] beltPos)
+            float[] fuel, bool[] lit, byte[] beltCounts, int[] beltItems, float[] beltPos)
         {
             var f = _ctx.Factory;
             if (f == null) return;
@@ -222,7 +222,7 @@ namespace FromNothing.Game
                 int count = beltCounts[i];
                 if (!f.TryGet(ids[i], out var e)) { k += count; continue; }
                 e.Status = (MachineStatus)status[i]; e.Progress = progress[i]; e.PowerFactor = power[i]; e.Rpm = rpm[i];
-                e.FluidIn = fluid[i]; e.FluidOut = 0f; e.BatteryCharge = battery[i]; e.Enabled = enabled[i];
+                e.FluidIn = fluid[i]; e.FluidOut = 0f; e.BatteryCharge = battery[i]; e.Enabled = enabled[i]; e.FuelRemaining = fuel[i]; e.Lit = lit[i];
                 e.Belt.Clear();
                 for (int j = 0; j < count && k < beltItems.Length; j++, k++)
                     e.Belt.Add(new BeltItem { ItemId = beltItems[k], Position = beltPos[k] });

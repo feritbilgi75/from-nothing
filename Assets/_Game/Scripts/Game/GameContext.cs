@@ -36,7 +36,10 @@ namespace FromNothing.Game
         public double WorldTime { get; set; }
         public const float DayLengthSeconds = 1200f;
         /// <summary>0..1 where 0.25 = sunrise, 0.5 = noon, 0.75 = sunset.</summary>
-        public float TimeOfDay => (float)((WorldTime / DayLengthSeconds + 0.32) % 1.0);
+        public const double TimeOfDayOffset = 0.32;
+        /// <summary>1-based day number that changes at midnight (the world clock starts at 07:41 on day 1).</summary>
+        public int DayNumber => (int)System.Math.Floor(WorldTime / DayLengthSeconds + TimeOfDayOffset) + 1;
+        public float TimeOfDay => (float)((WorldTime / DayLengthSeconds + TimeOfDayOffset) % 1.0);
         public float Daylight => Mathf.Clamp01(Mathf.Sin((TimeOfDay - 0.25f) * Mathf.PI * 2f) * 1.6f + 0.15f);
         public float WindStrength => Mathf.Clamp01(0.45f + 0.35f * Mathf.Sin((float)WorldTime * 0.0031f) + 0.2f * Mathf.Sin((float)WorldTime * 0.017f));
         public bool GoalAchieved { get; set; }

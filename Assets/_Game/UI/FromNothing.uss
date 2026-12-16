@@ -291,3 +291,7 @@
 .fn-recipe-where--locked { color: #A0522D; }
 .fn-nature-icon { width: 72px; height: 72px; min-width: 72px; margin-right: 10px; -unity-background-scale-mode: scale-to-fit; }
 .fn-nature-text { flex-shrink: 1; flex-grow: 1; }
+
+/* Sleep */
+.fn-sleep-fade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(2, 3, 6); align-items: center; justify-content: flex-end; padding-bottom: 18%; }
+.fn-sleep-text { color: rgb(220, 214, 200); font-size: 20px; -unity-text-align: middle-center; white-space: normal; }

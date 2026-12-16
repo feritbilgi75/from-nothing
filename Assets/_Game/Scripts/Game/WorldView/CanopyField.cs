@@ -35,6 +35,9 @@ namespace FromNothing.Game
         private RectInt? _dirty;
         private bool _dirtyAll;
         public float Strength = 0.65f;
+        /// <summary>Set by EnvironmentController: at night the open sky is no brighter than the canopy, so the
+        /// sky-visibility darkening is reduced (forests stayed nearly black under moonlight).</summary>
+        public static float TimeScale = 1f;
 
         public CanopyField(IWorldGenerator gen) { _gen = gen; }
 
@@ -56,6 +59,8 @@ namespace FromNothing.Game
         public void Tick(Vector3 observer, Func<Vector2, Vector2, List<Tree>> trees)
         {
             if (Strength <= 0f) { Shader.SetGlobalVector(ParamsId, Vector4.zero); return; }
+            // strength follows the time of day (TimeScale) every frame, not only when the map is re-uploaded
+            if (_valid) Shader.SetGlobalVector(ParamsId, new Vector4(_origin.x, _origin.y, 1f / Size, Strength * TimeScale));
             if (_job != null && _job.IsCompleted)
             {
                 if (!_job.IsFaulted)
@@ -149,7 +154,7 @@ namespace FromNothing.Game
             _tex.SetPixelData(_pixels, 0);
             _tex.Apply(false, false);
             Shader.SetGlobalTexture(MapId, _tex);
-            Shader.SetGlobalVector(ParamsId, new Vector4(_origin.x, _origin.y, 1f / Size, Strength));
+            Shader.SetGlobalVector(ParamsId, new Vector4(_origin.x, _origin.y, 1f / Size, Strength * TimeScale));
             Shader.SetGlobalVector(HeightId, new Vector4(2.5f, 7f, 0f, 0f));
         }
 

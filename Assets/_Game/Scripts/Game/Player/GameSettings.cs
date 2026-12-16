@@ -15,6 +15,8 @@ namespace FromNothing.Game
         [Tooltip("0 disables head bob and camera motion entirely.")]
         public float CameraMotion = 0.6f;
         public float CameraShake = 1f;
+        [Tooltip("Night visibility (accessibility): scales moonlight and the night sky fill only; daytime is unaffected. 0.5-2.")]
+        public float NightBrightness = 1f;
         public float MasterVolume = 1f;
         public float EffectsVolume = 0.9f;
         public float UiVolume = 0.8f;

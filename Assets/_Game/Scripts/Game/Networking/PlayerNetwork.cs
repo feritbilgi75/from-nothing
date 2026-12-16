@@ -13,7 +13,7 @@ namespace FromNothing.Game
     /// Network face of a player. Clients send intentions; the host validates them in <see cref="SessionServer"/>
     /// and replies with results and inventory snapshots. Never trusts client-provided quantities or results.
     /// </summary>
-    public sealed class PlayerNetwork : NetworkBehaviour
+    public sealed partial class PlayerNetwork : NetworkBehaviour
     {
         public readonly NetworkVariable<FixedString64Bytes> DisplayName = new NetworkVariable<FixedString64Bytes>();
 
@@ -76,6 +76,7 @@ namespace FromNothing.Game
         private void Update()
         {
             if (!IsServer || _record == null) return;
+            TickTorchServer(Time.deltaTime);
             _record.LastPosition = transform.position;
             _record.Yaw = transform.eulerAngles.y;
             _record.HasPosition = true;

@@ -80,6 +80,14 @@ namespace FromNothing.EditorTools
             m.SetColor("_BaseColor", new Color(0.78f, 0.7f, 0.55f)); m.SetFloat("_Smoothness", 0.1f);
         });
 
+        /// <summary>Dry straw / plant fibre: the same CC0 thatch scan, lifted to a warm straw tone (torch wraps, bedroll).</summary>
+        private static Material StrawMat => RealismMat("M_DryStraw", m =>
+        {
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/PolyHaven/Textures/thatch_roof_angled/thatch_roof_angled_diff_1k.jpg"));
+            m.SetTextureScale("_BaseMap", new Vector2(0.12f, 1.4f));
+            m.SetColor("_BaseColor", new Color(2.4f, 1.9f, 1.05f)); m.SetFloat("_Smoothness", 0.12f);
+        });
+
         private static Material BarkMat => RealismMat("M_LogBark", m =>
         {
             m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/ThirdParty/PolyHaven/Textures/pine_bark/pine_bark_diff_1k.jpg"));
@@ -127,7 +135,7 @@ namespace FromNothing.EditorTools
                 for (int s = 0; s < sides; s++)
                 {
                     int a = i * ring + s, b = a + 1, c = a + ring, d = c + 1;
-                    t.Add(a); t.Add(c); t.Add(b); t.Add(b); t.Add(c); t.Add(d);
+                    t.Add(a); t.Add(b); t.Add(c); t.Add(b); t.Add(d); t.Add(c); // outward-facing (was inside-out)
                 }
             if (caps)
                 foreach (int end in new[] { 0, pts.Count - 1 })
@@ -141,8 +149,8 @@ namespace FromNothing.EditorTools
                         var lp = (p - pts[end]) / (radii[end] * 2.2f); uv.Add(new Vector2(0.5f + lp.x + lp.z, 0.5f + lp.y));
                     }
                     for (int s = 0; s < sides; s++)
-                        if (end == 0) { tc.Add(centre); tc.Add(start + s); tc.Add(start + s + 1); }
-                        else { tc.Add(centre); tc.Add(start + s + 1); tc.Add(start + s); }
+                        if (end == 0) { tc.Add(centre); tc.Add(start + s + 1); tc.Add(start + s); }
+                        else { tc.Add(centre); tc.Add(start + s); tc.Add(start + s + 1); }
                 }
             var m = new Mesh { name = name, subMeshCount = caps ? 2 : 1 };
             m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0); if (caps) m.SetTriangles(tc, 1);
@@ -200,6 +208,102 @@ namespace FromNothing.EditorTools
             m.CombineMeshes(parts.ToArray(), true, true);
             m.RecalculateBounds();
             return SaveMesh(m);
+        }
+
+        // ------------------------------------------------------------------ night: torch, standing torch, bedroll
+
+        /// <summary>Fibre-wrapped torch head: a fat twisted bundle of dry plant fibre bound to the stick, charred top.</summary>
+        private static void TorchHead(Transform parent, string name, Vector3 baseCentre, float length, float radius, System.Func<float, Vector3> axis = null)
+        {
+            // axis(f): centre of the wood at fraction f of the wrap (follows a curved branch); default straight up
+            axis ??= f => baseCentre + Vector3.up * (f * length);
+            var pts = new List<Vector3>(); var rad = new List<float>();
+            for (int i = 0; i <= 6; i++)
+            {
+                float f = i / 6f;
+                pts.Add(axis(f) + new Vector3(Mathf.Sin(f * 5f) * 0.003f, 0f, Mathf.Cos(f * 4f) * 0.003f));
+                rad.Add(radius * (0.72f + 0.38f * Mathf.Sin(Mathf.Clamp01(f * 1.15f) * Mathf.PI * 0.9f)));
+            }
+            MeshPart(name + "_Wrap", parent, TubeMesh(name + "_Wrap", pts, rad, 14, true, 11, 0.22f), StrawMat);
+            var tip = new List<Vector3> { axis(0.86f), axis(1f) + (axis(1f) - axis(0.86f)).normalized * length * 0.06f };
+            MeshPart(name + "_Char", parent, TubeMesh(name + "_Char", tip, new List<float> { radius * 0.95f, radius * 0.45f }, 12, true, 5, 0.3f), CharMat);
+            MeshPart(name + "_Bind", parent, Lashing(name + "_Bind", axis(0f) + Vector3.up * 0.015f, radius * 0.7f, 0.012f, 0.03f), RopeMat);
+        }
+
+
+
+        /// <summary>A peeled, slightly crooked dry stick (procedural tube, bark + end-grain), used for torch hafts and poles.</summary>
+        private static void DryStick(Transform parent, string name, float length, float r0, float r1, int seed)
+        {
+            var rnd = new System.Random(seed);
+            var pts = new List<Vector3>(); var rad = new List<float>();
+            for (int i = 0; i <= 8; i++)
+            {
+                float f = i / 8f;
+                pts.Add(new Vector3(Mathf.Sin(f * 3.1f + seed) * 0.012f * length, f * length, Mathf.Sin(f * 2.3f + seed * 0.7f) * 0.008f * length));
+                rad.Add(Mathf.Lerp(r0, r1, f) * (0.94f + 0.12f * (float)rnd.NextDouble()));
+            }
+            MeshPart(name, parent, TubeMesh(name, pts, rad, 10, true, seed, 0.12f), BarkMat, EndGrainMat);
+        }
+
+        private static void TorchItem(Transform a)
+        {
+            DryStick(a, "TorchItem_Haft", 0.52f, 0.019f, 0.016f, 3);
+            float x = Mathf.Sin(3.1f * 1f + 3) * 0.012f * 0.52f, z = Mathf.Sin(2.3f + 3 * 0.7f) * 0.008f * 0.52f;
+            var top = new Vector3(x, 0.52f, z);
+            TorchHead(a, "TorchItem", top + Vector3.down * 0.15f, 0.17f, 0.042f);
+            var flame = new GameObject("Flame").transform; flame.SetParent(a, false);
+            flame.localPosition = top + Vector3.down * 0.03f;
+        }
+
+        /// <summary>Standing torch: a 1.5 m pole wedged in a small cairn of stones, fibre-wrapped head.</summary>
+        private static void StandingTorchModel(Transform r)
+        {
+            if (!ScansAvailable) return;
+            const float h = 1.55f;
+            DryStick(r, "StandingTorch_Pole", h, 0.034f, 0.026f, 7);
+            for (int i = 0; i < 5; i++)
+            {
+                var st = ScanPart("stone_01", r);
+                float ang = i * 72f * Mathf.Deg2Rad + 0.3f;
+                Place(st, Quaternion.Euler(0f, i * 61f, i * 9f), Vector3.one * (1.9f + (i % 2) * 0.5f), new Vector3(Mathf.Cos(ang) * 0.13f, -0.02f, Mathf.Sin(ang) * 0.13f), new Vector3(0.5f, 0f, 0.5f));
+            }
+            var top = new Vector3(Mathf.Sin(3.1f + 7) * 0.012f * h, h, Mathf.Sin(2.3f + 7 * 0.7f) * 0.008f * h);
+            TorchHead(r, "StandingTorch", top + Vector3.down * 0.22f, 0.24f, 0.06f);
+            var flame = new GameObject("Flame").transform; flame.SetParent(r, false);
+            flame.localPosition = top + Vector3.down * 0.04f;
+        }
+
+        /// <summary>Primitive bedroll: a mat of parallel reed/fibre bundles bound by three cords, one end rolled up as a pillow.</summary>
+        private static void BedrollModel(Transform r)
+        {
+            var root = new GameObject("Bedroll").transform; root.SetParent(r, false);
+            const float len = 1.85f, width = 0.7f; int n = 24;
+            for (int i = 0; i < n; i++)
+            {
+                float x = -width * 0.5f + (i + 0.5f) * width / n;
+                var pts = new List<Vector3>(); var rad = new List<float>();
+                float r0 = 0.0145f * (0.8f + 0.4f * Mathf.Abs(Mathf.Sin(i * 2.3f)));
+                for (int k = 0; k <= 10; k++)
+                {
+                    float f = k / 10f;
+                    // reeds sag slightly between the cords and lie on the ground
+                    pts.Add(new Vector3(x + Mathf.Sin(f * 6f + i * 0.7f) * 0.004f, r0 + 0.004f + Mathf.Abs(Mathf.Sin(f * 9.4f + i)) * 0.003f, -len * 0.5f + f * (len - 0.22f)));
+                    rad.Add(r0 * (0.9f + 0.1f * Mathf.Sin(f * 13f + i)));
+                }
+                MeshPart("Reed_" + i, root, TubeMesh("Bedroll_Reed_" + i, pts, rad, 6, true, i, 0.12f), StrawMat);
+            }
+            // rolled pillow end (a second layer of mat rolled up)
+            var roll = new List<Vector3> { new Vector3(-width * 0.5f, 0.075f, len * 0.5f - 0.11f), new Vector3(0f, 0.08f, len * 0.5f - 0.115f), new Vector3(width * 0.5f, 0.075f, len * 0.5f - 0.11f) };
+            MeshPart("Pillow", root, TubeMesh("Bedroll_Pillow", roll, new List<float> { 0.072f, 0.078f, 0.072f }, 18, true, 3, 0.1f), StrawMat);
+            // three twisted fibre cords across the mat
+            foreach (float z in new[] { -0.6f, 0.0f, 0.55f })
+            {
+                var cord = new List<Vector3>();
+                for (int k = 0; k <= 8; k++) { float f = k / 8f; cord.Add(new Vector3(-width * 0.51f + f * width * 1.02f, 0.03f + Mathf.Sin(f * Mathf.PI) * 0.006f, z + Mathf.Sin(f * 20f) * 0.004f)); }
+                var rr = new List<float>(); for (int k = 0; k <= 8; k++) rr.Add(0.0075f);
+                MeshPart("Cord", root, TubeMesh("Bedroll_Cord_" + z.ToString("0.0"), cord, rr, 6, true, 1, 0.1f), RopeMat);
+            }
         }
 
         // ------------------------------------------------------------------ gatherable plants

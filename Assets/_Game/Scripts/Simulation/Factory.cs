@@ -335,6 +335,7 @@ namespace FromNothing.Simulation
             SolveMechanical(dt);
             SolveElectrical(dt);
             TickMachines(dt);
+            TickLights(dt);
             TickExtractors(dt);
             TickTransport(dt);
             TickLogic();

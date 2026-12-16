@@ -301,7 +301,13 @@ namespace FromNothing.Game
             else if (e.Def.Electrical == ElectricalRole.Consumer) parts.Add("Not connected to a power grid (place a pole nearby)");
             if (e.Def.FluidCapacity > 0f) parts.Add($"Fluid: {e.FluidIn + e.FluidOut:0} / {e.Def.FluidCapacity:0} L {(e.FluidInType ?? e.FluidOutType ?? "")}");
             if (e.Def.Electrical == ElectricalRole.Battery) parts.Add($"Charge {e.BatteryCharge:0}/{e.Def.BatteryCapacity:0} kJ");
-            if (e.Def.Machine.BurnsFuel) parts.Add(e.FuelRemaining > 0f ? $"Burning: {e.FuelRemaining:0}s left" : "Add fuel (logs, charcoal, coal)");
+            if (e.Def.EmitsLight)
+            {
+                // light burns at Light.FuelRate: show in-game hours of light left (50 real s = 1 in-game hour)
+                float hours = e.Def.Light.FuelRate > 0f ? e.FuelRemaining / e.Def.Light.FuelRate / (GameContext.DayLengthSeconds / 24f) : 0f;
+                parts.Add(!e.Enabled ? "Put out (switch on to relight)" : e.Lit ? $"Burning · about {hours:0.0} in-game hours of light left in the flame (more fuel in the slots)" : "Out of fuel: add sticks or logs");
+            }
+            else if (e.Def.Machine.BurnsFuel) parts.Add(e.FuelRemaining > 0f ? $"Burning: {e.FuelRemaining:0}s left" : "Add fuel (logs, charcoal, coal)");
             if (e.Def.Category == BuildCategory.Farming && e.EnvironmentFactor < 1f) parts.Add("Not irrigated: grows at 45% speed (build near water or pipe water in)");
             return string.Join("  ·  ", parts);
         }
@@ -440,12 +446,13 @@ namespace FromNothing.Game
             UpdateObjective();
             float tod = Context.TimeOfDay;
             int minutes = (int)(tod * 24f * 60f);
-            _clock.text = $"Day {(int)(Context.WorldTime / GameContext.DayLengthSeconds) + 1}  ·  {minutes / 60:00}:{minutes % 60:00}  ·  Age {Context.Progression?.CurrentAge ?? 1}";
+            _clock.text = $"Day {Context.DayNumber}  ·  {minutes / 60:00}:{minutes % 60:00}  ·  Age {Context.Progression?.CurrentAge ?? 1}";
             var b = _player.Builder;
             string hint = null;
             if (b.DeconstructTarget != null) hint = $"Picking up {b.DeconstructTarget.Entity.Def.DisplayName}… {b.DeconstructProgress:P0}";
             else if (b.Active) hint = b.Valid ? $"Placing {b.Selected.DisplayName} — LMB place · R rotate · RMB cancel · hold X to pick up" : $"{b.Selected.DisplayName}: {b.Reason}";
             else if (_player.Interactor.FishingState != null) hint = _player.Interactor.FishingState;
+            else if (_player.Interactor.HeldHint != null) hint = _player.Interactor.HeldHint;
             _hint.text = hint ?? "";
             Toggle(_hint, hint != null);
             Toggle(_goal, Context.GoalAchieved);
@@ -475,6 +482,7 @@ namespace FromNothing.Game
                     if (context == "fish") { ShowToast("+1 Fish"); Context.Audio?.PlayUi(SfxId.Pickup); }
                     else if (context == "remove") Context.Audio?.PlayUi(SfxId.Remove);
                     else if (context == "rule") ShowToast("Controller rule applied.");
+                    else if (context == "torch_out") ShowToast("Your torch has burned out.", ToastKind.Warning);
                     return;
                 case ActionResult.CannotAfford: ShowToast("Missing materials.", ToastKind.Warning); break;
                 case ActionResult.Locked: ShowToast("Not yet discovered — see the Handbook (H).", ToastKind.Warning); break;
@@ -484,7 +492,12 @@ namespace FromNothing.Game
                 case ActionResult.NoWater: ShowToast(context == "fishing" ? "Cast into open water." : "There's no water in it.", ToastKind.Warning); break;
                 case ActionResult.NotEdible: ShowToast("You can't eat that.", ToastKind.Warning); break;
                 case ActionResult.Cooldown: return;
-                case ActionResult.Invalid: if (context == "put") ShowToast("This machine can't use that item.", ToastKind.Warning); else return; break;
+                case ActionResult.Invalid:
+                    if (context == "put") ShowToast("This machine can't use that item.", ToastKind.Warning);
+                    else if (context == "torch_nofire") ShowToast("Hold the torch to a burning campfire or standing torch to light it.", ToastKind.Warning);
+                    else if (context == "torch_none") ShowToast("Hold a torch to light it.", ToastKind.Warning);
+                    else return;
+                    break;
                 default: ShowToast(Pretty(r.ToString()), ToastKind.Warning); break;
             }
             Context.Audio?.PlayUi(SfxId.Denied);

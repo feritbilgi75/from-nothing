@@ -31,6 +31,8 @@ namespace FromNothing.EditorTools
                 P("iron_axe", T, ViewModelCatalog.Use.Chop, toolPos, toolRot + new Vector3(0f, 180f, 0f), 0.12f), // CC0 model: blade along -Z
                 P("stone_pickaxe", T, ViewModelCatalog.Use.Mine, toolPos, toolRot, 0.12f),
                 P("iron_pickaxe", T, ViewModelCatalog.Use.Mine, toolPos, toolRot, 0.12f, 0.62f),
+                // torch: held upright and a little forward on the left of the right hand's tools, flame clear of the crosshair
+                P("torch", H, ViewModelCatalog.Use.Place, new Vector3(0.30f, -0.36f, 0.46f), new Vector3(14f, 0f, 8f), 0.2f),
                 P("fishing_rod", ViewModelCatalog.Pose.Rod, ViewModelCatalog.Use.Cast, new Vector3(0.26f, -0.36f, 0.32f), new Vector3(48f, -10f, 14f), 0.06f, 1.15f),
                 P("stick", H, ViewModelCatalog.Use.Place, new Vector3(0.26f, -0.30f, 0.42f), new Vector3(55f, -20f, 20f), 0.3f),
                 P("log", H, ViewModelCatalog.Use.Place, new Vector3(0.34f, -0.40f, 0.70f), new Vector3(0f, -25f, -8f), 0.5f),
@@ -45,11 +47,39 @@ namespace FromNothing.EditorTools
             return list;
         }
 
+        /// <summary>Fire / smoke particle materials as assets in Resources (keeps the URP particle shader in builds).</summary>
+        public static void BuildFireMaterials()
+        {
+            Directory.CreateDirectory("Assets/_Game/Resources/FN");
+            const string texPath = "Assets/_Game/Resources/FN/FireSoft.png";
+            if (!File.Exists(texPath))
+            {
+                var t = FireFx.MakeSoftTexture();
+                File.WriteAllBytes(texPath, t.EncodeToPNG());
+                Object.DestroyImmediate(t);
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+                ti.alphaIsTransparency = true; ti.wrapMode = TextureWrapMode.Clamp; ti.mipmapEnabled = true; ti.sRGBTexture = true;
+                ti.SaveAndReimport();
+            }
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            foreach (var (name, make) in new (string, System.Func<Texture2D, Material>)[] { ("FireFlame", FireFx.MakeFlameMaterial), ("FireSmoke", FireFx.MakeSmokeMaterial) })
+            {
+                string path = $"Assets/_Game/Resources/FN/{name}.mat";
+                var m = make(tex);
+                var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (existing != null) { existing.shader = m.shader; existing.CopyPropertiesFromMaterial(m); EditorUtility.SetDirty(existing); Object.DestroyImmediate(m); }
+                else AssetDatabase.CreateAsset(m, path);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         public static ViewModelCatalog BuildCatalog()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CatalogPath));
             var cat = AssetDatabase.LoadAssetAtPath<ViewModelCatalog>(CatalogPath);
             if (cat == null) { cat = ScriptableObject.CreateInstance<ViewModelCatalog>(); AssetDatabase.CreateAsset(cat, CatalogPath); }
+            BuildFireMaterials();
             cat.Profiles = Profiles().ToArray();
             cat.Fallback = new ViewModelCatalog.Profile { ItemId = "", Pose = ViewModelCatalog.Pose.Held, Use = ViewModelCatalog.Use.Place, Position = new Vector3(0.24f, -0.28f, 0.45f), Euler = new Vector3(0f, -20f, 0f), Grip = 0.5f, Length = 0.28f };
             EditorUtility.SetDirty(cat);

@@ -1,0 +1,13 @@
+load 20261216-002329-12345: ok
+role=load
+seed=12345 generator=v3
+worldTime=1127.3 timeOfDay=0.2594
+weather cover=0.17 overcast=0.00 rain=0.00
+spawn=(2964.82, 3.33, 2922.24) terrainHash=1CE9E28769615A1A spawnChunkFeatures=895 featureIdHash=30A501E289C4241D
+entities=4
+  #1 campfire @(2975, 2, 2916) r0
+  #2 standing_torch @(2979, 3, 2914) r0
+  #3 bedroll @(2973, 2, 2918) r0
+  #4 crop_plot @(2981, 3, 2920) r0
+grassInsideFootprints=0 (entities checked 4)
+preset=High aa=Smaa screen=1280x720

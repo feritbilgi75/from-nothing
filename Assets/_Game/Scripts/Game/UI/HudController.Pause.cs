@@ -168,6 +168,7 @@ namespace FromNothing.Game
                 case "Accessibility":
                     AddSlider(b, "Camera and held-item motion", 0f, 1f, s.CameraMotion, v => s.CameraMotion = v);
                     AddSlider(b, "Camera shake", 0f, 1f, s.CameraShake, v => s.CameraShake = v);
+                    AddSlider(b, "Night visibility", 0.5f, 2f, s.NightBrightness, v => s.NightBrightness = v);
                     Add(b, new Label("Motion 0 removes head bob, item sway and swing camera movement."), "fn-muted");
                     break;
             }

@@ -161,3 +161,12 @@ Phase 2 (building, persistence) – Not started. Phases 3–8 – Not started.
 | Data-driven first-person ViewModelCatalog; stone axe orientation/scale; chop/mine/eat animations; near-wall retract; FOV-independent framing | Implemented, verified (standalone) |
 | Responsive pause menu + tabbed scrolling settings + confirmations, 8 window sizes | Implemented, verified (40/40) |
 | Fibrous Plant = nettle patch, no identical decoration; key-aware prompts; handbook Nature page | Implemented, verified |
+
+## Update 2026-12-16 — Night survival, sleep & lighting (NIGHT_SURVIVAL.md)
+| Item | Status |
+|---|---|
+| Night readability (gamma-correct night fill, twilight moonlight, canopy at night, night eye adaptation, Night visibility setting) | Implemented, measured |
+| Torch (craft, light at fire, burn time, put out), standing torch, campfire light; pooled lights/flames/audio | Implemented, verified standalone |
+| Bedroll + data-driven beds; authoritative sleep to 06:00, bounded catch-up, midnight day counter | Implemented, verified standalone |
+| Multiplayer sleep coordination (2 real players, cancel, duplicates, single skip) | Verified |
+| Off-hand torch slot; later-age lamps | Not implemented (architecture / handbook only) |

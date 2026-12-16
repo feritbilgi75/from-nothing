@@ -37,6 +37,14 @@ MonoBehaviour:
     OutputSlots: 3
     BurnsFuel: 1
     HeatTier: 1
+  Light:
+    Range: 12
+    Intensity: 2.6
+    Color: {r: 1, g: 0.62, b: 0.3, a: 1}
+    FuelRate: 0.1
+    FlameHeight: 0.32
+    FlameScale: 1.3
+  SleepQuality: 0
   Transport: 0
   TransportRate: 0
   Mechanical: 0

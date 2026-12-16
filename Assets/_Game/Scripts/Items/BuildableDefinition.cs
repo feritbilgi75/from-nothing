@@ -27,6 +27,21 @@ namespace FromNothing.Items
         [Min(0)] public int HeatTier;
     }
 
+    /// <summary>Light emitted while the entity burns (campfire, standing torch, later lamps).</summary>
+    [Serializable]
+    public struct LightSpec
+    {
+        [Tooltip("Useful illumination radius in metres. 0 = no light.")]
+        [Min(0)] public float Range;
+        [Min(0)] public float Intensity;
+        public Color Color;
+        [Tooltip("Fuel seconds burned per second while lit and not already burning for a recipe (light burns slower than cooking).")]
+        [Min(0)] public float FuelRate;
+        [Tooltip("Flame height in metres above the entity origin (cosmetic flame + light position).")]
+        public float FlameHeight;
+        public float FlameScale;
+    }
+
     /// <summary>
     /// Immutable definition of anything the player can place: structures, stations, machines, conveyors, pipes,
     /// power and logic components. Gameplay behaviour comes from the role fields; the prefab is purely visual.
@@ -57,6 +72,13 @@ namespace FromNothing.Items
         [Header("Storage / processing")]
         [Min(0)] public int StorageSlots;
         public MachineSpec Machine;
+
+        [Header("Light & sleep")]
+        public LightSpec Light;
+        public bool EmitsLight => Light.Range > 0f;
+        [Tooltip("> 0: a bed. Fraction of stamina recovery / comfort; all beds share one sleep interaction.")]
+        [Min(0)] public float SleepQuality;
+        public bool IsBed => SleepQuality > 0f;
 
         [Header("Item transport")]
         public TransportRole Transport;

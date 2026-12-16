@@ -49,6 +49,14 @@ namespace FromNothing.Game
             Thirst = Mathf.Clamp(thirst, 0f, MaxThirst);
         }
 
+        /// <summary>A night's sleep: stamina restored, hunger/thirst drained at a reduced rate (never below the floor),
+        /// health untouched (no healing exploit).</summary>
+        public void ApplySleep(double seconds)
+        {
+            var (h, t) = FromNothing.Gameplay.SleepEffects.After(Hunger, Thirst, HungerPerMinute, ThirstPerMinute, seconds);
+            Hunger = h; Thirst = t; Stamina = MaxStamina; Exhausted = false;
+        }
+
         public void Eat(float nutrition, float hydration)
         {
             Hunger = Mathf.Min(MaxHunger, Hunger + nutrition);

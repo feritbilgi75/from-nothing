@@ -77,3 +77,6 @@ No new third-party downloads. Primitive items and the campfire are assembled fro
 
 ## Gameplay polish (2026-12-16)
 No new downloads. Gatherable Fibrous Plant now uses the already-imported CC0 Poly Haven nettle_plant scans (excluded from decorative scattering).
+
+## Night survival (2026-12-16)
+No new downloads. Torch, standing torch and bedroll use the already-imported CC0 Poly Haven textures (thatch_roof_angled as straw, pine_bark, rough_wood, brown_mud_02) and stone_01 scans. Fire/smoke particle texture and crackle audio are generated procedurally.

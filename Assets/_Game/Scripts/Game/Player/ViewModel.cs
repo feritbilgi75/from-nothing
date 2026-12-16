@@ -27,6 +27,15 @@ namespace FromNothing.Game
         private Vector3 _tipLocal;
 
         public bool HasTip => _current != null;
+        private Transform _flame;
+        /// <summary>World position of the held item's "Flame" anchor (torch head), if it has one.</summary>
+        public bool FlameWorld(out Vector3 pos)
+        {
+            pos = default;
+            if (_current == null || _flame == null || _equipT < 0.6f) return false;
+            pos = _flame.position;
+            return true;
+        }
         /// <summary>The end of the held item farthest out from the hand (rod tip) in world space.</summary>
         public Vector3 TipWorld => _current != null ? transform.TransformPoint(_tipLocal) : transform.position;
         /// <summary>Grip point (hand attachment) in world space.</summary>
@@ -50,6 +59,7 @@ namespace FromNothing.Game
             if (_current != null) Destroy(_current);
             _current = null;
             _profile = null;
+            _flame = null;
             if (def == null || def.WorldModel == null) return;
             _profile = Catalog.For(def.Id);
             _current = Instantiate(def.WorldModel, transform);
@@ -61,6 +71,8 @@ namespace FromNothing.Game
                 r.gameObject.layer = gameObject.layer;
             }
             Place(_current.transform, _profile);
+            _flame = null;
+            foreach (var t in _current.GetComponentsInChildren<Transform>(true)) if (t.name == "Flame") { _flame = t; break; }
             _equipT = 0f;
         }
 

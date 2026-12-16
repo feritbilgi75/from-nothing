@@ -167,9 +167,11 @@ namespace FromNothing.Game
                 else if (scroll < -0.1f) SelectSlot(SelectedSlot + 1);
             }
 
-            bool sprint = !menu && _input.Sprint.IsPressed();
+            bool asleep = Net != null && Net.Sleeping;
+            if (asleep) move = Vector2.zero; // lying on the bed: no walking (E gets up)
+            bool sprint = !menu && !asleep && _input.Sprint.IsPressed();
             bool crouch = !menu && _input.Crouch.IsPressed();
-            bool jumpPressed = !menu && _input.Jump.WasPressedThisFrame() && Vitals.Stamina >= Vitals.JumpCost;
+            bool jumpPressed = !menu && !asleep && _input.Jump.WasPressedThisFrame() && Vitals.Stamina >= Vitals.JumpCost;
             bool jumpHeld = !menu && _input.Jump.IsPressed();
             Motor.Tick(move, sprint, crouch, jumpPressed, jumpHeld, !Vitals.Exhausted, dt);
             Vitals.Tick(Motor.IsSprinting && Motor.HorizontalSpeed > 1f, Motor.IsSwimming && move.sqrMagnitude > 0.01f, dt);

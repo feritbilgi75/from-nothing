@@ -23,6 +23,9 @@ namespace FromNothing.Game
         public float TargetHealth01 { get; private set; } = -1f;
         public bool Swinging => _swingTimer > 0f;
         public string FishingState { get; private set; }
+        /// <summary>Contextual hint for the held item (torch: how to light / put out).</summary>
+        public string HeldHint { get; private set; }
+        private float _stowTimer;
 
         private float _swingTimer;
         private bool _impactDone;
@@ -48,7 +51,30 @@ namespace FromNothing.Game
         {
             _ctx ??= GameContext.Current;
             _pickupCooldown -= dt; _eatCooldown -= dt;
+            HeldHint = null;
+            // Asleep (or waiting for the others): only "get up" is possible.
+            if (net != null && net.Sleeping)
+            {
+                Target = null; EntityTarget = null; Prompt = null; PromptKey = null;
+                if (interactPressed) net.RequestGetUp();
+                return;
+            }
             FindTarget(cam, held);
+            // Torch: right-click lights it at a burning fire or puts it out; stowing a burning torch puts it out.
+            bool holdingTorch = held != null && held.Id == PlayerNetwork.TorchItemId;
+            _stowTimer -= dt;
+            if (net != null && net.TorchLit.Value && (!holdingTorch || net.TorchSlot.Value != slot) && _stowTimer <= 0f) { _stowTimer = 0.5f; net.RequestExtinguishTorch(); }
+            if (holdingTorch && net != null)
+            {
+                bool lit = net.TorchLit.Value && net.TorchSlot.Value == slot;
+                HeldHint = lit ? "Torch burning · right-click to put it out" : "Torch · right-click beside a burning campfire or standing torch to light it";
+                if (secondaryPressed && _eatCooldown <= 0f)
+                {
+                    _eatCooldown = 0.4f;
+                    if (lit) net.RequestExtinguishTorch(); else net.RequestIgniteTorch(slot);
+                    return;
+                }
+            }
 
             // Fishing takes over the primary button while a rod is held.
             if (held != null && held.Tool.HasTag("fishing"))
@@ -74,7 +100,12 @@ namespace FromNothing.Game
             {
                 if (EntityTarget != null)
                 {
-                    if (IsDrinkSource(EntityTarget)) { net.RequestDrinkFrom(EntityTarget.Entity.Id); _ctx.Audio?.PlayUi(SfxId.Drink); }
+                    if (EntityTarget.Entity.Def.IsBed)
+                    {
+                        if (SessionServer.Rules.CanSleepAt(_ctx.WorldTime)) net.RequestSleep(EntityTarget.Entity.Id);
+                        else HudController.Instance?.ShowToast("You are not tired yet — you can sleep from 19:00 to 05:00.", ToastKind.Warning);
+                    }
+                    else if (IsDrinkSource(EntityTarget)) { net.RequestDrinkFrom(EntityTarget.Entity.Id); _ctx.Audio?.PlayUi(SfxId.Drink); }
                     else HudController.Instance?.OpenInspect(EntityTarget.Entity);
                     return;
                 }
@@ -131,6 +162,13 @@ namespace FromNothing.Game
                 {
                     EntityTarget = ev;
                     var d = ev.Entity.Def;
+                    if (d.IsBed)
+                    {
+                        bool night = SessionServer.Rules.CanSleepAt(_ctx.WorldTime);
+                        PromptKey = night ? GameInput.InteractKey : null;
+                        Prompt = night ? "Sleep" : $"{d.DisplayName} · sleep from 19:00 to 05:00  ·  hold {GameInput.DeconstructKey} to pick up";
+                        return;
+                    }
                     bool opens = IsDrinkSource(ev) || d.HasInventory || d.IsController || d.IsMonitor || d.Transport == FromNothing.Items.TransportRole.Filter || d.Transport == FromNothing.Items.TransportRole.Inserter;
                     if (opens)
                     {

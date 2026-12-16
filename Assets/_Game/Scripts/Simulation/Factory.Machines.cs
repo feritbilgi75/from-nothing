@@ -97,6 +97,29 @@ namespace FromNothing.Simulation
             return false;
         }
 
+        /// <summary>
+        /// Light sources burn fuel from their own inventory while enabled (campfire, standing torch). A machine that already
+        /// burned fuel for a recipe this tick (cooking campfire) is not charged twice. No fuel or disabled = dark.
+        /// </summary>
+        private void TickLights(float dt)
+        {
+            foreach (var e in _entities.Values)
+            {
+                var L = e.Def.Light;
+                if (L.Range <= 0f) continue;
+                bool pureLight = !e.IsMachine;
+                if (!e.Enabled) { e.Lit = false; if (pureLight) e.Status = MachineStatus.Disabled; continue; }
+                bool burnedForRecipe = e.Def.Machine.BurnsFuel && (e.Status == MachineStatus.Working || e.Status == MachineStatus.LowPower);
+                if (!burnedForRecipe)
+                {
+                    if (e.FuelRemaining <= 0f && !TryRefuel(e)) { e.Lit = false; if (pureLight) e.Status = MachineStatus.NoFuel; continue; }
+                    e.FuelRemaining = Mathf.Max(0f, e.FuelRemaining - dt * Mathf.Max(0f, L.FuelRate));
+                }
+                e.Lit = e.FuelRemaining > 0f || burnedForRecipe;
+                if (pureLight) e.Status = e.Lit ? MachineStatus.Working : MachineStatus.NoFuel;
+            }
+        }
+
         private void TickMachines(float dt)
         {
             foreach (var e in _entities.Values)

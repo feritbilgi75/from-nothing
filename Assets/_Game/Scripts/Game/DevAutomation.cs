@@ -26,7 +26,7 @@ namespace FromNothing.Game
         {
             if (Application.isEditor) return;
             var a = Environment.GetCommandLineArgs();
-            if (!a.Any(x => x == "-fnBench" || x == "-fnUi" || x == "-fnHost" || x == "-fnJoin" || x == "-fnLoad")) return;
+            if (!a.Any(x => x == "-fnBench" || x == "-fnUi" || x == "-fnNight" || x == "-fnSleepHost" || x == "-fnSleepJoin" || x == "-fnHost" || x == "-fnJoin" || x == "-fnLoad")) return;
             var go = new GameObject("DevAutomation");
             DontDestroyOnLoad(go);
             go.AddComponent<DevAutomation>();
@@ -52,6 +52,9 @@ namespace FromNothing.Game
             }
             if (Arg("-fnBench", 1) != null) yield return Bench();
             else if (Arg("-fnUi", 1) != null) yield return Ui();
+            else if (Arg("-fnNight", 1) != null) yield return HostThen(Arg("-fnNight", 1), NightCheck.RunSingle(Arg("-fnNight", 2)));
+            else if (Arg("-fnSleepHost", 1) != null) yield return HostThen(Arg("-fnSleepHost", 1), NightCheck.SleepHost(Arg("-fnSleepHost", 2)));
+            else if (Arg("-fnSleepJoin", 1) != null) yield return SleepJoin();
             else if (Arg("-fnHost", 1) != null) yield return Host();
             else if (Arg("-fnJoin", 1) != null) yield return Join();
             else if (Arg("-fnLoad", 1) != null) yield return Load();
@@ -78,6 +81,25 @@ namespace FromNothing.Game
             yield return new WaitForSecondsRealtime(3f);
             yield return UiGameplayCheck.Run(Arg("-fnUi", 2));
             NetworkSession.Instance.Leave();
+        }
+
+        private IEnumerator HostThen(string seed, IEnumerator run)
+        {
+            NetworkSession.Instance.StartHost(ulong.Parse(seed), NetworkSession.DefaultPort);
+            while (PlayerNetwork.Local == null) yield return null;
+            yield return new WaitForSecondsRealtime(3f);
+            yield return run;
+            NetworkSession.Instance.Leave();
+        }
+
+        private IEnumerator SleepJoin()
+        {
+            yield return new WaitForSecondsRealtime(6f);
+            NetworkSession.Instance.StartClient(Arg("-fnSleepJoin", 1), NetworkSession.DefaultPort);
+            float w = Time.realtimeSinceStartup;
+            while ((GameContext.Current == null || !GameContext.Current.WorldReady || PlayerNetwork.Local == null) && Time.realtimeSinceStartup - w < 90f) yield return null;
+            yield return new WaitForSecondsRealtime(4f);
+            yield return NightCheck.SleepJoin(Arg("-fnSleepJoin", 2));
         }
 
         private IEnumerator Host()

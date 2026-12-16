@@ -36,7 +36,7 @@ namespace FromNothing.Game
     /// simulation at a fixed tick, technology progression, building, machine interaction and persistence.
     /// Clients never construct this; every method validates its inputs.
     /// </summary>
-    public sealed class SessionServer
+    public sealed partial class SessionServer
     {
         public const int InventorySlots = 32;
         public const int HotbarSlots = 8;
@@ -119,13 +119,14 @@ namespace FromNothing.Game
             rec.DisplayName = string.IsNullOrWhiteSpace(name) ? "Survivor" : name;
             rec.ClientId = clientId;
             _clientToPlayer[clientId] = id;
+            Sleep.Join(id);
             return id;
         }
 
         public void UnregisterClient(ulong clientId)
         {
             // Guard: after a takeover the record already belongs to the newer connection.
-            if (_clientToPlayer.TryGetValue(clientId, out var id) && _players.TryGetValue(id, out var rec) && rec.ClientId == clientId) rec.ClientId = null;
+            if (_clientToPlayer.TryGetValue(clientId, out var id) && _players.TryGetValue(id, out var rec) && rec.ClientId == clientId) { rec.ClientId = null; Sleep.Leave(id); }
             _clientToPlayer.Remove(clientId);
         }
 
@@ -146,6 +147,8 @@ namespace FromNothing.Game
 
             _progressTimer += dt;
             if (_progressTimer >= 1f) { _progressTimer = 0f; Progression.Evaluate(); }
+
+            TickSleep(dt);
 
             _autosaveTimer += dt;
             if (_autosaveTimer >= AutosaveSeconds) { _autosaveTimer = 0f; Save(out _); }

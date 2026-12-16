@@ -37,6 +37,14 @@ MonoBehaviour:
     OutputSlots: 0
     BurnsFuel: 0
     HeatTier: 0
+  Light:
+    Range: 0
+    Intensity: 0
+    Color: {r: 0, g: 0, b: 0, a: 0}
+    FuelRate: 0
+    FlameHeight: 0
+    FlameScale: 0
+  SleepQuality: 0
   Transport: 1
   TransportRate: 6
   Mechanical: 0

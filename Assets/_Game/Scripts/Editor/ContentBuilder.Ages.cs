@@ -314,6 +314,8 @@ namespace FromNothing.EditorTools
             ProcItem("processor", k => { k.Box(M("M_Circuit"), new Vector3(0, 0.01f, 0), new Vector3(0.18f, 0.02f, 0.18f)); k.Box(M("M_Silicon"), new Vector3(0, 0.035f, 0), new Vector3(0.12f, 0.03f, 0.12f)); });
             ProcItem("radio_module", k => { k.Box(M("M_Steel"), new Vector3(0, 0.06f, 0), new Vector3(0.22f, 0.12f, 0.16f)); k.Cylinder(M("M_Iron"), new Vector3(0.07f, 0.12f, 0), new Vector3(0.07f, 0.38f, 0), 0.012f, 5); });
             ProcItem("signal_log", k => { k.Box(M("M_Paint"), new Vector3(0, 0.04f, 0), new Vector3(0.22f, 0.08f, 0.3f)); k.Box(M("M_Plank"), new Vector3(0, 0.085f, 0), new Vector3(0.18f, 0.01f, 0.26f)); });
+            ProcItem("torch", k => k.Box(M("M_WoodLight"), new Vector3(0, 0.25f, 0), new Vector3(0.04f, 0.5f, 0.04f)));
+            if (ScansAvailable) RebuildItem("torch", Vector3.zero, a => TorchItem(a));
             ProcItem("wool", k => { k.Box(M("M_Wool"), new Vector3(0, 0.08f, 0), new Vector3(0.24f, 0.16f, 0.2f), 20f); k.Box(M("M_Wool"), new Vector3(0.05f, 0.18f, 0.02f), new Vector3(0.14f, 0.1f, 0.12f), 50f); });
             ProcItem("flour", k => { k.Box(M("M_Flour"), new Vector3(0, 0.1f, 0), new Vector3(0.2f, 0.2f, 0.14f)); k.Box(M("M_Plank"), new Vector3(0, 0.21f, 0), new Vector3(0.08f, 0.03f, 0.08f)); });
         }
@@ -367,6 +369,8 @@ namespace FromNothing.EditorTools
 
             // ---- Stations & storage
             Buildable("campfire", new Vector3Int(1, 1, 1), r => CampfireModel(r.transform), true);
+            Buildable("standing_torch", new Vector3Int(1, 1, 1), r => StandingTorchModel(r.transform), false);
+            Buildable("bedroll", new Vector3Int(1, 1, 2), r => BedrollModel(r.transform), false);
             ModelBuildable("workbench", new Vector3Int(2, 1, 1), KS + "workbench.fbx", null, true);
             ModelBuildable("kiln", new Vector3Int(2, 2, 2), KFAC + "hopper-round.fbx", FactoryKit, true);
             ModelBuildable("furnace", new Vector3Int(2, 2, 2), KFAC + "machine-window.fbx", FactoryKit, true);

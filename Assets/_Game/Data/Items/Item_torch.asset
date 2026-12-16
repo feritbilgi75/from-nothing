@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a8e0ae930f7d4fbc8e06e7c40e30fa9, type: 3}
+  m_Name: Item_torch
+  m_EditorClassIdentifier: FromNothing.Items::FromNothing.Items.ItemDefinition
+  Id: torch
+  DisplayName: Torch
+  Description: A dry stick wrapped in plant fibre. Light it at a burning fire (right-click
+    while holding it); burns about six in-game hours.
+  Category: 2
+  MaxStack: 1
+  Weight: 0.4
+  Icon: {fileID: 21300000, guid: 51a634b8fd36343f182d4c5871dde7a0, type: 3}
+  WorldModel: {fileID: 1287275199848608031, guid: bda8ddd0761824fb3bdaaf917b67be58, type: 3}
+  Tool:
+    Tags:
+    - light
+    Power: 1
+    MaxDurability: 300
+  Nutrition: 0
+  Hydration: 0
+  Tags: []
+  FuelSeconds: 0
+  RequiredTech: 

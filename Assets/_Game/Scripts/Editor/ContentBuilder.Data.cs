@@ -67,7 +67,7 @@ namespace FromNothing.EditorTools
             b.Source = GeneratorSource.None; b.Extractor = ExtractorKind.None; b.StorageSlots = 0; b.TransportRate = 0; b.MechanicalPower = 0; b.Rpm = 0;
             b.ElectricalPower = 0; b.BatteryCapacity = 0; b.PoleRange = 0; b.FluidCapacity = 0; b.PumpRate = 0; b.PumpFluid = "water"; b.IsFoundation = false;
             b.NeedsSupport = true; b.NeedsWater = false; b.NeedsDeposit = false; b.IsController = false; b.IsMonitor = false; b.IsCommunicationStation = false;
-            b.Produces = null; b.Consumes = null; b.WorkRadius = 0; b.ExtractInterval = 4; b.Capacity = 0;
+            b.Produces = null; b.Consumes = null; b.WorkRadius = 0; b.ExtractInterval = 4; b.Capacity = 0; b.Light = default; b.SleepQuality = 0f;
             b.Id = id; b.DisplayName = name; b.Category = cat; b.Size = size; b.RequiredTech = tech; b.Cost = cost; b.Description = desc;
             b.Prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabBuild}/Build_{id}.prefab");
             var icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{IconDir}/Icon_b_{id}.png");
@@ -177,11 +177,14 @@ namespace FromNothing.EditorTools
             Item("processor", "Processor", "Thinks very, very fast.", ItemCategory.Component, 50, 0.1f);
             Item("radio_module", "Radio Module", "Sends and receives signals over great distances.", ItemCategory.Component, 20, 0.5f);
             Item("signal_log", "Signal Log", "Proof of contact: a record of the transmission answered from beyond the horizon.", ItemCategory.Component, 10, 0.1f);
+            // Night survival (appended: stable item order)
+            Item("torch", "Torch", "A dry stick wrapped in plant fibre. Light it at a burning fire (right-click while holding it); burns about six in-game hours.", ItemCategory.Tool, 1, 0.4f, Tool(1f, 300, "light"));
 
             // =============================================================== RECIPES
             // Hand
             Recipe("cordage", "Cordage", null, 1f, null, A(3, "plant_fiber"), A(1, "cordage"));
             Recipe("stone_axe", "Stone Axe", null, 2f, null, A(2, "stick", 2, "stone", 1, "cordage"), A(1, "stone_axe"));
+            Recipe("torch", "Torch", null, 2f, "t_firemaking", A(1, "stick", 2, "plant_fiber"), A(1, "torch"));
             Recipe("stone_pickaxe", "Stone Pickaxe", null, 2f, null, A(2, "stick", 3, "stone", 1, "cordage"), A(1, "stone_pickaxe"));
             Recipe("fishing_rod", "Fishing Rod", null, 2f, null, A(2, "stick", 2, "cordage"), A(1, "fishing_rod"));
             // Workbench
@@ -317,7 +320,8 @@ namespace FromNothing.EditorTools
             Build("stairs_wood", "Timber Stairs", S, new Vector3Int(2, 2, 2), "t_firemaking", A(3, "plank"), "Climbs one storey over 2 m.");
             Build("fence_wood", "Fence", S, new Vector3Int(2, 1, 1), "t_firemaking", A(3, "stick", 1, "cordage"), "Keeps paths tidy.");
             Build("campfire", "Campfire", BuildCategory.Station, Vector3Int.one, "t_firemaking", A(5, "stone", 3, "stick"), "Cooks food. Add fuel (sticks, logs, charcoal) and raw food.",
-                b => b.Machine = Mach("campfire", 1f, 3, 3, true, 1));
+                b => { b.Machine = Mach("campfire", 1f, 3, 3, true, 1);
+                       b.Light = new LightSpec { Range = 12f, Intensity = 2.6f, Color = new Color(1f, 0.62f, 0.3f), FuelRate = 0.1f, FlameHeight = 0.32f, FlameScale = 1.3f }; });
             Build("workbench", "Workbench", BuildCategory.Station, new Vector3Int(2, 1, 1), "t_firemaking", A(3, "log", 2, "cordage"), "Saws planks and assembles tools.",
                 b => b.Machine = Mach("workbench", 1f, 4, 2));
             Build("chest_wood", "Chest", BuildCategory.Storage, Vector3Int.one, "t_firemaking", A(4, "log", 2, "cordage"), "Stores 12 stacks.", b => b.StorageSlots = 12);
@@ -450,6 +454,13 @@ namespace FromNothing.EditorTools
                 A(40, "steel_plate", 20, "processor", 30, "copper_wire", 10, "glass", 20, "brick"),
                 "The goal of your journey. Power it with 150 kW and feed it radio modules and processors to transmit a signal beyond the horizon.",
                 b => { b.Machine = Mach("uplink", 1f, 8, 1); b.Electrical = ElectricalRole.Consumer; b.ElectricalPower = 150f; b.IsCommunicationStation = true; });
+            // Night survival (appended: stable buildable order)
+            Build("standing_torch", "Standing Torch", BuildCategory.Station, Vector3Int.one, "t_firemaking", A(2, "stick", 2, "plant_fiber"),
+                "A pole torch for paths and camps. Put sticks or logs in it: a log burns about four in-game hours. Switch it off to put it out.",
+                b => { b.StorageSlots = 2; b.Light = new LightSpec { Range = 9f, Intensity = 1.8f, Color = new Color(1f, 0.6f, 0.28f), FuelRate = 0.1f, FlameHeight = 1.62f, FlameScale = 0.6f }; });
+            Build("bedroll", "Primitive Bedroll", BuildCategory.Station, new Vector3Int(1, 1, 2), "t_firemaking", A(8, "plant_fiber", 2, "stick"),
+                "A woven fibre sleeping mat. Lie down between 19:00 and 05:00 to sleep until morning (in multiplayer, once everyone is in bed).",
+                b => b.SleepQuality = 0.6f);
         }
 
         private static void BuildTechnologies()

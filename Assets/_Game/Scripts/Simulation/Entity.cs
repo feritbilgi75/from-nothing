@@ -62,6 +62,8 @@ namespace FromNothing.Simulation
         public float Progress;
         public MachineStatus Status;
         public bool Enabled = true;
+        /// <summary>Light sources: burning (enabled and fuel left). Derived each tick on the host, replicated to clients.</summary>
+        public bool Lit;
         public float FuelRemaining;
         public float FuelMax;
         public bool WantsPower;

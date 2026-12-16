@@ -58,6 +58,7 @@ namespace FromNothing.Game
             BuildHud();
             BuildInventory();
             BuildPause();
+            BuildSleep();
             BuildPanels();
             _tooltip = new VisualElement { pickingMode = PickingMode.Ignore };
             _tooltip.AddToClassList("fn-tooltip");
@@ -268,6 +269,7 @@ namespace FromNothing.Game
             if (!inSession) return;
             if (_player == null || !_player.Placed) { if (_loading.ClassListContains("fn-hidden")) ShowScreen(Screen.Loading); return; }
             if (_hud.ClassListContains("fn-hidden")) ShowScreen(Screen.Game);
+            TickSleep(Time.unscaledDeltaTime);
 
             var inv = _player.Net != null ? _player.Net.Inventory : null;
             if (inv == null) return;

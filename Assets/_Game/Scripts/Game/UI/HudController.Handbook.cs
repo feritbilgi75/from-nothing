@@ -31,7 +31,7 @@ namespace FromNothing.Game
             _hbSearch = Add(_hbNav, new TextField { value = "" }, "fn-field");
             _hbSearch.textEdition.placeholder = "Search…";
             _hbSearch.RegisterValueChangedCallback(_ => { _hbSection = string.IsNullOrWhiteSpace(_hbSearch.value) ? "Progress" : "Search"; RefreshHandbook(); });
-            foreach (var s in new[] { "Progress", "Nature", "Items", "Machines", "Engineering" })
+            foreach (var s in new[] { "Progress", "Nature", "Night", "Items", "Machines", "Engineering" })
             {
                 string sec = s;
                 MakeButton(_hbNav, s, () => { _hbSection = sec; _hbSearch.SetValueWithoutNotify(""); RefreshHandbook(); }, "fn-button-small");
@@ -52,6 +52,7 @@ namespace FromNothing.Game
             switch (_hbSection)
             {
                 case "Nature": NaturePage(); break;
+                case "Night": NightPage(); break;
                 case "Items": ItemsPage(null); break;
                 case "Machines": MachinesPage(null); break;
                 case "Engineering": EngineeringPage(); break;
@@ -238,5 +239,30 @@ namespace FromNothing.Game
                 Add(col, new Label($"{how} · gives {string.Join(", ", yields)}"), "fn-muted");
             }
         }
+    
+        private string CostOf(string recipeOrBuild)
+        {
+            var db = Context.Database.Items;
+            foreach (var r in db.Recipes) if (r != null && r.Id == recipeOrBuild) return string.Join(", ", r.Inputs.Where(a => a.Item != null).Select(a => $"{a.Count} {a.Item.DisplayName}"));
+            var b = db.GetBuildable(recipeOrBuild);
+            return b != null ? string.Join(", ", b.Cost.Where(a => a.Item != null).Select(a => $"{a.Count} {a.Item.DisplayName}")) : "?";
+        }
+
+        /// <summary>Night survival, written from the live item database (recipes and costs are never hard-coded here).</summary>
+        private void NightPage()
+        {
+            void P(string head, string body) { Add(_hbPage, new Label(head), "fn-section-label"); Add(_hbPage, new Label(body), "fn-muted"); }
+            string e = GameInput.InteractKey, sec = KeyOf(GameInput.Current?.Secondary);
+            P("Nights", "Nights are dark but moonlit. Open ground stays readable; under trees you will want a flame. (Settings → Accessibility → Night visibility.)");
+            P("Torch", $"Craft by hand: {CostOf("torch")}. Hold it next to a burning campfire or standing torch and press {sec} to light it; {sec} again puts it out, and putting it away puts it out too. A torch burns about six in-game hours in total and is used up when the fibre is gone.");
+            P("Standing torch", $"Build: {CostOf("standing_torch")}. Put sticks or logs in its slots — it burns them slowly (a log keeps it alight for about four in-game hours). Switch it off in its panel ({e}) to put it out; switch it on to relight while fuel remains.");
+            P("Campfire", $"Build: {CostOf("campfire")}. With fuel inside it burns, lights the camp and cooks raw food. No fuel, no flame.");
+            P("Sleeping", $"Build a Primitive Bedroll ({CostOf("bedroll")}). Between 19:00 and 05:00 look at it and press {e} to sleep until 06:00. Sleep restores stamina but not health, and you wake a little hungrier and thirstier — you cannot fall asleep when starving or parched.");
+            P("Sleeping together", $"In multiplayer everyone in the world must be in a bed before the night passes; the screen shows how many are asleep. Press {e} to get up again while you wait.");
+            P("While you sleep", "The night still happens: fires and torches burn their fuel, crops grow if watered, pens and machines work as long as they have inputs, fuel, water, power and room for their output.");
+            P("Later light", "Candles, oil lamps and metal lanterns, gas light and finally electric lamps, street lights and automatic daylight switches belong to later ages and are not in the game yet.");
+        }
+
+        private static string KeyOf(UnityEngine.InputSystem.InputAction a) => GameInput.KeyFor(a);
     }
 }
